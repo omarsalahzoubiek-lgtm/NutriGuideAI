@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/l10n/app_localizations.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/motion.dart';
-import '../core/ui/kit.dart';
+import '../core/ui/glass.dart';
 import 'smart_add.dart';
 import 'tab_swipe.dart';
 
@@ -132,12 +132,7 @@ class FloatingNavBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(margin, 4, margin, margin),
         child: DecoratedBox(
           key: const Key('floating-nav'),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: colors.line),
-            boxShadow: softShadow(colors),
-          ),
+          decoration: softGlassSurfaceDecoration(colors, radius: radius),
           child: Padding(
             padding: const EdgeInsets.all(inner),
             child: LayoutBuilder(
@@ -156,9 +151,9 @@ class FloatingNavBar extends StatelessWidget {
                       bottom: 0,
                       width: width,
                       child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: mixColor(colors.brand, 0.13, colors.surface),
-                          borderRadius: BorderRadius.circular(radius - inner),
+                        decoration: softGlassSelectionDecoration(
+                          colors,
+                          radius: radius - inner,
                         ),
                       ),
                     ),

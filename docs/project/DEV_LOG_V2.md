@@ -492,3 +492,13 @@ Done by Cursor in `ead78fc` (record package, rationale before the system prompt,
 ### Counts
 
 - Mobile full suite 926 passed (new `salt_format_test.dart`); backend `tests/ai` and lessons 65 passed.
+
+## UI-01 - Soft Liquid Glass foundation
+
+- Added shared glass styling components.
+- Redesigned the floating navigation bar.
+- Preserved existing navigation and features.
+- Flutter analyze: no issues found.
+- Targeted widget tests: 10 passed.
+- No backend, database, API or dependency changes.
+- Visual device review and performance measurement pending.
