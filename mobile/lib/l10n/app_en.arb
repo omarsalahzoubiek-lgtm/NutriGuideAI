@@ -288,6 +288,8 @@
   "todayNoPlan": "Today's plan has not been built yet",
   "todayBuildWeek": "Build the week's plan",
   "nowCard": "{slot} time · until {time}",
+  "todayDailySummary": "Daily summary",
+  "todayNextMeal": "Next meal: {slot} · {time}",
   "waterWithDoctor": "With your doctor",
   "todayMeals": "Today's meals",
   "fullPlan": "Full plan",

@@ -235,6 +235,61 @@ void main() {
     },
   );
 
+  testNutriguide('the upcoming card becomes current as its time arrives', (
+    tester,
+  ) async {
+    final database = await seeded();
+    addTearDown(database.close);
+    var now = DateTime(2026, 10, 24, 7, 30);
+    await pumpNutriguide(
+      tester,
+      auth: _signedIn(),
+      database: database,
+      logicalSize: const Size(320, 640),
+      extra: <Override>[planClockProvider.overrideWithValue(() => now)],
+    );
+    await reveal(
+      tester,
+      'today-screen',
+      find.byKey(const Key('upcoming-card')),
+    );
+    expect(find.byKey(const Key('upcoming-card')), findsOneWidget);
+    expect(find.byKey(const Key('today-eat-current')), findsNothing);
+    now = DateTime(2026, 10, 24, 8, 1);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('now-card')), findsOneWidget);
+    expect(find.byKey(const Key('today-eat-current')), findsOneWidget);
+    expect(find.byKey(const Key('today-swap-current')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testNutriguide('today current meal opens the existing alternatives sheet', (
+    tester,
+  ) async {
+    final database = await seeded();
+    addTearDown(database.close);
+    await pumpNutriguide(
+      tester,
+      auth: _signedIn(),
+      database: database,
+      planApi: _SwapApi(),
+      extra: clockOverride(),
+    );
+    final swap = find.byKey(const Key('today-swap-current'));
+    await reveal(tester, 'today-screen', swap);
+    await tester.ensureVisible(swap);
+    await tester.ensureVisible(swap);
+    await tester.pumpAndSettle();
+
+    expect(swap.hitTestable(), findsOneWidget);
+
+    await tester.tap(swap);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('swap-sheet')), findsOneWidget);
+    expect(find.text('شوربة'), findsOneWidget);
+  });
+
   testNutriguide('today without a plan shows the build card', (tester) async {
     await pumpNutriguide(tester, auth: _signedIn(), extra: clockOverride());
     expect(find.text('لم تُبنَ خطة اليوم بعد'), findsOneWidget);

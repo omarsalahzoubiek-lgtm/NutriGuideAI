@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/emoji.dart';
+import '../../../core/ui/glass.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/rise_in.dart';
@@ -31,6 +32,7 @@ import '../../plan/domain/plan.dart';
 import '../../plan/domain/plan_dates.dart';
 import '../../plan/presentation/offline_bar.dart';
 import '../../plan/presentation/plan_format.dart';
+import '../../plan/presentation/plan_item_screen.dart' show SwapSheet;
 import '../../plan/presentation/reason_chips.dart';
 import '../../plan/presentation/showcase_controller.dart';
 import '../../plan/presentation/week_build_pill.dart';
@@ -44,11 +46,57 @@ import '../../weight/data/weight_providers.dart';
 import '../../weight/presentation/weight_sheet.dart';
 import 'today_look.dart';
 
-class TodayScreen extends ConsumerWidget {
+class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends ConsumerState<TodayScreen> {
+  var _logging = false;
+  late final Timer _clockTimer;
+  late DateTime _lastMinute;
+
+  DateTime _minute(DateTime value) =>
+      DateTime(value.year, value.month, value.day, value.hour, value.minute);
+
+  @override
+  void initState() {
+    super.initState();
+    _lastMinute = _minute(ref.read(planClockProvider)());
+    _clockTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted) return;
+      final next = _minute(ref.read(planClockProvider)());
+      if (next == _lastMinute) return;
+      if (dateOnly(next) != dateOnly(_lastMinute)) {
+        ref.invalidate(todayIsoProvider);
+        ref.invalidate(weekPlansProvider);
+      }
+      setState(() => _lastMinute = next);
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTimer.cancel();
+    super.dispose();
+  }
+
+  Future<void> _eatCurrent(PlanItem item) async {
+    if (_logging) return;
+    setState(() => _logging = true);
+    try {
+      // Use the screen context, not the disappearing focus card, so the
+      // existing rating sheet can still open after the log changes the card.
+      await logPlanItemWithFeedback(context, ref, item);
+    } finally {
+      if (mounted) setState(() => _logging = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final now = ref.watch(planClockProvider)();
@@ -103,10 +151,26 @@ class TodayScreen extends ConsumerWidget {
                     _Header(today: today, now: now, sex: user?.sex),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: TextButton(
-                        key: const Key('today-assistant'),
-                        onPressed: () => unawaited(context.push('/assistant')),
-                        child: Text(l10n.assistantToday),
+                      child: DecoratedBox(
+                        decoration: softGlassSelectionDecoration(
+                          colors,
+                          radius: 18,
+                        ),
+                        child: TextButton.icon(
+                          key: const Key('today-assistant'),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            foregroundColor: Color.lerp(
+                              colors.brand,
+                              colors.fg,
+                              0.35,
+                            ),
+                          ),
+                          onPressed: () =>
+                              unawaited(context.push('/assistant')),
+                          icon: const Icon(Icons.chat_bubble_outline_rounded),
+                          label: Text(l10n.assistantTitle),
+                        ),
                       ),
                     ),
                     const Align(
@@ -122,8 +186,10 @@ class TodayScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 14),
                     ],
-                    _WeekStrip(today: today, plans: plans),
-                    const SizedBox(height: 14),
+                    if (general || plan == null) ...<Widget>[
+                      _WeekStrip(today: today, plans: plans),
+                      const SizedBox(height: 14),
+                    ],
                     if (general) ...<Widget>[
                       _GeneralCard(body: l10n.generalBody),
                       const SizedBox(height: 14),
@@ -165,12 +231,26 @@ class TodayScreen extends ConsumerWidget {
                         onOpen: (PlanItem item) {
                           context.push('/plan/item/${item.planItemId}');
                         },
+                        onEat: _logging
+                            ? null
+                            : (item) => unawaited(_eatCurrent(item)),
+                        onSwap: (item) => unawaited(
+                          showAppSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (_) =>
+                                SwapSheet(planItemId: item.planItemId),
+                          ),
+                        ),
                       ),
+                      _WaterCard(water: water),
+                      const SizedBox(height: 14),
                       MissedMealCard(plan: plan, windows: windows, now: now),
                       const LessonTodayCard(),
-                      _WaterCard(water: water),
                       ...latestReading,
                       const SizedBox(height: 18),
+                      _WeekStrip(today: today, plans: plans),
+                      const SizedBox(height: 14),
                       _Timeline(
                         plan: plan,
                         windows: windows,
@@ -681,149 +761,144 @@ class _CalorieCardState extends State<_CalorieCard> {
     final remaining = math.max(0, target - eaten);
     final shown = _left ? remaining : eaten;
     final percent = target <= 0 ? 0.0 : (shown / target).clamp(0, 1).toDouble();
-    Widget macro(
-      String emoji,
-      String label,
-      double eatenG,
-      double targetG,
-      Color color,
-    ) {
+    Widget macro(String label, double eatenG, double targetG, Color color) {
       final share = targetG <= 0 ? 0.0 : eatenG / targetG;
       final shownG = _left ? math.max(0, targetG - eatenG) : eatenG;
-      return Expanded(
-        child: MacroCard(
-          emoji: emoji,
-          label: label,
-          shown: shownG.toDouble(),
-          shownText: formatWhole(context, shownG),
-          share: _left ? math.max(0, 1 - share) : share,
-          targetText: l10n.macroOfTarget(formatWhole(context, targetG)),
-          color: color,
-        ),
-      );
-    }
-
-    return Column(
-      children: <Widget>[
-        AppCard(
-          key: const Key('calorie-card'),
-          tint: colors.kcal,
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  const Emoji('fire', size: 22),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.caloriesTitle,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+              Expanded(child: Text(label)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '${formatWhole(context, shownG)}'
+                  '${l10n.macroOfTarget(formatWhole(context, targetG))}',
+                  textAlign: TextAlign.end,
+                  style: colors.numeric.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: colors.fg,
                   ),
-                  SegToggle<bool>(
-                    options: <(bool, String)>[
-                      (false, l10n.kcalModeEaten),
-                      (true, l10n.kcalModeLeft),
-                    ],
-                    value: _left,
-                    onChanged: (bool value) => setState(() => _left = value),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  RingPercent(
-                    value: percent,
-                    color: colors.kcal,
-                    size: 108,
-                    stroke: 12,
-                    center: Text(
-                      percentLabel(percent),
-                      style: colors.numeric.copyWith(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: colors.fg,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            formatWhole(context, shown),
-                            key: const Key('calorie-value'),
-                            style: colors.numeric.copyWith(
-                              fontSize: 38,
-                              height: 1.1,
-                              fontWeight: FontWeight.w700,
-                              color: colors.fg,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          _left ? l10n.kcalLeftCaption : l10n.kcalEatenCaption,
-                          style: TextStyle(color: colors.fg2),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.kcalOfTarget(formatWhole(context, target)),
-                          style: TextStyle(fontSize: 13, color: colors.fg3),
-                        ),
-                        if (provisional.active)
-                          Text(
-                            l10n.provisionalNote,
-                            key: const Key('calorie-provisional'),
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(color: colors.fg2),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: <Widget>[
-            macro(
-              'poultry-leg',
-              l10n.nutrientProtein,
-              sum(widget.summary?.proteinG, provisional.proteinG),
-              widget.plan.target.proteinG,
-              colors.protein,
+          const SizedBox(height: 4),
+          TintBar(
+            value: _left ? math.max(0, 1 - share) : share,
+            color: color,
+            height: 6,
+          ),
+        ],
+      );
+    }
+
+    return AppCard(
+      key: const Key('calorie-card'),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            l10n.todayDailySummary,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SegToggle<bool>(
+              options: <(bool, String)>[
+                (false, l10n.kcalModeEaten),
+                (true, l10n.kcalModeLeft),
+              ],
+              value: _left,
+              onChanged: (bool value) => setState(() => _left = value),
             ),
-            const SizedBox(width: 8),
-            macro(
-              'bread',
-              l10n.nutrientCarbs,
-              sum(widget.summary?.carbG, provisional.carbG),
-              widget.plan.target.carbG,
-              colors.carb,
-            ),
-            const SizedBox(width: 8),
-            macro(
-              'avocado',
-              l10n.nutrientFat,
-              sum(widget.summary?.fatG, provisional.fatG),
-              widget.plan.target.fatG,
-              colors.fat,
-            ),
-          ],
-        ),
-      ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              RingPercent(
+                value: percent,
+                color: colors.kcal,
+                size: 92,
+                stroke: 10,
+                center: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    percentLabel(percent),
+                    style: colors.numeric.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: colors.fg,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        formatWhole(context, shown),
+                        key: const Key('calorie-value'),
+                        style: colors.numeric.copyWith(
+                          fontSize: 32,
+                          height: 1.1,
+                          fontWeight: FontWeight.w700,
+                          color: colors.fg,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      _left ? l10n.kcalLeftCaption : l10n.kcalEatenCaption,
+                      style: TextStyle(color: colors.fg2),
+                    ),
+                    Text(
+                      l10n.kcalOfTarget(formatWhole(context, target)),
+                      style: TextStyle(fontSize: 13, color: colors.fg2),
+                    ),
+                    if (provisional.active)
+                      Text(
+                        l10n.provisionalNote,
+                        key: const Key('calorie-provisional'),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: colors.fg2),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 20),
+          macro(
+            l10n.nutrientProtein,
+            sum(widget.summary?.proteinG, provisional.proteinG),
+            widget.plan.target.proteinG,
+            colors.protein,
+          ),
+          const SizedBox(height: 8),
+          macro(
+            l10n.nutrientCarbs,
+            sum(widget.summary?.carbG, provisional.carbG),
+            widget.plan.target.carbG,
+            colors.carb,
+          ),
+          const SizedBox(height: 8),
+          macro(
+            l10n.nutrientFat,
+            sum(widget.summary?.fatG, provisional.fatG),
+            widget.plan.target.fatG,
+            colors.fat,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -835,6 +910,8 @@ class _NowCard extends StatelessWidget {
     required this.logs,
     required this.now,
     required this.onOpen,
+    required this.onEat,
+    required this.onSwap,
   });
 
   final DayPlan plan;
@@ -842,88 +919,147 @@ class _NowCard extends StatelessWidget {
   final List<LoggedMeal> logs;
   final DateTime now;
   final void Function(PlanItem item) onOpen;
+  final void Function(PlanItem item)? onEat;
+  final void Function(PlanItem item) onSwap;
 
   @override
   Widget build(BuildContext context) {
     final minutes = now.hour * 60 + now.minute;
     PlanItem? current;
     MealWindowSpan? window;
+    PlanItem? upcoming;
+    MealWindowSpan? upcomingWindow;
     for (final item in displayItems(plan.items)) {
       final span = _span(windows, item.slot);
-      if (span == null) {
-        continue;
-      }
-      if (mealWhen(
-            logged: isEaten(item, logs),
-            start: span.start,
-            end: span.end,
-            nowMinutes: minutes,
-          ) ==
-          MealWhen.now) {
+      if (span == null) continue;
+      final when = mealWhen(
+        logged: isEaten(item, logs),
+        start: span.start,
+        end: span.end,
+        nowMinutes: minutes,
+      );
+      if (when == MealWhen.now) {
         current = item;
         window = span;
         break;
       }
+      if (when == MealWhen.upcoming &&
+          (upcomingWindow == null ||
+              clockMinutes(span.start) < clockMinutes(upcomingWindow.start))) {
+        upcoming = item;
+        upcomingWindow = span;
+      }
     }
-    if (current == null || window == null) {
+    final isUpcoming = current == null;
+    final item = current ?? upcoming;
+    final selectedWindow = window ?? upcomingWindow;
+    if (item == null || selectedWindow == null) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
-    final progress = windowProgress(
-      start: window.start,
-      end: window.end,
-      nowMinutes: minutes,
-    );
-    final item = current;
+    final colors = context.appColors;
+    final slot = slotLabel(l10n, item.slot, ramadan: plan.isRamadan);
+    final canAct =
+        !isUpcoming &&
+        plan.planDate == isoDate(dateOnly(now)) &&
+        logStateOf(item, logs) == PlanItemLogState.none;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: GradientHero(
-        key: const Key('now-card'),
-        onTap: () => onOpen(item),
-        child: Row(
+      child: AppCard(
+        key: Key(isUpcoming ? 'upcoming-card' : 'now-card'),
+        borderColor: mixColor(colors.brand, 0.35, colors.line),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            EmojiTile(
-              mealEmoji(item),
-              size: 64,
-              emojiSize: 44,
-              radius: 20,
-              background: const Color(0x2EFFFFFF),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            InkWell(
+              key: const Key('today-focus-details'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => onOpen(item),
+              child: Row(
                 children: <Widget>[
-                  Text(
-                    l10n.nowCard(
-                      slotLabel(l10n, item.slot, ramadan: plan.isRamadan),
-                      formatHm(context, window.end),
-                    ),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xE6FFFFFF),
+                  EmojiTile(
+                    mealEmoji(item),
+                    size: 56,
+                    emojiSize: 36,
+                    radius: 18,
+                    tint: slotTint(colors, item.slot),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          isUpcoming
+                              ? l10n.todayNextMeal(
+                                  slot,
+                                  formatHm(context, selectedWindow.start),
+                                )
+                              : l10n.nowCard(
+                                  slot,
+                                  formatHm(context, selectedWindow.end),
+                                ),
+                          style: TextStyle(fontSize: 13, color: colors.fg2),
+                        ),
+                        Text(
+                          item.mealName,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          l10n.mealMetaLine(
+                            formatWhole(context, item.kcal),
+                            formatWhole(context, item.grams),
+                          ),
+                          style: TextStyle(color: colors.fg2),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    item.mealName,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TintBar(
-                    value: progress,
-                    color: Colors.white,
-                    track: const Color(0x40FFFFFF),
-                    height: 6,
-                  ),
+                  const Icon(Icons.chevron_right_rounded),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 18),
+            if (!isUpcoming) ...<Widget>[
+              const SizedBox(height: 10),
+              TintBar(
+                value: windowProgress(
+                  start: selectedWindow.start,
+                  end: selectedWindow.end,
+                  nowMinutes: minutes,
+                ),
+                color: colors.brand,
+                height: 6,
+              ),
+            ],
+            if (canAct) ...<Widget>[
+              const SizedBox(height: 12),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('today-eat-current'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: onEat == null ? null : () => onEat!(item),
+                      child: Text(l10n.eatAction),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('today-swap-current'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: onEat == null ? null : () => onSwap(item),
+                      child: Text(l10n.swapAction),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

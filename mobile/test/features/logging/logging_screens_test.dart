@@ -158,6 +158,28 @@ void main() {
     },
   );
 
+  testNutriguide('focus card logs one meal and retains the rating flow', (
+    tester,
+  ) async {
+    final database = await seeded();
+    addTearDown(database.close);
+    await pumpNutriguide(
+      tester,
+      auth: _signedIn(),
+      database: database,
+      extra: at(DateTime(2026, 10, 24, 9)),
+    );
+    final eat = find.byKey(const Key('today-eat-current'));
+    await reveal(tester, eat);
+    await tester.tap(eat);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('rating-sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('rating-later')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('now-card')), findsNothing);
+    expect(await database.select(database.consumptionLogs).get(), hasLength(1));
+  });
+
   testNutriguide('a window that ended unlogged shows the missed card', (
     tester,
   ) async {

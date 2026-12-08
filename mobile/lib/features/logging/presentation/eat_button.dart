@@ -121,25 +121,15 @@ class EatButton extends ConsumerWidget {
     );
   }
 
-  Future<void> _log(BuildContext context, WidgetRef ref, double factor) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final haptics = animationsEnabled(context);
-    try {
-      await ref
-          .read(loggingRepositoryProvider)
-          .logPlanItem(item, factor: factor, consumedAt: consumedAt);
-      if (haptics) {
-        unawaited(HapticFeedback.lightImpact());
-      }
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.eatSaved)));
-    } on Object {
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.eatFailed)));
-      return;
-    }
-    if (context.mounted) {
-      await showRatingSheet(context, ref, item, screen: ratingScreen);
-    }
+  Future<void> _log(BuildContext context, WidgetRef ref, double factor) {
+    return logPlanItemWithFeedback(
+      context,
+      ref,
+      item,
+      factor: factor,
+      consumedAt: consumedAt,
+      ratingScreen: ratingScreen,
+    );
   }
 
   Future<void> _undo(BuildContext context, WidgetRef ref) async {
@@ -155,6 +145,35 @@ class EatButton extends ConsumerWidget {
       return;
     }
     await _log(context, ref, factor);
+  }
+}
+
+/// Shared logging action for the timeline and the Today focus card.
+Future<void> logPlanItemWithFeedback(
+  BuildContext context,
+  WidgetRef ref,
+  PlanItem item, {
+  double factor = 1,
+  DateTime? consumedAt,
+  String ratingScreen = 'today',
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final haptics = animationsEnabled(context);
+  try {
+    await ref
+        .read(loggingRepositoryProvider)
+        .logPlanItem(item, factor: factor, consumedAt: consumedAt);
+    if (haptics) {
+      unawaited(HapticFeedback.lightImpact());
+    }
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.eatSaved)));
+  } on Object {
+    messenger?.showSnackBar(SnackBar(content: Text(l10n.eatFailed)));
+    return;
+  }
+  if (context.mounted) {
+    await showRatingSheet(context, ref, item, screen: ratingScreen);
   }
 }
 
