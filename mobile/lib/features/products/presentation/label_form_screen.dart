@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/kit.dart';
 import '../data/products_providers.dart';
 import '../domain/product.dart';
@@ -103,7 +104,7 @@ class _LabelFormScreenState extends ConsumerState<LabelFormScreen> {
       );
     }
 
-    return Scaffold(
+    return AppScaffold(
       key: const Key('label-form'),
       backgroundColor: colors.bg,
       appBar: AppBar(

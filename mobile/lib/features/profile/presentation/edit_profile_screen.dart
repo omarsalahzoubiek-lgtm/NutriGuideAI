@@ -8,6 +8,8 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/failure_message.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
+import '../../../core/ui/kit.dart';
 import '../domain/onboarding_steps.dart';
 import 'onboarding_controller.dart';
 import 'onboarding_screen.dart';
@@ -104,18 +106,22 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           Text(l10n.editIntro, style: TextStyle(color: colors.fg2)),
           const SizedBox(height: 8),
           for (final step in state.steps)
-            Card(
-              child: ListTile(
-                key: Key('edit-step-${step.name}'),
-                minTileHeight: 56,
-                title: Text(editStepLabel(l10n, step)),
-                // chevron_right mirrors in RTL: it points to the reading end.
-                trailing: Icon(
-                  stepIsValid(step, state.draft)
-                      ? Icons.chevron_right
-                      : Icons.error_outline,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AppCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  key: Key('edit-step-${step.name}'),
+                  minTileHeight: 56,
+                  title: Text(editStepLabel(l10n, step)),
+                  // chevron_right mirrors in RTL: it points to the reading end.
+                  trailing: Icon(
+                    stepIsValid(step, state.draft)
+                        ? Icons.chevron_right
+                        : Icons.error_outline,
+                  ),
+                  onTap: () => notifier.openStep(step),
                 ),
-                onTap: () => notifier.openStep(step),
               ),
             ),
         ],
@@ -134,7 +140,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           notifier.closeStep();
         }
       },
-      child: Scaffold(
+      child: AppScaffold(
         key: const Key('edit-profile-screen'),
         backgroundColor: colors.bg,
         appBar: AppBar(

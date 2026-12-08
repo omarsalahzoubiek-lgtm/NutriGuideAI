@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/skeleton.dart';
 import '../data/catalog_providers.dart';
@@ -26,7 +27,7 @@ class FavouritesScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final favourites = ref.watch(mealFavouritesProvider);
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: colors.bg,
       appBar: AppBar(
         backgroundColor: colors.bg,

@@ -9,6 +9,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/failure_message.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/rise_in.dart';
 import '../domain/auth_validation.dart';
@@ -76,7 +77,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
     final subtitle = register ? l10n.registerSubtitle : l10n.loginSubtitle;
     final submitLabel = register ? l10n.registerSubmit : l10n.loginSubmit;
     final hintMet = _password.text.length >= authPasswordMinLength;
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: colors.bg,
       body: SafeArea(
         child: LayoutBuilder(

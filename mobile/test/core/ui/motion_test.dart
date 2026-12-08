@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutriguide/core/theme/app_theme.dart';
 import 'package:nutriguide/core/ui/motion.dart';
 
 class _Counter extends StatefulWidget {
@@ -108,10 +109,12 @@ void main() {
   testWidgets('sheets fade with their route and skip motion when reduced', (
     tester,
   ) async {
+    final theme = AppTheme.light();
     late BuildContext host;
     Future<void> open({required bool reduce}) async {
       await tester.pumpWidget(
         MaterialApp(
+          theme: theme,
           home: MediaQuery(
             data: MediaQueryData(disableAnimations: reduce),
             child: Builder(

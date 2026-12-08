@@ -31,7 +31,9 @@ class _NamePageState extends ConsumerState<NamePage> {
 
   Future<void> _continue() async {
     await ref.read(displayNameProvider.notifier).save(_controller.text);
-    widget.onDone();
+    if (mounted) {
+      widget.onDone();
+    }
   }
 
   @override
@@ -159,7 +161,7 @@ Future<void> showNameSheet(BuildContext context, WidgetRef ref) {
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             key: const Key('name-sheet'),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             child: Column(

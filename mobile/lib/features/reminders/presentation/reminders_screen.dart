@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../data/reminders_controller.dart';
 import '../domain/reminders.dart';
 
@@ -44,7 +45,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
       (ReminderKind.water, l10n.remindersWater, l10n.remindersWaterSub),
       (ReminderKind.weighIn, l10n.remindersWeighIn, l10n.remindersWeighInSub),
     ];
-    return Scaffold(
+    return AppScaffold(
       key: const Key('reminders-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(

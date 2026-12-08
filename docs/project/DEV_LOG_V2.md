@@ -502,3 +502,92 @@ Done by Cursor in `ead78fc` (record package, rationale before the system prompt,
 - Targeted widget tests: 10 passed.
 - No backend, database, API or dependency changes.
 - Visual device review and performance measurement pending.
+
+## UI redesign — complete agreed interfaces (2026-12-08)
+
+### Scope and baseline
+
+- Branch: `feature/ui-ux-redesign` in `omarsalahzoubiek-lgtm/NutriGuideAI`.
+- Baseline: `f6e85ca` (Today dashboard and meal actions), after `645a2f3` (glass navigation). The user requested all agreed changes together and will perform the device trial afterward.
+- Delivery commit: `feat(ui): complete two-step setup and liquid glass interfaces` (this entry accompanies the implementation).
+
+### What changed
+
+- Account setup has exactly two data pages. Name remains a separate page before them and results a separate page after them. Page one contains the basic data, measures, goal and optional pace details. Page two contains activity, compact wake/sleep controls and sheets for health, allergies and cuisine preferences.
+- Existing conditional insulin and clinician-water questions, draft values and validation rules remain active. Closing a sheet cannot bypass required answers; the page points back to missing details, and submission validates all applicable groups again. Back from results restores page two.
+- A shared `AppScaffold`, themed fields/buttons/cards and scoped glass sheets bring the visual treatment across the existing routes, including Plan, Progress, Account, catalog, assistant, health, shopping, devices, products, vision and supporting pages. Existing tabs, routes, accents and fonts remain in place. Information buttons open the relevant explanations.
+- Glass sheets use a clipped, 12-pixel blur with a readable surface. High contrast or reduced motion uses an opaque surface. Regular cards use a light gradient instead of a blur per card. The shared sheet builder inherits its scoped text colors; forms own their keyboard inset once.
+- The meal card precedes the calorie summary so its existing eat/swap actions fit at 320×640. Its selection uses saved dates and times: current unlogged meal, otherwise the next scheduled meal, including a later date and a day without today's plan. A saved window spanning midnight remains current. The clock updates every 30 seconds and on resume; date-dependent providers refresh at midnight.
+- Adjacent-day schedules stay subscribed to the local cache. Only the nearest future day may fetch a missing schedule through the existing endpoint; later days use saved schedules. Missing dates/times are not invented, and schedule changes update the displayed next meal.
+- Water offers 100, 250, 330 and 500 ml from Today and the water page. Tap opens the picker; long press, drag and release selects a quantity; release outside cancels. Large text and accessibility use the scrollable picker. Custom amounts are 50–1000 ml in 50-ml steps. In-flight guards prevent duplicate writes, failed saves remain retryable, and clinician restrictions and outbox persistence are preserved.
+- Week/day selectors scroll horizontally when necessary to preserve 48-dp touch targets. The raised navigation button's shadow is smaller. Light `fg3` is now `#586963` to retain contrast on tinted backgrounds. Name, photo and ingredient-search sheets scroll with the keyboard; stale search responses no longer replace a newer query.
+- Arabic/English ARBs and generated localizations are synchronized. Backend, API contract, database schema, nutritional calculations, dependencies and lockfile are unchanged.
+- Device instructions: `docs/project/UI_REDESIGN_VERIFICATION_AR.md`.
+
+### Problems found and resolved
+
+- The first future-meal implementation took `watchWindows(...).first`. The widget test could remain loading until disposal, and the implementation also stopped observing later changes. A live stream fixed both; the test now verifies that a saved 13:00 schedule updates to 15:00.
+- Review found that a future meal was computed but hidden when today's plan was absent, and yesterday's midnight-spanning window was omitted. The card placement and adjacent-day selection now cover both, with integration tests. A later saved schedule is also found when an earlier future day has no times.
+- Narrow-screen tests exposed a photo-sheet overflow and a fixed-height water-drag heading overflow. Scrollable content and measured text height resolved them. No test was disabled or assertion suppressed.
+- The motion fixture lacked `AppTheme`; it now reuses one themed host so it does not introduce an unrelated implicit theme animation. All original motion assertions remain.
+- Flutter's analyzer accepted a generic theme-extension spread that the frontend compiler rejected. Copying the extension map and replacing `AppColors` avoids the bound mismatch.
+- A transient Dart compiler loading error did not recur in the isolated profile run. One concurrent Flutter startup collided on `engine.stamp`; the affected final command was rerun sequentially and passed.
+
+### Local validation
+
+Flutter **3.47.7**, Dart **3.13.5**, matching the mobile workflow. Dependencies were restored with `flutter pub get --enforce-lockfile`; `flutter gen-l10n` succeeded. Flutter commands used `CI=true` for the tool's documented CI environment detection.
+
+**300 distinct affected tests have passed across targeted runs and reruns of corrected cases.** This is not a claim of one full-suite run. Breakdown:
+
+| Scope | Distinct passing tests |
+| --- | ---: |
+| Feature screen tests outside profile/water, plus focus-meal domain tests | 183 |
+| Profile: all ten test files, including domain, repository and screens | 50 |
+| Water domain/repository, screens/integration and quick-add component | 38 |
+| Shared motion/glass and app navigation/accessibility | 24 |
+| Architecture and existing localization checks | 5 |
+| **Total** | **300** |
+
+- Initial broad feature run: 179 passed, one failed. The future-meal case was corrected and passed; three additional edge cases were added. The final affected Today/Plan/logging/water integration run below passed **44** (included in the totals, not added again).
+- Profile: 27 screen cases and 23 domain/repository cases passed, including AR/EN × light/dark at 320×640, 130% text, required clinical details and a 350-pixel keyboard inset.
+- Water: 12 domain/repository and 26 UI cases passed. Coverage includes one outbox write, cancellation, retry, custom values, clinical modes, semantics and AR/EN × light/dark at 320×640 with 130% text.
+- Shared UI: 23 initially passed, then the corrected motion fixture passed individually. Final accessibility rerun passed after the meal-card order and contrast changes.
+- `flutter analyze --no-pub`: **No issues found** (final run 4.9 seconds).
+- `dart format --output=none --set-exit-if-changed <all changed Dart files>`: **71 files, 0 changes**.
+- `git diff --check`: clean.
+
+Final targeted commands, from `mobile/`:
+
+```bash
+flutter test --no-pub --concurrency=2 \
+  test/features/plan/shell_and_plan_screens_test.dart \
+  test/features/today/focus_meal_test.dart \
+  test/features/logging/logging_screens_test.dart \
+  test/features/water/k5b_screens_test.dart
+# 44 passed
+
+flutter test --no-pub --concurrency=1 \
+  test/architecture/layer_imports_test.dart \
+  test/core/l10n/p2c_text_test.dart \
+  test/app/accessibility_test.dart
+# 6 passed; the accessibility case is already in the shared-UI subtotal
+```
+
+### Visual review and measured limits
+
+- Temporary widget renders used the real application fonts. AR/EN × light/dark at 320×640 covered Today, Plan, Progress and Account (16 visits), without layout exceptions. Final Today AR/light and EN/dark renders confirmed both meal actions are fully visible and hit-testable before scrolling.
+- Water and its picker were rendered in Arabic in both themes at 390×844 without clipping. Temporary rendering fixtures and screenshots are not production files.
+- Computed light secondary-text contrast at the top of the new scaffold gradient: emerald **5.00:1**, teal **5.01:1**, plum **4.92:1**. These are color calculations, not a claim of a complete app-wide contrast audit.
+- No emulator, local APK build, device performance measurement or frame-rate claim. Real-device touch/gesture and motion review remains the user's next step.
+- GitHub `mobile` workflow was verified **active** before push. Results for this implementation will be checked after push; no CI success is asserted in this pre-push entry. Backend workflow is outside this frontend-only change.
+
+### Rationale and sources
+
+- Kept the existing forms, validators, API and local persistence instead of introducing a second setup model or changing clinical logic. The user explicitly retained the existing navigation sections.
+- Limited backdrop filtering to clipped elevated sheets to avoid unnecessary repeated blurs in scrolling lists; high-contrast/reduced-motion fallback stays opaque. Flutter's [BackdropFilter documentation](https://api.flutter.dev/flutter/widgets/BackdropFilter-class.html) explains the clipping and blur cost.
+- Centralized visual treatment through the existing tokens and [ThemeData](https://api.flutter.dev/flutter/material/ThemeData-class.html), preserving locale direction and app fonts.
+- Added no new medical advice; existing approved health/water explanations and `mobile/docs/advice_sources.md` remain the source of those messages.
+
+### Open review
+
+- No unresolved implementation blocker. The device trial should confirm gesture feel, keyboard behavior, readability and motion on the user's phone; follow the Arabic verification guide above.

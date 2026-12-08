@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/motion.dart';
 import '../../catalog/data/catalog_providers.dart';
 import '../../catalog/data/meal_pref_writer.dart';
@@ -27,7 +28,7 @@ class OtherMealScreen extends ConsumerWidget {
     final colors = context.appColors;
     final state = ref.watch(mealsControllerProvider);
     final meals = state.page?.meals ?? const <MealSummary>[];
-    return Scaffold(
+    return AppScaffold(
       key: const Key('other-meal-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(

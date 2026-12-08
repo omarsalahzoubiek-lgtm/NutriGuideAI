@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/kit.dart';
 import '../../plan/data/plan_providers.dart';
 import '../../plan/presentation/plan_format.dart';
@@ -59,7 +60,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     final inputs = ref.watch(reportInputsProvider(_days));
     final ready = inputs.asData?.value;
     final report = ready == null ? null : assembleReport(ready);
-    return Scaffold(
+    return AppScaffold(
       key: const Key('report-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(title: Text(l10n.reportTitle)),

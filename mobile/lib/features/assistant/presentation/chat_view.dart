@@ -8,6 +8,7 @@ import '../../../core/emergency.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../assistant/presentation/ai_consent_screen.dart';
 import '../../plan/presentation/plan_format.dart';
@@ -265,7 +266,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     if (widget.showConsent) {
-      return Scaffold(
+      return AppScaffold(
         backgroundColor: colors.bg,
         appBar: _appBar(context, l10n),
         body: SafeArea(
@@ -287,7 +288,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
     final lastAssistant = widget.messages.lastIndexWhere(
       (ChatMessageView m) => m.role != 'user',
     );
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: colors.bg,
       appBar: _appBar(context, l10n),
       body: SafeArea(
@@ -1179,7 +1180,7 @@ class _MicRationale extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
-    return Scaffold(
+    return AppScaffold(
       key: const Key('assistant-mic-rationale'),
       backgroundColor: colors.bg,
       body: SafeArea(

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/motion.dart';
 import '../../plan/presentation/plan_format.dart';
@@ -36,7 +37,7 @@ class MealDetailScreen extends ConsumerWidget {
     final id = mealId;
     final detail = id == null ? null : ref.watch(mealDetailProvider(id));
     final meal = detail?.asData?.value;
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: colors.bg,
       appBar: AppBar(
         backgroundColor: colors.bg,

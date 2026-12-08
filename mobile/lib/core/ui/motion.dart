@@ -2,7 +2,9 @@ import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/motion.dart';
+import 'glass.dart';
 
 /// Motion of the app (P2d): tab fade-through, RTL-aware shared axis for
 /// pushed routes, slide + fade sheets. Every duration is zero when the
@@ -228,16 +230,40 @@ Future<T?> showAppSheet<T>({
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
-    showDragHandle: showDragHandle,
-    backgroundColor: backgroundColor,
+    useSafeArea: true,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
     sheetAnimationStyle: animate
         ? const AnimationStyle(
             duration: Duration(milliseconds: 300),
             reverseDuration: Duration(milliseconds: 220),
           )
         : AnimationStyle.noAnimation,
-    builder: (BuildContext sheetContext) =>
-        SheetFade(child: builder(sheetContext)),
+    builder: (BuildContext sheetContext) => GlassPanel(
+      color: backgroundColor,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (showDragHandle != false)
+            ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 6),
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: sheetContext.appColors.fg3.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ),
+          Flexible(
+            child: SheetFade(child: Builder(builder: builder)),
+          ),
+        ],
+      ),
+    ),
   );
 }
 

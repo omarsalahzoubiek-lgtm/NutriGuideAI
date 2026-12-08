@@ -9,7 +9,9 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
+import '../../../core/ui/glass.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/rise_in.dart';
 import '../../plan/data/plan_providers.dart';
@@ -84,7 +86,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
-    return Scaffold(
+    return AppScaffold(
       key: const Key('progress-screen'),
       backgroundColor: colors.bg,
       body: SafeArea(
@@ -105,6 +107,11 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
                             color: colors.fg,
                             fontWeight: FontWeight.w700,
                           ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.uiProgressSubtitle,
+                      style: TextStyle(color: colors.fg2),
                     ),
                     const SizedBox(height: 12),
                     SegmentedButton<_Segment>(
@@ -234,12 +241,7 @@ class _ReportSection extends ConsumerWidget {
 }
 
 BoxDecoration _card(AppColors colors) {
-  return BoxDecoration(
-    color: colors.surface,
-    borderRadius: BorderRadius.circular(cardRadius),
-    border: Border.all(color: colors.line),
-    boxShadow: softShadow(colors),
-  );
+  return softGlassSurfaceDecoration(colors, radius: cardRadius);
 }
 
 class _EmptyWeek extends StatelessWidget {

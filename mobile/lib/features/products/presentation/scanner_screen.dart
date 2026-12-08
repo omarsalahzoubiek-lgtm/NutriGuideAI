@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../domain/product.dart';
 import 'product_sheet.dart';
@@ -56,7 +57,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   Widget build(BuildContext context) {
     final seen = _rationaleSeen;
     if (seen == null) {
-      return const Scaffold(body: SizedBox.shrink());
+      return const AppScaffold(body: SizedBox.shrink());
     }
     if (!seen) {
       return _Rationale(
@@ -71,7 +72,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     }
     final l10n = AppLocalizations.of(context);
     final camera = ref.watch(scanCameraProvider);
-    return Scaffold(
+    return AppScaffold(
       key: const Key('scanner-screen'),
       backgroundColor: Colors.black,
       body: Stack(
@@ -402,7 +403,7 @@ class _Rationale extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
-    return Scaffold(
+    return AppScaffold(
       key: const Key('camera-rationale'),
       backgroundColor: colors.bg,
       appBar: AppBar(backgroundColor: colors.bg, title: Text(l10n.scanTitle)),

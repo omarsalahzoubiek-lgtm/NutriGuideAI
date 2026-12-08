@@ -318,6 +318,18 @@ class OnboardingController extends Notifier<OnboardingState> {
     );
   }
 
+  void setWakeTime(int minutes) {
+    if (minutes >= 0 && minutes < 1440) {
+      _edit(state.draft.copyWith(wakeMinutes: minutes));
+    }
+  }
+
+  void setSleepTime(int minutes) {
+    if (minutes >= 0 && minutes < 1440) {
+      _edit(state.draft.copyWith(sleepMinutes: minutes));
+    }
+  }
+
   void shiftSleep(int minutes) {
     _edit(
       state.draft.copyWith(
@@ -340,18 +352,23 @@ class OnboardingController extends Notifier<OnboardingState> {
   }
 
   void next({required bool reduceMotion}) {
-    final steps = state.steps;
-    final step = state.step;
-    if (step == null || !stepIsValid(step, state.draft)) {
+    if (state.phase != OnboardingPhase.ready) {
       return;
     }
-    if (state.stepIndex >= steps.length - 1) {
+    final page = onboardingDataPage(state.step);
+    if (!onboardingDataPageIsValid(
+      page,
+      state.draft,
+      clinicianFluidCodes: clinicianFluidCodes(state.reference),
+    )) {
+      return;
+    }
+    if (page == onboardingDataPageCount - 1) {
       unawaited(submit(reduceMotion: reduceMotion));
       return;
     }
     state = state.copyWith(
-      draft: state.draft,
-      stepIndex: state.stepIndex + 1,
+      stepIndex: state.steps.indexOf(OnboardingStep.activity),
       forward: true,
       fieldError: null,
       actionError: null,
@@ -363,11 +380,11 @@ class OnboardingController extends Notifier<OnboardingState> {
       state = state.copyWith(phase: OnboardingPhase.ready, forward: false);
       return;
     }
-    if (state.stepIndex == 0) {
+    if (onboardingDataPage(state.step) == 0) {
       return;
     }
     state = state.copyWith(
-      stepIndex: state.stepIndex - 1,
+      stepIndex: 0,
       forward: false,
       fieldError: null,
       actionError: null,
@@ -377,6 +394,16 @@ class OnboardingController extends Notifier<OnboardingState> {
   Future<void> submit({required bool reduceMotion}) async {
     if (state.phase == OnboardingPhase.saving) {
       return;
+    }
+    for (final step in state.steps) {
+      if (!stepIsValid(step, state.draft)) {
+        state = state.copyWith(
+          phase: OnboardingPhase.ready,
+          stepIndex: state.steps.indexOf(step),
+          forward: false,
+        );
+        return;
+      }
     }
     state = state.copyWith(
       phase: OnboardingPhase.saving,

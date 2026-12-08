@@ -1826,6 +1826,18 @@ abstract class AppLocalizations {
   /// **'وقت {slot} الآن · حتى {time}'**
   String nowCard(String slot, String time);
 
+  /// No description provided for @todayDailySummary.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملخص اليوم'**
+  String get todayDailySummary;
+
+  /// No description provided for @todayNextMeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوجبة القادمة: {slot} · {time}'**
+  String todayNextMeal(String slot, String time);
+
   /// No description provided for @waterWithDoctor.
   ///
   /// In ar, this message translates to:
@@ -6263,6 +6275,156 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الملح (غ)'**
   String get reportSalt;
+
+  /// No description provided for @waterChooseAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر كمية الماء'**
+  String get waterChooseAmount;
+
+  /// No description provided for @waterQuickHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط لاختيار كمية، أو اضغط مطولًا واسحب ثم ارفع إصبعك للتسجيل.'**
+  String get waterQuickHint;
+
+  /// No description provided for @waterDragHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسحب إلى الكمية ثم ارفع إصبعك. ارفع خارج الخيارات للإلغاء.'**
+  String get waterDragHint;
+
+  /// No description provided for @waterQuickStandard.
+  ///
+  /// In ar, this message translates to:
+  /// **'زجاجة صغيرة'**
+  String get waterQuickStandard;
+
+  /// No description provided for @waterQuickTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل سريع'**
+  String get waterQuickTitle;
+
+  /// No description provided for @waterIncreaseAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'زيادة الكمية 50 مل'**
+  String get waterIncreaseAmount;
+
+  /// No description provided for @waterDecreaseAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقليل الكمية 50 مل'**
+  String get waterDecreaseAmount;
+
+  /// No description provided for @waterLoggingHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'حول تسجيل الماء'**
+  String get waterLoggingHelp;
+
+  /// No description provided for @onbBasicsSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات جسمك وهدفك في خطوة واحدة. يمكنك تعديل التفاصيل في أي وقت.'**
+  String get onbBasicsSubtitle;
+
+  /// No description provided for @onbBirthDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ الميلاد'**
+  String get onbBirthDate;
+
+  /// No description provided for @onbRoutineTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'يومك وتفضيلاتك'**
+  String get onbRoutineTitle;
+
+  /// No description provided for @onbRoutineSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضبط نشاطك ومواعيدك، وافتح التفاصيل التي تحتاجها.'**
+  String get onbRoutineSubtitle;
+
+  /// No description provided for @onbDetailsRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل التفاصيل المطلوبة للمتابعة'**
+  String get onbDetailsRequired;
+
+  /// No description provided for @onbChooseHealth.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر الحالات المناسبة أو «لا شيء»'**
+  String get onbChooseHealth;
+
+  /// No description provided for @onbNoAllergies.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُحدد مكونات لتجنبها'**
+  String get onbNoAllergies;
+
+  /// No description provided for @onbPaceSummary.
+  ///
+  /// In ar, this message translates to:
+  /// **'{rate} كجم أسبوعيًا'**
+  String onbPaceSummary(String rate);
+
+  /// No description provided for @onbHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'توضيح'**
+  String get onbHelp;
+
+  /// No description provided for @onbDifferentTimes.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر وقتين مختلفين للنوم والاستيقاظ'**
+  String get onbDifferentTimes;
+
+  /// No description provided for @onbReviewDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'مراجعة التفاصيل'**
+  String get onbReviewDetails;
+
+  /// No description provided for @uiSummaryInfoTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيف أقرأ ملخص اليوم؟'**
+  String get uiSummaryInfoTitle;
+
+  /// No description provided for @uiSummaryInfoBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'المأكول هو مجموع الوجبات التي سجلتها اليوم، والمتبقي هو ما بقي من هدفك اليومي. تُضاف التسجيلات المحفوظة على الجهاز إلى العرض أثناء انتظار المزامنة. القيم الغذائية مأخوذة من بيانات الوجبات وأهداف حسابك.'**
+  String get uiSummaryInfoBody;
+
+  /// No description provided for @uiPlanInfoTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'عن خطة الوجبات'**
+  String get uiPlanInfoTitle;
+
+  /// No description provided for @uiPlanInfoBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعرض الخطة وجبات تناسب بيانات حسابك وتفضيلاتك والقيود الصحية المسجلة. يمكنك فتح تفاصيل أي وجبة أو اختيار بديل من البدائل المتاحة. يعيد التطبيق التحقق من حدود اليوم عند الاستبدال.'**
+  String get uiPlanInfoBody;
+
+  /// No description provided for @uiProgressSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجباتك ووزنك وإنجازاتك في مكان واحد'**
+  String get uiProgressSubtitle;
+
+  /// No description provided for @uiAccountSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بياناتك وتفضيلاتك وإعدادات التطبيق'**
+  String get uiAccountSubtitle;
 }
 
 class _AppLocalizationsDelegate

@@ -7,13 +7,16 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/failure_message.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../auth/presentation/session_controller.dart';
+import '../../reference/domain/reference_data.dart';
 import '../data/display_name.dart';
 import '../domain/onboarding_steps.dart';
 import 'name_page.dart';
 import 'onboarding_controller.dart';
 import 'result_screen.dart';
+import 'setup_pages.dart';
 import 'steps/about_step.dart';
 import 'steps/activity_step.dart';
 import 'steps/allergy_step.dart';
@@ -68,7 +71,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         }
         notifier.back();
       },
-      child: Scaffold(
+      child: AppScaffold(
         backgroundColor: colors.bg,
         body: SafeArea(
           child: switch (state.phase) {
@@ -85,7 +88,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             _ => _QuestionFrame(
               state: state,
-              child: onboardingStepView(state.step),
+              child: ProfileSetupPage(page: onboardingDataPage(state.step)),
             ),
           },
         ),
@@ -123,16 +126,18 @@ class _QuestionFrame extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final notifier = ref.read(onboardingControllerProvider.notifier);
-    final steps = state.steps;
-    final index = state.stepIndex.clamp(
-      0,
-      steps.isEmpty ? 0 : steps.length - 1,
-    );
-    final total = steps.isEmpty ? 1 : steps.length;
+    final index = onboardingDataPage(state.step);
+    const total = onboardingDataPageCount;
     final progress = (index + 1) / total;
     final result = state.phase == OnboardingPhase.result;
     final step = state.step;
-    final valid = result || (step != null && stepIsValid(step, state.draft));
+    final valid =
+        result ||
+        onboardingDataPageIsValid(
+          index,
+          state.draft,
+          clinicianFluidCodes: clinicianFluidCodes(state.reference),
+        );
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final motion = animationsEnabled(context);
     final failure = state.fieldError ?? state.actionError;
@@ -147,6 +152,7 @@ class _QuestionFrame extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       result ? '' : l10n.onbStepProgress(index + 1, total),
+                      key: result ? null : const Key('onb-step-progress'),
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         color: colors.fg2,
                         fontWeight: FontWeight.w600,
@@ -206,7 +212,7 @@ class _QuestionFrame extends ConsumerWidget {
               );
             },
             child: SingleChildScrollView(
-              key: ValueKey<String>(result ? 'result' : '${step?.name}-$index'),
+              key: ValueKey<String>(result ? 'result' : 'onb-page-$index'),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
               child: child,
             ),
@@ -221,6 +227,19 @@ class _QuestionFrame extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: colors.danger),
             ),
+          ),
+        if (state.fieldError != null &&
+            step != null &&
+            step != OnboardingStep.about)
+          TextButton.icon(
+            onPressed: () => showProfileDetails(
+              context,
+              step == OnboardingStep.safety || step == OnboardingStep.fluid
+                  ? OnboardingStep.care
+                  : step,
+            ),
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(l10n.onbReviewDetails),
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

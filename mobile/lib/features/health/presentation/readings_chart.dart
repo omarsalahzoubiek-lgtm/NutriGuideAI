@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/kit.dart';
 import '../../plan/data/plan_providers.dart';
 import '../../plan/presentation/plan_format.dart';
@@ -55,7 +56,7 @@ class _ReadingsChartScreenState extends ConsumerState<ReadingsChartScreen> {
     final colors = context.appColors;
     final days = ref.watch(readingChartProvider((kind: _kind, range: _range)));
     final bp = _kind == ReadingKind.bloodPressure;
-    return Scaffold(
+    return AppScaffold(
       key: const Key('readings-chart-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(title: Text(l10n.chartTitle), backgroundColor: colors.bg),

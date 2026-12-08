@@ -108,13 +108,13 @@ WaterView waterView(DaySummary? summary, List<WaterEntry> rows) {
 }
 
 /// The quick buttons: amount and label key.
-const waterQuickAmounts = <int>[150, 250, 500];
+const waterQuickAmounts = <int>[100, 250, 330, 500];
 
 /// The custom sheet: slider range and chips.
 const waterMinMl = 50;
 const waterMaxMl = 1000;
 const waterStepMl = 50;
-const waterChips = <int>[100, 200, 330, 750];
+const waterChips = <int>[100, 250, 500, 750];
 
 /// Above this one glass gets the neutral «split it» tip.
 const waterLargeMl = 500;

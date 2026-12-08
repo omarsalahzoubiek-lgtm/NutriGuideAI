@@ -235,6 +235,203 @@ void main() {
     },
   );
 
+  testNutriguide(
+    'after today ends the next planned meal includes its date and time',
+    (tester) async {
+      final database = await seeded();
+      addTearDown(database.close);
+      await database
+          .into(database.mealWindows)
+          .insert(
+            MealWindowsCompanion.insert(
+              windowDate: '2026-10-25',
+              slot: 'LUNCH',
+              start: '13:00',
+              end: '14:00',
+            ),
+          );
+      await pumpNutriguide(
+        tester,
+        auth: _signedIn(),
+        database: database,
+        logicalSize: const Size(320, 640),
+        extra: <Override>[
+          planClockProvider.overrideWithValue(() => DateTime(2026, 10, 24, 23)),
+        ],
+      );
+      final card = find.byKey(const Key('upcoming-card'));
+      await reveal(tester, 'today-screen', card);
+      await tester.pumpAndSettle();
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text('عدس')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.textContaining('25')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.textContaining('13:00')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('today-eat-current')), findsNothing);
+      await (database.update(
+        database.mealWindows,
+      )..where((row) => row.windowDate.equals('2026-10-25'))).write(
+        const MealWindowsCompanion(start: Value('15:00'), end: Value('16:00')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: card, matching: find.textContaining('15:00')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testNutriguide('the next meal is visible even without a plan for today', (
+    tester,
+  ) async {
+    final database = await seeded();
+    addTearDown(database.close);
+    await (database.delete(
+      database.planItems,
+    )..where((row) => row.planDate.equals('2026-10-24'))).go();
+    await (database.delete(
+      database.plans,
+    )..where((row) => row.planDate.equals('2026-10-24'))).go();
+    await database
+        .into(database.mealWindows)
+        .insert(
+          MealWindowsCompanion.insert(
+            windowDate: '2026-10-25',
+            slot: 'LUNCH',
+            start: '13:00',
+            end: '14:00',
+          ),
+        );
+    await pumpNutriguide(
+      tester,
+      auth: _signedIn(),
+      database: database,
+      logicalSize: const Size(320, 640),
+      extra: clockOverride(),
+    );
+    final card = find.byKey(const Key('upcoming-card'));
+    await reveal(tester, 'today-screen', card);
+    expect(
+      find.descendant(of: card, matching: find.text('عدس')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('13:00')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('today-eat-current')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testNutriguide('a saved overnight window stays current after midnight', (
+    tester,
+  ) async {
+    final database = await seeded();
+    addTearDown(database.close);
+    await (database.update(
+      database.mealWindows,
+    )..where((row) => row.windowDate.equals('2026-10-24'))).write(
+      const MealWindowsCompanion(start: Value('23:30'), end: Value('00:30')),
+    );
+    await pumpNutriguide(
+      tester,
+      auth: _signedIn(),
+      database: database,
+      logicalSize: const Size(320, 640),
+      extra: <Override>[
+        planClockProvider.overrideWithValue(
+          () => DateTime(2026, 10, 25, 0, 10),
+        ),
+      ],
+    );
+    final card = find.byKey(const Key('now-card'));
+    expect(
+      find.descendant(of: card, matching: find.text('فول')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('today-eat-current')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('today-swap-current')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testNutriguide('missing times do not hide a later saved meal schedule', (
+    tester,
+  ) async {
+    final database = await seeded();
+    addTearDown(database.close);
+    final plan = await (database.select(
+      database.plans,
+    )..where((row) => row.planDate.equals('2026-10-25'))).getSingle();
+    await database
+        .into(database.plans)
+        .insert(
+          plan
+              .toCompanion(true)
+              .copyWith(
+                planDate: const Value('2026-10-26'),
+                planId: const Value(3),
+              ),
+        );
+    final item = await (database.select(
+      database.planItems,
+    )..where((row) => row.planDate.equals('2026-10-25'))).getSingle();
+    await database
+        .into(database.planItems)
+        .insert(
+          item
+              .toCompanion(true)
+              .copyWith(
+                planDate: const Value('2026-10-26'),
+                planItemId: const Value(3),
+                mealName: const Value('حمص'),
+              ),
+        );
+    await database
+        .into(database.mealWindows)
+        .insert(
+          MealWindowsCompanion.insert(
+            windowDate: '2026-10-26',
+            slot: 'LUNCH',
+            start: '13:00',
+            end: '14:00',
+          ),
+        );
+    await pumpNutriguide(
+      tester,
+      auth: _signedIn(),
+      database: database,
+      extra: <Override>[
+        planClockProvider.overrideWithValue(() => DateTime(2026, 10, 24, 23)),
+      ],
+    );
+    final card = find.byKey(const Key('upcoming-card'));
+    await reveal(tester, 'today-screen', card);
+    expect(
+      find.descendant(of: card, matching: find.text('حمص')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('26')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testNutriguide('the upcoming card becomes current as its time arrives', (
     tester,
   ) async {
@@ -278,7 +475,6 @@ void main() {
     );
     final swap = find.byKey(const Key('today-swap-current'));
     await reveal(tester, 'today-screen', swap);
-    await tester.ensureVisible(swap);
     await tester.ensureVisible(swap);
     await tester.pumpAndSettle();
 

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/l10n/app_localizations.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/motion.dart';
+import '../core/ui/app_scaffold.dart';
 import '../core/ui/glass.dart';
 import 'smart_add.dart';
 import 'tab_swipe.dart';
@@ -59,7 +60,7 @@ class AppShell extends StatelessWidget {
       },
       // The bar sits below the content, not over it, so it never hides the
       // last card or a floating button.
-      child: Scaffold(
+      child: AppScaffold(
         backgroundColor: colors.bg,
         body: TabSwipe(
           index: navigationShell.currentIndex,

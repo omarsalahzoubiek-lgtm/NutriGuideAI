@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/sync/outbox_store.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../auth/data/account_deleter.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../logging/data/logging_providers.dart';
@@ -73,7 +74,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     final counts =
         ref.watch(outboxCountsProvider).asData?.value ?? OutboxCounts.empty;
     final pending = counts.pending + counts.rejected + counts.events > 0;
-    return Scaffold(
+    return AppScaffold(
       key: const Key('delete-account-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(

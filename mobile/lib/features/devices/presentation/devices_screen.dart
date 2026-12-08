@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/kit.dart';
 import '../data/device_sync.dart';
 import '../data/health_gateway.dart';
@@ -84,7 +85,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final availability = _availability;
-    return Scaffold(
+    return AppScaffold(
       key: const Key('devices-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(
@@ -240,7 +241,9 @@ class _DevicesRouteState extends ConsumerState<DevicesRoute> {
   Widget build(BuildContext context) {
     final store = _store;
     if (store == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const AppScaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
     return DevicesScreen(
       gateway: ref.watch(healthGatewayProvider),

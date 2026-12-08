@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/rise_in.dart';
@@ -22,7 +23,7 @@ class ScanHistoryScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final history = ref.watch(scanHistoryProvider);
-    return Scaffold(
+    return AppScaffold(
       key: const Key('scan-history'),
       backgroundColor: colors.bg,
       appBar: AppBar(title: Text(l10n.scanHistory), backgroundColor: colors.bg),

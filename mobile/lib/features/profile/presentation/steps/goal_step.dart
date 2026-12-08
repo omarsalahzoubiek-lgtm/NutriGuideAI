@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/ui/kit.dart';
 import '../../../../core/ui/rise_in.dart';
 import '../../domain/pace_rules.dart';
 import '../onboarding_controller.dart';
 import '../widgets/choice_card.dart';
 
 class GoalStep extends ConsumerWidget {
-  const GoalStep({super.key});
+  const GoalStep({this.compact = false, super.key});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,17 +54,20 @@ class GoalStep extends ConsumerWidget {
           enabled: gainAllowed,
         ),
     ];
-    return Column(
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        RiseIn(
-          index: 0,
-          child: StepIntro(
-            title: l10n.onbGoalTitle(sex),
-            subtitle: l10n.onbGoalSubtitle,
+        if (compact)
+          ExplainTile(title: l10n.onbGoalTitle(sex), body: l10n.onbGoalSubtitle)
+        else
+          RiseIn(
+            index: 0,
+            child: StepIntro(
+              title: l10n.onbGoalTitle(sex),
+              subtitle: l10n.onbGoalSubtitle,
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
+        SizedBox(height: compact ? 8 : 16),
         for (var i = 0; i < options.length; i++) ...<Widget>[
           RiseIn(
             index: i + 1,
@@ -69,7 +75,10 @@ class GoalStep extends ConsumerWidget {
               key: Key('onb-goal-${options[i].code}'),
               emoji: options[i].emoji,
               title: options[i].title,
-              subtitle: options[i].subtitle,
+              subtitle: compact && options[i].enabled
+                  ? null
+                  : options[i].subtitle,
+              compact: compact,
               enabled: options[i].enabled,
               selected: draft.goal == options[i].code,
               onTap: () => notifier.setGoal(options[i].code),
@@ -79,6 +88,7 @@ class GoalStep extends ConsumerWidget {
         ],
       ],
     );
+    return compact ? AppCard(child: content) : content;
   }
 }
 

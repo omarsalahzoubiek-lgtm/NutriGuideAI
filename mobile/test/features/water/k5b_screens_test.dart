@@ -136,6 +136,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('water-add-250')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('water-total')),
+      -180,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('water-screen')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('1,000 / 2,000 مل'), findsOneWidget);
     expect(find.byKey(const Key('water-provisional')), findsOneWidget);
     // Reduce motion is on in widget tests: the bottle does not wave.
@@ -169,6 +180,45 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testNutriguide('Today opens an amount picker and queues the chosen glass', (
+    tester,
+  ) async {
+    final database = await seeded();
+    addTearDown(database.close);
+    await pumpNutriguide(
+      tester,
+      auth: _signedIn(),
+      database: database,
+      logicalSize: const Size(320, 640),
+      extra: at(),
+    );
+    final add = find.byKey(const Key('today-water-add'));
+    await tester.scrollUntilVisible(
+      add,
+      160,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('today-screen')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('water-amount-sheet')), findsOneWidget);
+    expect(find.byKey(const Key('water-screen')), findsNothing);
+    expect(await database.select(database.waterLogs).get(), isEmpty);
+    await tester.tap(find.byKey(const Key('water-add-330')));
+    await tester.pumpAndSettle();
+    final entry = await database.select(database.waterLogs).getSingle();
+    expect(entry.amountMl, 330);
+    final operations = await database.select(database.outbox).get();
+    expect(operations.where((op) => op.opType == 'WATER_CREATE'), hasLength(1));
+    expect(find.text('1,080 / 2,000 مل'), findsOneWidget);
   });
 
   testNutriguide('custom amount above 500 shows the neutral tip', (

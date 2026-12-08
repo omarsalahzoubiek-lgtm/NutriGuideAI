@@ -77,6 +77,44 @@ void main() {
 
     expect(steps.last, OnboardingStep.fluid);
   });
+
+  test('two data pages keep conditional validation and optional fields', () {
+    final draft = ProfileDraft(
+      sex: 'MALE',
+      birthDate: DateTime(1996, 1, 1),
+      goal: 'MAINTAIN',
+      activity: 'LIGHT',
+      declinedConditions: true,
+    );
+    expect(onboardingDataPageCount, 2);
+    expect(onboardingDataPageIsValid(0, draft), isTrue);
+    expect(onboardingDataPageIsValid(1, draft), isTrue);
+    final diabetes = draft.copyWith(
+      conditionCodes: <String>['DIABETES_T2'],
+      declinedConditions: false,
+    );
+    expect(onboardingDataPageIsValid(1, diabetes), isFalse);
+    expect(
+      onboardingDataPageIsValid(1, diabetes.copyWith(insulin: false)),
+      isTrue,
+    );
+    final heart = draft.copyWith(
+      conditionCodes: <String>['HEART_DISEASE'],
+      declinedConditions: false,
+    );
+    expect(onboardingDataPageIsValid(1, heart), isFalse);
+    expect(
+      onboardingDataPageIsValid(1, heart.copyWith(doctorSetWater: false)),
+      isTrue,
+    );
+    expect(
+      onboardingDataPageIsValid(
+        1,
+        draft.copyWith(sleepMinutes: draft.wakeMinutes),
+      ),
+      isFalse,
+    );
+  });
 }
 
 List<OnboardingStep> _insert(

@@ -14,8 +14,7 @@ import '../features/plan/data/plan_providers.dart';
 import '../features/plan/data/user_context.dart';
 import '../features/today/presentation/quick_sheet.dart';
 
-/// «إضافة ذكية»: the ways to log. Photo, voice and the assistant come in
-/// later phases and show «قريبًا» until then.
+/// All existing ways to log or ask the assistant from the central action.
 Future<void> showSmartAddSheet(BuildContext context) {
   return showAppSheet<void>(
     context: context,
@@ -195,8 +194,7 @@ class SmartTile extends StatelessWidget {
   }
 }
 
-/// The raised round button in the middle of the tab bar. A long press will
-/// open the camera in Phase C; until then it opens the sheet too.
+/// The raised round button in the middle of the tab bar; hold for the camera.
 class SmartAddButton extends StatelessWidget {
   const SmartAddButton({
     required this.onTap,
@@ -241,7 +239,13 @@ class SmartAddButton extends StatelessWidget {
                       shape: BoxShape.circle,
                       gradient: colors.heroGradient,
                       border: Border.all(color: colors.surface, width: 4),
-                      boxShadow: softShadow(colors),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: colors.shadow,
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: Icon(
                       Icons.auto_awesome,
@@ -264,7 +268,7 @@ class SmartAddButton extends StatelessWidget {
                     fontSize: 11,
                     height: 1.2,
                     fontWeight: FontWeight.w700,
-                    color: colors.brand,
+                    color: Color.lerp(colors.brand, colors.fg, 0.3),
                   ),
                 ),
               ),

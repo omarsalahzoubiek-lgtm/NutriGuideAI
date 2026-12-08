@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/skeleton.dart';
 import '../data/meal_pref_writer.dart';
 import '../domain/meal.dart';
@@ -37,7 +38,7 @@ class _MealsScreenState extends ConsumerState<MealsScreen> {
     final page = state.page;
     final offline = page != null && page.status == null;
     final noResults = page != null && page.status != null && page.meals.isEmpty;
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: colors.bg,
       appBar: AppBar(
         backgroundColor: colors.bg,

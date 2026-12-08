@@ -10,6 +10,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/locale/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/rise_in.dart';
 
@@ -72,7 +73,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final slides = _slidesOf(l10n);
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final scaler = MediaQuery.textScalerOf(context).scale(1);
-    return Scaffold(
+    return AppScaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(gradient: colors.heroGradient),
         child: SafeArea(

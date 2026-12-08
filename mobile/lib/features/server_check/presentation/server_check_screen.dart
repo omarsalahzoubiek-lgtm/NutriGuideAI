@@ -10,6 +10,7 @@ import '../../../core/network/app_failure.dart';
 import '../../../core/network/failure_message.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../domain/server_status.dart';
 import 'server_check_controller.dart';
 
@@ -23,7 +24,7 @@ class ServerCheckScreen extends ConsumerWidget {
     final status = ref.watch(serverCheckControllerProvider);
     final baseUrl = ref.watch(appConfigProvider).apiBaseUrl;
 
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: colors.bg,
       body: SafeArea(
         child: LayoutBuilder(

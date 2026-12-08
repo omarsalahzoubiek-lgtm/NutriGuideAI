@@ -1164,5 +1164,37 @@
   "@saltGrams": {"placeholders": {"grams": {"type": "String"}}},
   "saltWithSodium": "{grams} غ ملح · {mg} ملغ صوديوم",
   "@saltWithSodium": {"placeholders": {"grams": {"type": "String"}, "mg": {"type": "String"}}},
-  "reportSalt": "الملح (غ)"
+  "reportSalt": "الملح (غ)",
+  "waterChooseAmount": "اختر كمية الماء",
+  "waterQuickHint": "اضغط لاختيار كمية، أو اضغط مطولًا واسحب ثم ارفع إصبعك للتسجيل.",
+  "waterDragHint": "اسحب إلى الكمية ثم ارفع إصبعك. ارفع خارج الخيارات للإلغاء.",
+  "waterQuickStandard": "زجاجة صغيرة",
+  "waterQuickTitle": "تسجيل سريع",
+  "waterIncreaseAmount": "زيادة الكمية 50 مل",
+  "waterDecreaseAmount": "تقليل الكمية 50 مل",
+  "waterLoggingHelp": "حول تسجيل الماء",
+  "onbBasicsSubtitle": "بيانات جسمك وهدفك في خطوة واحدة. يمكنك تعديل التفاصيل في أي وقت.",
+  "onbBirthDate": "تاريخ الميلاد",
+  "onbRoutineTitle": "يومك وتفضيلاتك",
+  "onbRoutineSubtitle": "اضبط نشاطك ومواعيدك، وافتح التفاصيل التي تحتاجها.",
+  "onbDetailsRequired": "أكمل التفاصيل المطلوبة للمتابعة",
+  "onbChooseHealth": "اختر الحالات المناسبة أو «لا شيء»",
+  "onbNoAllergies": "لم تُحدد مكونات لتجنبها",
+  "onbPaceSummary": "{rate} كجم أسبوعيًا",
+  "@onbPaceSummary": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "onbHelp": "توضيح",
+  "onbDifferentTimes": "اختر وقتين مختلفين للنوم والاستيقاظ",
+  "onbReviewDetails": "مراجعة التفاصيل",
+  "uiSummaryInfoTitle": "كيف أقرأ ملخص اليوم؟",
+  "uiSummaryInfoBody": "المأكول هو مجموع الوجبات التي سجلتها اليوم، والمتبقي هو ما بقي من هدفك اليومي. تُضاف التسجيلات المحفوظة على الجهاز إلى العرض أثناء انتظار المزامنة. القيم الغذائية مأخوذة من بيانات الوجبات وأهداف حسابك.",
+  "uiPlanInfoTitle": "عن خطة الوجبات",
+  "uiPlanInfoBody": "تعرض الخطة وجبات تناسب بيانات حسابك وتفضيلاتك والقيود الصحية المسجلة. يمكنك فتح تفاصيل أي وجبة أو اختيار بديل من البدائل المتاحة. يعيد التطبيق التحقق من حدود اليوم عند الاستبدال.",
+  "uiProgressSubtitle": "وجباتك ووزنك وإنجازاتك في مكان واحد",
+  "uiAccountSubtitle": "بياناتك وتفضيلاتك وإعدادات التطبيق"
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +7,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
+import '../../../core/ui/info_button.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/rise_in.dart';
@@ -45,7 +48,7 @@ class PlanScreen extends ConsumerWidget {
     final likes = ref.watch(likeCountProvider).asData?.value ?? 0;
     final general = ref.watch(userContextProvider)?.eligible == false;
     final target = day?.target.kcal ?? _firstTarget(plans);
-    return Scaffold(
+    return AppScaffold(
       key: const Key('plan-screen'),
       backgroundColor: colors.bg,
       body: SafeArea(
@@ -85,15 +88,13 @@ class PlanScreen extends ConsumerWidget {
                                   color: colors.fg3,
                                 ),
                               ),
-                              Text(
-                                l10n.planOptimizer,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: colors.fg3,
-                                ),
-                              ),
                             ],
                           ),
+                        ),
+                        AppInfoButton(
+                          key: const Key('plan-info'),
+                          title: l10n.uiPlanInfoTitle,
+                          body: l10n.uiPlanInfoBody,
                         ),
                         if (!general)
                           Material(
@@ -289,28 +290,37 @@ class _DaySelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
-    return Row(
-      children: <Widget>[
-        for (final date in dates)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1),
-              child: _DayButton(
-                key: Key('plan-day-${isoDate(date)}'),
-                label: formatShortDay(context, date),
-                day: formatWhole(context, date.day),
-                on: isoDate(date) == selected,
-                colors: colors,
-                onTap: () {
-                  ref
-                      .read(selectedPlanDateProvider.notifier)
-                      .select(isoDate(date));
-                  unawaited(_quiet(ref, date));
-                },
-              ),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.max(50.0, constraints.maxWidth / dates.length);
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: <Widget>[
+              for (final date in dates)
+                SizedBox(
+                  width: width,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 1),
+                    child: _DayButton(
+                      key: Key('plan-day-${isoDate(date)}'),
+                      label: formatShortDay(context, date),
+                      day: formatWhole(context, date.day),
+                      on: isoDate(date) == selected,
+                      colors: colors,
+                      onTap: () {
+                        ref
+                            .read(selectedPlanDateProvider.notifier)
+                            .select(isoDate(date));
+                        unawaited(_quiet(ref, date));
+                      },
+                    ),
+                  ),
+                ),
+            ],
           ),
-      ],
+        );
+      },
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/dio_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
 import '../../assistant/presentation/ai_consent_screen.dart';
@@ -216,7 +217,7 @@ class _VisionScreenState extends ConsumerState<VisionScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
+    return AppScaffold(
       key: const Key('vision-screen'),
       appBar: AppBar(title: Text(l10n.smartPhotoTitle)),
       body: switch (_phase) {
@@ -827,11 +828,11 @@ class _SearchState extends State<_Search> {
     }
     try {
       final hits = await widget.api.searchIngredients(text.trim());
-      if (mounted) {
+      if (mounted && _query.text.trim() == text.trim()) {
         setState(() => _hits = hits);
       }
     } on VisionException {
-      if (mounted) {
+      if (mounted && _query.text.trim() == text.trim()) {
         setState(() => _hits = const <VisionAlternative>[]);
       }
     }
@@ -842,23 +843,30 @@ class _SearchState extends State<_Search> {
     final l10n = AppLocalizations.of(context);
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsetsDirectional.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
-              key: const Key('vision-search'),
-              controller: _query,
-              decoration: InputDecoration(labelText: l10n.visionAddIngredient),
-              onChanged: (text) => unawaited(_run(text)),
-            ),
-            for (final hit in _hits)
-              ListTile(
-                key: Key('vision-hit-${hit.ingredientId}'),
-                title: Text(hit.label),
-                onTap: () => Navigator.pop(context, hit),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsetsDirectional.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              TextField(
+                key: const Key('vision-search'),
+                controller: _query,
+                decoration: InputDecoration(
+                  labelText: l10n.visionAddIngredient,
+                ),
+                onChanged: (text) => unawaited(_run(text)),
               ),
-          ],
+              for (final hit in _hits)
+                ListTile(
+                  key: Key('vision-hit-${hit.ingredientId}'),
+                  title: Text(hit.label),
+                  onTap: () => Navigator.pop(context, hit),
+                ),
+            ],
+          ),
         ),
       ),
     );

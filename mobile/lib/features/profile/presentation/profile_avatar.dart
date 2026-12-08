@@ -87,6 +87,7 @@ Future<void> showPhotoSheet(BuildContext context, WidgetRef ref) {
 
   return showAppSheet<void>(
     context: context,
+    isScrollControlled: true,
     builder: (BuildContext sheet) {
       final colors = sheet.appColors;
       final hasPhoto = ref.read(profilePhotoProvider) != null;
@@ -103,7 +104,7 @@ Future<void> showPhotoSheet(BuildContext context, WidgetRef ref) {
       }
 
       return SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           key: const Key('photo-sheet'),
           padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
           child: Column(

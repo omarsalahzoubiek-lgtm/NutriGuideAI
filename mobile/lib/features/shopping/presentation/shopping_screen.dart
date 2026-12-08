@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/rise_in.dart';
@@ -115,7 +116,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     final rows = view.rows;
     final done = rows?.where((ShoppingRow row) => row.checked).length ?? 0;
     final total = rows?.length ?? 0;
-    return Scaffold(
+    return AppScaffold(
       key: const Key('shopping-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(

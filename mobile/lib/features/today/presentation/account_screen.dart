@@ -9,6 +9,7 @@ import '../../../core/locale/locale_controller.dart';
 import '../../../core/theme/accent.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_mode_controller.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
@@ -50,7 +51,7 @@ class AccountScreen extends ConsumerWidget {
     final weightKg = latest?.weightKg ?? user?.latestWeightKg;
     final name = ref.watch(displayNameProvider);
     void edit() => context.push('/me/edit');
-    return Scaffold(
+    return AppScaffold(
       key: const Key('account-screen'),
       backgroundColor: colors.bg,
       body: SafeArea(
@@ -66,6 +67,8 @@ class AccountScreen extends ConsumerWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
+            const SizedBox(height: 4),
+            Text(l10n.uiAccountSubtitle, style: TextStyle(color: colors.fg2)),
             const SizedBox(height: 14),
             GradientHero(
               key: const Key('account-header'),

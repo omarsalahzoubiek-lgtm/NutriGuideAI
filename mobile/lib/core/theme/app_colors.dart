@@ -89,7 +89,7 @@ class AppColors extends ThemeExtension<AppColors> {
     line: Color(0xFFDDE7E3),
     fg: Color(0xFF0F1D1A),
     fg2: Color(0xFF4A5D58),
-    fg3: Color(0xFF64746F),
+    fg3: Color(0xFF586963),
     brand: Color(0xFF077F57),
     brand2: Color(0xFF0B8A61),
     brandSoft: Color(0xFFD7F3E8),

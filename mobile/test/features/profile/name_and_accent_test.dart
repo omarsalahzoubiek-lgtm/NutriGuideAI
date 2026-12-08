@@ -89,6 +89,39 @@ void main() {
     );
   });
 
+  testNutriguide('name sheet scrolls above the keyboard at 320x640', (
+    tester,
+  ) async {
+    final secure = MemorySecure();
+    await secure.write(displayNameKey, 'سارة');
+    await pumpNutriguide(
+      tester,
+      auth: FakeAuthRepository(
+        restored: const SignedIn(account: AccountInfo(hasProfile: true)),
+      ),
+      nameStore: secure,
+      logicalSize: const Size(320, 640),
+      textScale: 1.3,
+    );
+    await tester.tap(find.byKey(const Key('tab-me')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-name')));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 350);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('name-sheet')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.enterText(find.byKey(const Key('name-sheet-field')), 'عمر');
+    final save = find.byKey(const Key('name-sheet-save'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    expect(save.hitTestable(), findsOneWidget);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(await secure.read(displayNameKey), 'عمر');
+  });
+
   test('names are trimmed, capped and empty means none', () {
     expect(cleanDisplayName('  أحمد   علي '), 'أحمد علي');
     expect(cleanDisplayName('   '), isNull);

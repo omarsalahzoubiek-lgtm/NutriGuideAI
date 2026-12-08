@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/server_wake.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/kit.dart';
 import '../../catalog/data/healthy_meals.dart';
@@ -67,7 +68,7 @@ class _ShowcaseScreenState extends ConsumerState<ShowcaseScreen> {
       l10n.genSearch,
       l10n.genWeek,
     ];
-    return Scaffold(
+    return AppScaffold(
       key: const Key('showcase-screen'),
       backgroundColor: const Color(0xFF060D16),
       body: Container(

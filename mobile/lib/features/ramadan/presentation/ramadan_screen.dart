@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/kit.dart';
 import '../../plan/data/user_context.dart';
 import '../../plan/presentation/plan_format.dart';
@@ -82,7 +83,7 @@ class _RamadanScreenState extends ConsumerState<RamadanScreen> {
       ),
       child: Text(text),
     );
-    return Scaffold(
+    return AppScaffold(
       key: const Key('ramadan-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(

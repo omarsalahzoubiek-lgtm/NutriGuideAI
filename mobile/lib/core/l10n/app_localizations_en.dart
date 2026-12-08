@@ -1036,6 +1036,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get todayDailySummary => 'Daily summary';
+
+  @override
+  String todayNextMeal(String slot, String time) {
+    return 'Next meal: $slot · $time';
+  }
+
+  @override
   String get waterWithDoctor => 'With your doctor';
 
   @override
@@ -3572,4 +3580,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportSalt => 'Salt (g)';
+
+  @override
+  String get waterChooseAmount => 'Choose a water amount';
+
+  @override
+  String get waterQuickHint =>
+      'Tap to choose an amount, or hold, slide and release to log.';
+
+  @override
+  String get waterDragHint =>
+      'Slide to an amount and release. Release outside the options to cancel.';
+
+  @override
+  String get waterQuickStandard => 'Small bottle';
+
+  @override
+  String get waterQuickTitle => 'Quick log';
+
+  @override
+  String get waterIncreaseAmount => 'Increase amount by 50 ml';
+
+  @override
+  String get waterDecreaseAmount => 'Decrease amount by 50 ml';
+
+  @override
+  String get waterLoggingHelp => 'About water logging';
+
+  @override
+  String get onbBasicsSubtitle =>
+      'Your body details and goal in one step. You can edit the details at any time.';
+
+  @override
+  String get onbBirthDate => 'Date of birth';
+
+  @override
+  String get onbRoutineTitle => 'Your day and preferences';
+
+  @override
+  String get onbRoutineSubtitle =>
+      'Set your activity and routine, then open the details you need.';
+
+  @override
+  String get onbDetailsRequired => 'Complete the required details to continue';
+
+  @override
+  String get onbChooseHealth =>
+      'Choose any conditions that apply, or “Nothing”';
+
+  @override
+  String get onbNoAllergies => 'No ingredients selected to avoid';
+
+  @override
+  String onbPaceSummary(String rate) {
+    return '$rate kg per week';
+  }
+
+  @override
+  String get onbHelp => 'More information';
+
+  @override
+  String get onbDifferentTimes =>
+      'Choose different times for waking and sleeping';
+
+  @override
+  String get onbReviewDetails => 'Review details';
+
+  @override
+  String get uiSummaryInfoTitle => 'How do I read today’s summary?';
+
+  @override
+  String get uiSummaryInfoBody =>
+      'Consumed is the total from the meals you logged today; remaining is what is left of your daily target. Logs saved on this device are included while waiting to sync. Nutrition values come from meal data and your account targets.';
+
+  @override
+  String get uiPlanInfoTitle => 'About your meal plan';
+
+  @override
+  String get uiPlanInfoBody =>
+      'Your plan uses your account details, preferences and recorded health restrictions. Open any meal for details or choose from the available alternatives. The app checks the daily limits again when you swap a meal.';
+
+  @override
+  String get uiProgressSubtitle =>
+      'Your meals, weight and milestones in one place';
+
+  @override
+  String get uiAccountSubtitle => 'Your details, preferences and app settings';
 }

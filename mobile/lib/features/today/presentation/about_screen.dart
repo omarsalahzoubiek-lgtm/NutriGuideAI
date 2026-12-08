@@ -4,6 +4,7 @@ import '../../../core/config/app_version.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/bidi.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 
 /// «عن التطبيق والخصوصية» (#312).
 class AboutScreen extends StatelessWidget {
@@ -26,7 +27,7 @@ class AboutScreen extends StatelessWidget {
       ),
       (const Key('about-learning'), l10n.aboutLearnTitle, l10n.aboutLearn),
     ];
-    return Scaffold(
+    return AppScaffold(
       key: const Key('about-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(

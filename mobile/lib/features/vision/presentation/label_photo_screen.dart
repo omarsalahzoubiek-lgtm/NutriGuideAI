@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../products/domain/product.dart';
 import '../../products/presentation/label_form_screen.dart';
 import '../data/vision_api.dart';
@@ -73,7 +74,7 @@ class LabelPhotoScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
+    return AppScaffold(
       key: const Key('label-photo'),
       appBar: AppBar(title: Text(l10n.productPhotoLabel)),
       body: Padding(

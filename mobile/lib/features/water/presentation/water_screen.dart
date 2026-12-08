@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
@@ -18,6 +18,10 @@ import '../../plan/data/user_context.dart';
 import '../../plan/presentation/plan_format.dart';
 import '../data/water_providers.dart';
 import '../domain/water.dart';
+import 'water_add_sheet.dart';
+import 'water_quick_add.dart';
+
+export 'water_add_sheet.dart' show addWater, showWaterCustomSheet;
 
 /// The Water tab (Decisions #269, #270), looking like prototype water().
 class WaterScreen extends ConsumerStatefulWidget {
@@ -30,6 +34,44 @@ class WaterScreen extends ConsumerStatefulWidget {
 class _WaterScreenState extends ConsumerState<WaterScreen> {
   /// Glasses deleted on screen whose undo bar is still showing.
   final _hidden = <String>{};
+
+  Future<void> _showHelp(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final view = ref.read(todayWaterProvider);
+    return showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext context) => SafeArea(
+        child: SingleChildScrollView(
+          key: const Key('water-info-sheet'),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                l10n.waterLoggingHelp,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              Text(l10n.waterQuickHint),
+              const SizedBox(height: 12),
+              Text(
+                view.requiresClinician
+                    ? l10n.waterClinicianTitle
+                    : l10n.waterSessionTip,
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.syncClose),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   void _delete(WaterEntry entry) {
     final l10n = AppLocalizations.of(context);
@@ -84,7 +126,7 @@ class _WaterScreenState extends ConsumerState<WaterScreen> {
           );
     // Opened from Today's water card, so it needs its own way back.
     final canPop = Navigator.of(context).canPop();
-    return Scaffold(
+    return AppScaffold(
       key: const Key('water-screen'),
       backgroundColor: colors.bg,
       appBar: canPop
@@ -101,14 +143,31 @@ class _WaterScreenState extends ConsumerState<WaterScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(18, canPop ? 0 : 18, 18, 24),
             children: staggered(<Widget>[
-              Text(
-                l10n.tabWater,
-                style: TextStyle(
-                  fontSize: 24,
-                  height: 1.25,
-                  color: colors.fg,
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      l10n.tabWater,
+                      style: TextStyle(
+                        fontSize: 26,
+                        height: 1.25,
+                        color: colors.fg,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('water-info'),
+                    tooltip: l10n.waterLoggingHelp,
+                    onPressed: () => unawaited(_showHelp(context)),
+                    icon: const Icon(Icons.info_outline_rounded),
+                  ),
+                  if (view.mode != WaterGoalMode.clinician)
+                    const WaterQuickAddButton(
+                      key: Key('water-quick-add'),
+                      compact: true,
+                    ),
+                ],
               ),
               Text(
                 formatDayHeading(context, today),
@@ -149,7 +208,9 @@ class _WaterScreenState extends ConsumerState<WaterScreen> {
                 _SessionStrip(sessions: sessions),
               ],
               const SizedBox(height: 14),
-              const _QuickButtons(),
+              SectionHeader(title: l10n.waterQuickTitle),
+              const SizedBox(height: 8),
+              const WaterAmountChoices(),
               const SizedBox(height: 14),
               _Tip(text: l10n.waterSessionTip),
               const SizedBox(height: 14),
@@ -476,100 +537,6 @@ class _ClinicianCard extends StatelessWidget {
   }
 }
 
-class _QuickButtons extends ConsumerWidget {
-  const _QuickButtons();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.appColors;
-    final labels = <int, (String, String)>{
-      150: (l10n.waterQuickSmall, 'teacup-without-handle'),
-      250: (l10n.waterQuickCup, 'tumbler-glass'),
-      500: (l10n.waterQuickBottle, 'potable-water'),
-    };
-    Widget tile({
-      required Key key,
-      required String emoji,
-      required String top,
-      required String bottom,
-      required VoidCallback onTap,
-      Color? topColor,
-    }) {
-      return Expanded(
-        child: AppCard(
-          key: key,
-          radius: 20,
-          flat: true,
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-          onTap: onTap,
-          child: Column(
-            children: <Widget>[
-              Emoji(emoji, size: 30),
-              const SizedBox(height: 4),
-              Text(
-                top,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: colors.numeric.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: topColor ?? colors.fg,
-                ),
-              ),
-              Text(
-                bottom,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: colors.fg3,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: <Widget>[
-        for (final amount in waterQuickAmounts) ...<Widget>[
-          tile(
-            key: Key('water-add-$amount'),
-            emoji: labels[amount]!.$2,
-            top: formatWhole(context, amount),
-            bottom: labels[amount]!.$1,
-            onTap: () => unawaited(addWater(context, ref, amount)),
-          ),
-          const SizedBox(width: 8),
-        ],
-        tile(
-          key: const Key('water-custom'),
-          emoji: 'straight-ruler',
-          top: l10n.waterCustom,
-          bottom: l10n.waterAnyAmount,
-          topColor: colors.water,
-          onTap: () => unawaited(showWaterCustomSheet(context)),
-        ),
-      ],
-    );
-  }
-}
-
-Future<void> addWater(BuildContext context, WidgetRef ref, int amount) async {
-  final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  try {
-    await ref.read(waterRepositoryProvider).add(amount);
-    unawaited(HapticFeedback.lightImpact());
-    messenger?.showSnackBar(SnackBar(content: Text(l10n.waterSaved)));
-  } on WaterException {
-    messenger?.showSnackBar(SnackBar(content: Text(l10n.waterRangeError)));
-  }
-}
-
 class _EntryRow extends StatelessWidget {
   const _EntryRow({required this.entry, required this.onDelete});
 
@@ -612,99 +579,6 @@ class _EntryRow extends StatelessWidget {
   }
 }
 
-/// «مخصص»: 50-1000 ml in steps of 50, with chips.
-Future<void> showWaterCustomSheet(BuildContext context) {
-  return showAppSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (BuildContext context) => const _CustomSheet(),
-  );
-}
-
-class _CustomSheet extends ConsumerStatefulWidget {
-  const _CustomSheet();
-
-  @override
-  ConsumerState<_CustomSheet> createState() => _CustomSheetState();
-}
-
-class _CustomSheetState extends ConsumerState<_CustomSheet> {
-  var _amount = 300;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.appColors;
-    return SafeArea(
-      child: Padding(
-        key: const Key('water-custom-sheet'),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              l10n.waterCustomTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Text(
-              l10n.waterAmountMl(formatWhole(context, _amount)),
-              key: const Key('water-custom-value'),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            Slider(
-              key: const Key('water-custom-slider'),
-              min: waterMinMl.toDouble(),
-              max: waterMaxMl.toDouble(),
-              divisions: (waterMaxMl - waterMinMl) ~/ waterStepMl,
-              value: _amount.toDouble(),
-              label: l10n.waterAmountMl(formatWhole(context, _amount)),
-              onChanged: (double value) {
-                setState(() => _amount = value.round());
-              },
-            ),
-            Wrap(
-              spacing: 8,
-              alignment: WrapAlignment.center,
-              children: <Widget>[
-                for (final chip in waterChips)
-                  ChoiceChip(
-                    key: Key('water-chip-$chip'),
-                    label: Text(l10n.waterAmountMl(formatWhole(context, chip))),
-                    selected: _amount == chip,
-                    onSelected: (_) => setState(() => _amount = chip),
-                  ),
-              ],
-            ),
-            if (_amount > waterLargeMl)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  l10n.waterLargeTip,
-                  key: const Key('water-large-tip'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: colors.fg2),
-                ),
-              ),
-            const SizedBox(height: 12),
-            FilledButton(
-              key: const Key('water-custom-add'),
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: () async {
-                final navigator = Navigator.of(context);
-                await addWater(context, ref, _amount);
-                navigator.pop();
-              },
-              child: Text(l10n.waterAdd),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// The amount the doctor set: 500-5000 ml, saved with `PUT /me/profile`.
 Future<void> showWaterGoalSheet(BuildContext context) {
   return showAppSheet<void>(
@@ -730,7 +604,7 @@ class _GoalSheetState extends ConsumerState<_GoalSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         key: const Key('water-goal-sheet'),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: Column(
@@ -746,19 +620,24 @@ class _GoalSheetState extends ConsumerState<_GoalSheet> {
               children: <Widget>[
                 IconButton(
                   key: const Key('water-goal-minus'),
-                  onPressed: _goal <= waterGoalMinMl
+                  tooltip: l10n.waterDecreaseAmount,
+                  onPressed: _busy || _goal <= waterGoalMinMl
                       ? null
                       : () => setState(() => _goal -= waterGoalStepMl),
                   icon: const Icon(Icons.remove),
                 ),
-                Text(
-                  l10n.waterAmountMl(formatWhole(context, _goal)),
-                  key: const Key('water-goal-value'),
-                  style: Theme.of(context).textTheme.headlineSmall,
+                Expanded(
+                  child: Text(
+                    l10n.waterAmountMl(formatWhole(context, _goal)),
+                    key: const Key('water-goal-value'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
                 ),
                 IconButton(
                   key: const Key('water-goal-plus'),
-                  onPressed: _goal >= waterGoalMaxMl
+                  tooltip: l10n.waterIncreaseAmount,
+                  onPressed: _busy || _goal >= waterGoalMaxMl
                       ? null
                       : () => setState(() => _goal += waterGoalStepMl),
                   icon: const Icon(Icons.add),
@@ -770,9 +649,11 @@ class _GoalSheetState extends ConsumerState<_GoalSheet> {
               max: waterGoalMaxMl.toDouble(),
               divisions: (waterGoalMaxMl - waterGoalMinMl) ~/ waterGoalStepMl,
               value: _goal.toDouble(),
-              onChanged: (double value) {
-                setState(() => _goal = value.round());
-              },
+              onChanged: _busy
+                  ? null
+                  : (double value) {
+                      setState(() => _goal = value.round());
+                    },
             ),
             if (_error != null)
               Text(
@@ -794,6 +675,7 @@ class _GoalSheetState extends ConsumerState<_GoalSheet> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -803,8 +685,11 @@ class _GoalSheetState extends ConsumerState<_GoalSheet> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       await ref.read(waterRepositoryProvider).setGoal(_goal);
+      if (!mounted) return;
       navigator.pop();
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.waterGoalSaved)));
+      if (messenger?.mounted ?? false) {
+        messenger!.showSnackBar(SnackBar(content: Text(l10n.waterGoalSaved)));
+      }
     } on WaterException catch (error) {
       if (!mounted) {
         return;

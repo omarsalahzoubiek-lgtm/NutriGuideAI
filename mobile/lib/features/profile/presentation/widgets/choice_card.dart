@@ -12,6 +12,7 @@ class ChoiceCard extends StatelessWidget {
     this.subtitle,
     this.enabled = true,
     this.semanticLabel,
+    this.compact = false,
     super.key,
   });
 
@@ -22,6 +23,7 @@ class ChoiceCard extends StatelessWidget {
   final bool enabled;
   final VoidCallback? onTap;
   final String? semanticLabel;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +50,7 @@ class ChoiceCard extends StatelessWidget {
             child: Opacity(
               opacity: enabled ? 1 : 0.45,
               child: Container(
-                padding: const EdgeInsets.all(14),
+                padding: EdgeInsets.all(compact ? 10 : 14),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
@@ -58,18 +60,26 @@ class ChoiceCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: <Widget>[
-                    ExcludeSemantics(child: _EmojiBox(emoji: emoji)),
-                    const SizedBox(width: 14),
+                    ExcludeSemantics(
+                      child: compact
+                          ? Emoji(emoji, size: 28)
+                          : _EmojiBox(emoji: emoji),
+                    ),
+                    SizedBox(width: compact ? 10 : 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
                             title,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: colors.fg,
-                            ),
+                            style:
+                                (compact
+                                        ? theme.textTheme.bodyLarge
+                                        : theme.textTheme.titleMedium)
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: colors.fg,
+                                    ),
                           ),
                           if (subtitle != null) ...<Widget>[
                             const SizedBox(height: 2),
@@ -247,7 +257,7 @@ class _ExplainTileState extends State<ExplainTile> {
                   ),
                 ),
               ),
-              Icon(_open ? Icons.expand_less : Icons.expand_more),
+              Icon(_open ? Icons.expand_less : Icons.info_outline),
             ],
           ),
         ),

@@ -115,6 +115,8 @@ class AppCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       side: BorderSide(color: border),
     );
+    final highContrast = MediaQuery.highContrastOf(context);
+    final content = Padding(padding: padding, child: child);
     final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
@@ -124,12 +126,23 @@ class AppCard extends StatelessWidget {
         color: fill,
         shape: shape,
         clipBehavior: Clip.antiAlias,
-        child: onTap == null
-            ? Padding(padding: padding, child: child)
-            : InkWell(
-                onTap: onTap,
-                child: Padding(padding: padding, child: child),
-              ),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: highContrast || background != null
+                ? null
+                : LinearGradient(
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
+                    colors: <Color>[
+                      fill,
+                      mixColor(tint ?? colors.brand, 0.035, fill),
+                    ],
+                  ),
+          ),
+          child: onTap == null
+              ? content
+              : InkWell(onTap: onTap, child: content),
+        ),
       ),
     );
     return onTap == null ? card : PressScale(child: card);

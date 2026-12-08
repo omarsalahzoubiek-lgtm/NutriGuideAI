@@ -8,6 +8,7 @@ import '../../../core/l10n/bidi.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
 import '../../../core/ui/emoji.dart';
+import '../../../core/ui/kit.dart';
 import '../domain/profile_result.dart';
 import 'format_number.dart';
 import 'how_calculated_sheet.dart';
@@ -85,7 +86,7 @@ class _PersonalResult extends ConsumerWidget {
         const SizedBox(height: 8),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
+          child: TextButton.icon(
             key: const Key('onb-how'),
             onPressed: () {
               showHowCalculated(
@@ -94,7 +95,8 @@ class _PersonalResult extends ConsumerWidget {
                 goalType: result.goalType,
               );
             },
-            child: Text(l10n.onbHowTitle),
+            icon: const Icon(Icons.info_outline),
+            label: Text(l10n.onbHowTitle),
           ),
         ),
       ],
@@ -152,12 +154,8 @@ class _CalorieHeroState extends State<_CalorieHero>
       'GAIN' => l10n.onbLineGain,
       _ => l10n.onbLineMaintain,
     };
-    return Container(
+    return GradientHero(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: colors.heroGradient,
-        borderRadius: BorderRadius.circular(24),
-      ),
       child: Row(
         children: <Widget>[
           AnimatedBuilder(
@@ -165,12 +163,12 @@ class _CalorieHeroState extends State<_CalorieHero>
             builder: (BuildContext context, Widget? child) {
               return CustomPaint(
                 painter: _RingPainter(progress: _controller.value),
-                child: SizedBox(width: 116, height: 116, child: child),
+                child: SizedBox(width: 80, height: 80, child: child),
               );
             },
             child: const Center(child: Emoji('party-popper', size: 36)),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,7 +181,7 @@ class _CalorieHeroState extends State<_CalorieHero>
                   formatCount(context, target.kcal),
                   key: const Key('onb-kcal'),
                   style: colors.numeric.copyWith(
-                    fontSize: 40,
+                    fontSize: 36,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                     height: 1.1,
@@ -350,15 +348,10 @@ class _MacroCardState extends State<_MacroCard>
               .clamp(0, 1)
               .toDouble();
     final percent = (share * 100).round();
-    return Container(
+    return AppCard(
+      tint: widget.color,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          widget.color.withValues(alpha: 0.12),
-          colors.surface,
-        ),
-        borderRadius: BorderRadius.circular(18),
-      ),
+      radius: 20,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -420,12 +413,10 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return Container(
+    return AppCard(
+      tint: color,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(color.withValues(alpha: 0.12), colors.surface),
-        borderRadius: BorderRadius.circular(18),
-      ),
+      radius: 20,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

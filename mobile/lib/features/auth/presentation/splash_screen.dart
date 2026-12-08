@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -13,7 +14,7 @@ class SplashScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final animate = animationsEnabled(context);
-    return Scaffold(
+    return AppScaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(gradient: colors.heroGradient),
         child: Center(

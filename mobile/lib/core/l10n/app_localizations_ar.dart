@@ -1030,6 +1030,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get todayDailySummary => 'ملخص اليوم';
+
+  @override
+  String todayNextMeal(String slot, String time) {
+    return 'الوجبة القادمة: $slot · $time';
+  }
+
+  @override
   String get waterWithDoctor => 'بالتنسيق مع طبيبك';
 
   @override
@@ -3548,4 +3556,87 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reportSalt => 'الملح (غ)';
+
+  @override
+  String get waterChooseAmount => 'اختر كمية الماء';
+
+  @override
+  String get waterQuickHint =>
+      'اضغط لاختيار كمية، أو اضغط مطولًا واسحب ثم ارفع إصبعك للتسجيل.';
+
+  @override
+  String get waterDragHint =>
+      'اسحب إلى الكمية ثم ارفع إصبعك. ارفع خارج الخيارات للإلغاء.';
+
+  @override
+  String get waterQuickStandard => 'زجاجة صغيرة';
+
+  @override
+  String get waterQuickTitle => 'تسجيل سريع';
+
+  @override
+  String get waterIncreaseAmount => 'زيادة الكمية 50 مل';
+
+  @override
+  String get waterDecreaseAmount => 'تقليل الكمية 50 مل';
+
+  @override
+  String get waterLoggingHelp => 'حول تسجيل الماء';
+
+  @override
+  String get onbBasicsSubtitle =>
+      'بيانات جسمك وهدفك في خطوة واحدة. يمكنك تعديل التفاصيل في أي وقت.';
+
+  @override
+  String get onbBirthDate => 'تاريخ الميلاد';
+
+  @override
+  String get onbRoutineTitle => 'يومك وتفضيلاتك';
+
+  @override
+  String get onbRoutineSubtitle =>
+      'اضبط نشاطك ومواعيدك، وافتح التفاصيل التي تحتاجها.';
+
+  @override
+  String get onbDetailsRequired => 'أكمل التفاصيل المطلوبة للمتابعة';
+
+  @override
+  String get onbChooseHealth => 'اختر الحالات المناسبة أو «لا شيء»';
+
+  @override
+  String get onbNoAllergies => 'لم تُحدد مكونات لتجنبها';
+
+  @override
+  String onbPaceSummary(String rate) {
+    return '$rate كجم أسبوعيًا';
+  }
+
+  @override
+  String get onbHelp => 'توضيح';
+
+  @override
+  String get onbDifferentTimes => 'اختر وقتين مختلفين للنوم والاستيقاظ';
+
+  @override
+  String get onbReviewDetails => 'مراجعة التفاصيل';
+
+  @override
+  String get uiSummaryInfoTitle => 'كيف أقرأ ملخص اليوم؟';
+
+  @override
+  String get uiSummaryInfoBody =>
+      'المأكول هو مجموع الوجبات التي سجلتها اليوم، والمتبقي هو ما بقي من هدفك اليومي. تُضاف التسجيلات المحفوظة على الجهاز إلى العرض أثناء انتظار المزامنة. القيم الغذائية مأخوذة من بيانات الوجبات وأهداف حسابك.';
+
+  @override
+  String get uiPlanInfoTitle => 'عن خطة الوجبات';
+
+  @override
+  String get uiPlanInfoBody =>
+      'تعرض الخطة وجبات تناسب بيانات حسابك وتفضيلاتك والقيود الصحية المسجلة. يمكنك فتح تفاصيل أي وجبة أو اختيار بديل من البدائل المتاحة. يعيد التطبيق التحقق من حدود اليوم عند الاستبدال.';
+
+  @override
+  String get uiProgressSubtitle => 'وجباتك ووزنك وإنجازاتك في مكان واحد';
+
+  @override
+  String get uiAccountSubtitle => 'بياناتك وتفضيلاتك وإعدادات التطبيق';
 }

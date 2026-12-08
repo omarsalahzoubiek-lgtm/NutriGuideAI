@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
 import '../../catalog/data/catalog_sync.dart';
@@ -82,7 +83,7 @@ class _PlanItemScreenState extends ConsumerState<PlanItemScreen> {
         ref.watch(selectedWindowsProvider).asData?.value ?? const [];
     final ramadan =
         ref.watch(selectedDayPlanProvider).asData?.value?.isRamadan ?? false;
-    return Scaffold(
+    return AppScaffold(
       key: const Key('plan-item-screen'),
       backgroundColor: colors.bg,
       appBar: AppBar(

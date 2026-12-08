@@ -7,8 +7,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/glass.dart';
+import '../../../core/ui/info_button.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/rise_in.dart';
@@ -41,9 +43,11 @@ import '../../profile/presentation/profile_avatar.dart';
 import '../../progress/data/progress_providers.dart';
 import '../../water/data/water_providers.dart';
 import '../../water/domain/water.dart';
-import '../../water/presentation/water_screen.dart' show addWater;
+import '../../water/presentation/water_quick_add.dart';
 import '../../weight/data/weight_providers.dart';
 import '../../weight/presentation/weight_sheet.dart';
+import '../data/focus_windows.dart';
+import '../domain/focus_meal.dart';
 import 'today_look.dart';
 
 class TodayScreen extends ConsumerStatefulWidget {
@@ -53,7 +57,8 @@ class TodayScreen extends ConsumerStatefulWidget {
   ConsumerState<TodayScreen> createState() => _TodayScreenState();
 }
 
-class _TodayScreenState extends ConsumerState<TodayScreen> {
+class _TodayScreenState extends ConsumerState<TodayScreen>
+    with WidgetsBindingObserver {
   var _logging = false;
   late final Timer _clockTimer;
   late DateTime _lastMinute;
@@ -64,22 +69,34 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _lastMinute = _minute(ref.read(planClockProvider)());
-    _clockTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (!mounted) return;
-      final next = _minute(ref.read(planClockProvider)());
-      if (next == _lastMinute) return;
-      if (dateOnly(next) != dateOnly(_lastMinute)) {
-        ref.invalidate(todayIsoProvider);
-        ref.invalidate(weekPlansProvider);
-      }
-      setState(() => _lastMinute = next);
-    });
+    _clockTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _refreshClock(),
+    );
+  }
+
+  void _refreshClock() {
+    if (!mounted) return;
+    final next = _minute(ref.read(planClockProvider)());
+    if (next == _lastMinute) return;
+    if (dateOnly(next) != dateOnly(_lastMinute)) {
+      ref.invalidate(todayIsoProvider);
+      ref.invalidate(weekPlansProvider);
+    }
+    setState(() => _lastMinute = next);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshClock();
   }
 
   @override
   void dispose() {
     _clockTimer.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -118,6 +135,60 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ref.watch(conditionNamesProvider).asData?.value ??
         const <String, String>{};
     final logs = ref.watch(todayLogsProvider);
+    final focusPlans = <DayPlan>[?plan];
+    final focusWindows = <MealWindowSpan>[...windows];
+    final focusLogs = <LoggedMeal>[...logs];
+    final yesterday = isoDate(today.subtract(const Duration(days: 1)));
+    final previous = plans
+        .where((day) => day.planDate == yesterday)
+        .firstOrNull;
+    if (!general && previous != null) {
+      focusPlans.add(previous);
+      focusWindows.addAll(
+        ref
+                .watch(
+                  focusWindowsProvider((date: yesterday, fetchMissing: false)),
+                )
+                .asData
+                ?.value ??
+            const <MealWindowSpan>[],
+      );
+      focusLogs.addAll(
+        ref.watch(dayLogsProvider(yesterday)).asData?.value ??
+            const <LoggedMeal>[],
+      );
+    }
+    var focus = selectFocusMeal(
+      plans: focusPlans,
+      windows: focusWindows,
+      now: now,
+      isLogged: (item) => isEaten(item, focusLogs),
+    );
+    final nextPlans =
+        plans
+            .where(
+              (day) =>
+                  day.planDate.compareTo(isoDate(today)) > 0 &&
+                  day.items.any((item) => !item.logged),
+            )
+            .toList()
+          ..sort((a, b) => a.planDate.compareTo(b.planDate));
+    if (!general && focus == null && nextPlans.isNotEmpty) {
+      for (var index = 0; index < nextPlans.length; index++) {
+        final next = nextPlans[index];
+        final nextWindows = ref.watch(
+          focusWindowsProvider((date: next.planDate, fetchMissing: index == 0)),
+        );
+        if (nextWindows.isLoading) break;
+        focus = selectFocusMeal(
+          plans: <DayPlan>[next],
+          windows: nextWindows.asData?.value ?? const <MealWindowSpan>[],
+          now: now,
+          isLogged: (item) => item.logged,
+        );
+        if (focus != null) break;
+      }
+    }
     if (plan != null && !general) {
       _queueImpressions(ref, plan);
     }
@@ -130,7 +201,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         LatestReadingCard(onOpen: () => unawaited(context.push('/health'))),
       ],
     ];
-    return Scaffold(
+    return AppScaffold(
       key: const Key('today-screen'),
       backgroundColor: colors.bg,
       body: SafeArea(
@@ -142,6 +213,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                 onRefresh: () async {
                   await ref.read(syncTriggerProvider).now();
                   await ref.read(planSyncProvider).refresh();
+                  ref.invalidate(focusWindowsProvider);
                 },
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -190,6 +262,26 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       _WeekStrip(today: today, plans: plans),
                       const SizedBox(height: 14),
                     ],
+                    if (!general && !planLoading)
+                      _NowCard(
+                        focus: focus,
+                        logs: focusLogs,
+                        now: now,
+                        onOpen: (PlanItem item) {
+                          context.push('/plan/item/${item.planItemId}');
+                        },
+                        onEat: _logging
+                            ? null
+                            : (item) => unawaited(_eatCurrent(item)),
+                        onSwap: (item) => unawaited(
+                          showAppSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (_) =>
+                                SwapSheet(planItemId: item.planItemId),
+                          ),
+                        ),
+                      ),
                     if (general) ...<Widget>[
                       _GeneralCard(body: l10n.generalBody),
                       const SizedBox(height: 14),
@@ -223,26 +315,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                         provisional: provisionalTotals(plan.items, logs),
                       ),
                       const SizedBox(height: 14),
-                      _NowCard(
-                        plan: plan,
-                        windows: windows,
-                        logs: logs,
-                        now: now,
-                        onOpen: (PlanItem item) {
-                          context.push('/plan/item/${item.planItemId}');
-                        },
-                        onEat: _logging
-                            ? null
-                            : (item) => unawaited(_eatCurrent(item)),
-                        onSwap: (item) => unawaited(
-                          showAppSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            builder: (_) =>
-                                SwapSheet(planItemId: item.planItemId),
-                          ),
-                        ),
-                      ),
                       _WaterCard(water: water),
                       const SizedBox(height: 14),
                       MissedMealCard(plan: plan, windows: windows, now: now),
@@ -435,8 +507,8 @@ class _Header extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => context.push('/me/reminders'),
                 child: SizedBox(
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   child: Icon(
                     Icons.notifications_none_rounded,
                     color: colors.fg2,
@@ -463,21 +535,30 @@ class _WeekStrip extends ConsumerWidget {
     final colors = context.appColors;
     final dates = weekDates(today);
     final planned = <String>{for (final plan in plans) plan.planDate};
-    return Row(
-      children: <Widget>[
-        for (var index = 0; index < dates.length; index++)
-          Expanded(
-            child: _DayChip(
-              key: Key('week-day-${isoDate(dates[index])}'),
-              label: formatShortDay(context, dates[index]),
-              day: formatWhole(context, dates[index].day),
-              highlighted: index == 0,
-              dashed: !planned.contains(isoDate(dates[index])),
-              colors: colors,
-              onTap: () => openPlanDay(context, ref, dates[index]),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.max(48.0, constraints.maxWidth / dates.length);
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: <Widget>[
+              for (var index = 0; index < dates.length; index++)
+                SizedBox(
+                  width: width,
+                  child: _DayChip(
+                    key: Key('week-day-${isoDate(dates[index])}'),
+                    label: formatShortDay(context, dates[index]),
+                    day: formatWhole(context, dates[index].day),
+                    highlighted: index == 0,
+                    dashed: !planned.contains(isoDate(dates[index])),
+                    colors: colors,
+                    onTap: () => openPlanDay(context, ref, dates[index]),
+                  ),
+                ),
+            ],
           ),
-      ],
+        );
+      },
     );
   }
 }
@@ -801,9 +882,20 @@ class _CalorieCardState extends State<_CalorieCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            l10n.todayDailySummary,
-            style: Theme.of(context).textTheme.titleMedium,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  l10n.todayDailySummary,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              AppInfoButton(
+                key: const Key('today-summary-info'),
+                title: l10n.uiSummaryInfoTitle,
+                body: l10n.uiSummaryInfoBody,
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Align(
@@ -905,8 +997,7 @@ class _CalorieCardState extends State<_CalorieCard> {
 
 class _NowCard extends StatelessWidget {
   const _NowCard({
-    required this.plan,
-    required this.windows,
+    required this.focus,
     required this.logs,
     required this.now,
     required this.onOpen,
@@ -914,8 +1005,7 @@ class _NowCard extends StatelessWidget {
     required this.onSwap,
   });
 
-  final DayPlan plan;
-  final List<MealWindowSpan> windows;
+  final FocusMeal? focus;
   final List<LoggedMeal> logs;
   final DateTime now;
   final void Function(PlanItem item) onOpen;
@@ -924,45 +1014,17 @@ class _NowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final minutes = now.hour * 60 + now.minute;
-    PlanItem? current;
-    MealWindowSpan? window;
-    PlanItem? upcoming;
-    MealWindowSpan? upcomingWindow;
-    for (final item in displayItems(plan.items)) {
-      final span = _span(windows, item.slot);
-      if (span == null) continue;
-      final when = mealWhen(
-        logged: isEaten(item, logs),
-        start: span.start,
-        end: span.end,
-        nowMinutes: minutes,
-      );
-      if (when == MealWhen.now) {
-        current = item;
-        window = span;
-        break;
-      }
-      if (when == MealWhen.upcoming &&
-          (upcomingWindow == null ||
-              clockMinutes(span.start) < clockMinutes(upcomingWindow.start))) {
-        upcoming = item;
-        upcomingWindow = span;
-      }
-    }
-    final isUpcoming = current == null;
-    final item = current ?? upcoming;
-    final selectedWindow = window ?? upcomingWindow;
-    if (item == null || selectedWindow == null) {
-      return const SizedBox.shrink();
-    }
+    final focus = this.focus;
+    if (focus == null) return const SizedBox.shrink();
+    final plan = focus.plan;
+    final item = focus.item;
+    final selectedWindow = focus.window;
+    final isUpcoming = focus.upcoming;
     final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final slot = slotLabel(l10n, item.slot, ramadan: plan.isRamadan);
     final canAct =
-        !isUpcoming &&
-        plan.planDate == isoDate(dateOnly(now)) &&
-        logStateOf(item, logs) == PlanItemLogState.none;
+        !isUpcoming && logStateOf(item, logs) == PlanItemLogState.none;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: AppCard(
@@ -992,10 +1054,15 @@ class _NowCard extends StatelessWidget {
                       children: <Widget>[
                         Text(
                           isUpcoming
-                              ? l10n.todayNextMeal(
-                                  slot,
-                                  formatHm(context, selectedWindow.start),
-                                )
+                              ? (plan.planDate == isoDate(dateOnly(now))
+                                    ? l10n.todayNextMeal(
+                                        slot,
+                                        formatHm(context, selectedWindow.start),
+                                      )
+                                    : l10n.todayNextMeal(
+                                        slot,
+                                        '${formatMonthDay(context, dateFromIso(plan.planDate))} · ${formatHm(context, selectedWindow.start)}',
+                                      ))
                               : l10n.nowCard(
                                   slot,
                                   formatHm(context, selectedWindow.end),
@@ -1023,11 +1090,7 @@ class _NowCard extends StatelessWidget {
             if (!isUpcoming) ...<Widget>[
               const SizedBox(height: 10),
               TintBar(
-                value: windowProgress(
-                  start: selectedWindow.start,
-                  end: selectedWindow.end,
-                  nowMinutes: minutes,
-                ),
+                value: focus.progress(now),
                 color: colors.brand,
                 height: 6,
               ),
@@ -1144,39 +1207,9 @@ class _WaterCard extends ConsumerWidget {
           ),
           if (!clinician) ...<Widget>[
             const SizedBox(width: 8),
-            Material(
-              color: colors.water.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                key: const Key('today-water-add'),
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => unawaited(addWater(context, ref, 250)),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: 48,
-                    minWidth: 64,
-                  ),
-                  child: Center(
-                    child: Semantics(
-                      button: true,
-                      label:
-                          '+ ${l10n.waterAmountMl(formatWhole(context, 250))}',
-                      excludeSemantics: true,
-                      child: Text(
-                        '+250',
-                        textDirection: TextDirection.ltr,
-                        style: colors.numeric.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          // Darker than the water tint so the label passes
-                          // WCAG AA on the tinted button.
-                          color: Color.lerp(colors.water, colors.fg, 0.45),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            const WaterQuickAddButton(
+              key: Key('today-water-add'),
+              compact: true,
             ),
           ],
         ],

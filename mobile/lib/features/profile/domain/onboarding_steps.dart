@@ -17,6 +17,31 @@ enum OnboardingStep {
 
 const defaultClinicianFluidCodes = <String>{'HEART_DISEASE'};
 
+/// The data form has exactly two pages. These field groups are also reused
+/// individually by the profile editor and by conditional detail sheets.
+const onboardingDataPageCount = 2;
+
+int onboardingDataPage(OnboardingStep? step) {
+  return switch (step) {
+    OnboardingStep.about ||
+    OnboardingStep.measure ||
+    OnboardingStep.goal ||
+    OnboardingStep.pace ||
+    null => 0,
+    _ => 1,
+  };
+}
+
+bool onboardingDataPageIsValid(
+  int page,
+  ProfileDraft draft, {
+  Set<String> clinicianFluidCodes = defaultClinicianFluidCodes,
+}) {
+  return onboardingSteps(draft, clinicianFluidCodes: clinicianFluidCodes)
+      .where((step) => onboardingDataPage(step) == page)
+      .every((step) => stepIsValid(step, draft));
+}
+
 List<OnboardingStep> onboardingSteps(
   ProfileDraft draft, {
   Set<String> clinicianFluidCodes = defaultClinicianFluidCodes,

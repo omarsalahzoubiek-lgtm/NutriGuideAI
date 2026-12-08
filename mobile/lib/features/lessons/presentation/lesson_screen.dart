@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
 import '../../../core/ui/kit.dart';
 import '../data/lessons_api.dart';
@@ -25,7 +26,7 @@ class LessonScreen extends ConsumerWidget {
     // value keeps the last lesson while a saved answer reloads it, so the
     // stories keep their page.
     final lesson = today.value?.lesson;
-    return Scaffold(
+    return AppScaffold(
       key: const Key('lesson-screen'),
       backgroundColor: colors.bg,
       body: SafeArea(
