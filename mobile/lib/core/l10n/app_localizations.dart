@@ -6425,6 +6425,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'بياناتك وتفضيلاتك وإعدادات التطبيق'**
   String get uiAccountSubtitle;
+
+  /// No description provided for @waterHistory.
+  ///
+  /// In ar, this message translates to:
+  /// **'السجل'**
+  String get waterHistory;
+
+  /// No description provided for @waterCardGestureHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقر لاختيار كمية، أو اضغط مطولًا واسحب'**
+  String get waterCardGestureHint;
 }
 
 class _AppLocalizationsDelegate

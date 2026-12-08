@@ -11,6 +11,8 @@ import 'package:nutriguide/core/db/app_database.dart' hide PlanItem;
 import 'package:nutriguide/core/ui/emoji.dart';
 import 'package:nutriguide/features/auth/domain/account_info.dart';
 import 'package:nutriguide/features/auth/domain/session.dart';
+import 'package:nutriguide/features/lessons/domain/lesson.dart';
+import 'package:nutriguide/features/lessons/presentation/lesson_today_card.dart';
 import 'package:nutriguide/features/plan/data/plan_providers.dart';
 import 'package:nutriguide/features/plan/data/user_context.dart';
 import 'package:nutriguide/features/plan/domain/cached_user.dart';
@@ -232,6 +234,52 @@ void main() {
       expect(find.byKey(const Key('today-timeline')), findsOneWidget);
       expect(find.text('غنية بالبروتين'), findsWidgets);
       expect(find.text('فول'), findsWidgets);
+    },
+  );
+
+  testNutriguide(
+    'Today keeps the meal and water actions without the daily lesson card',
+    (tester) async {
+      final database = await seeded();
+      addTearDown(database.close);
+      await pumpNutriguide(
+        tester,
+        auth: _signedIn(),
+        database: database,
+        logicalSize: const Size(390, 1600),
+        extra: clockOverride(),
+        lessonToday: const LessonToday(
+          reason: 'TODAY',
+          lesson: Lesson(
+            id: 'available-lesson',
+            track: 'GENERAL',
+            title: 'درس تجريبي موجود',
+            cards: <LessonCard>[
+              LessonCard(text: 'شرح الدرس', icon: 'light-bulb'),
+            ],
+            takeaway: 'خلاصة الدرس',
+            quiz: LessonQuiz(
+              question: 'سؤال تجريبي',
+              options: <String>['أ', 'ب'],
+              correct: 0,
+              explain: 'شرح الإجابة',
+            ),
+            task: LessonTask(type: LessonTaskType.waterGoal, done: false),
+            sourceName: 'Test fixture',
+            sourceUrl: 'https://example.com/lesson',
+            completed: false,
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('now-card')), findsOneWidget);
+      await reveal(tester, 'today-screen', find.byKey(const Key('water-card')));
+      expect(find.byKey(const Key('water-card')), findsOneWidget);
+      expect(find.byKey(const Key('today-water-add')), findsOneWidget);
+      expect(find.byKey(const Key('today-water-history')), findsOneWidget);
+      expect(find.byType(LessonTodayCard), findsNothing);
+      expect(find.byKey(const Key('lesson-today')), findsNothing);
+      expect(find.text('مهمة اليوم'), findsNothing);
+      expect(tester.takeException(), isNull);
     },
   );
 
@@ -519,6 +567,7 @@ void main() {
         );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('general-card')), findsOneWidget);
+    await reveal(tester, 'today-screen', find.text('وجبات صحية لتجربتها'));
     expect(find.text('وجبات صحية لتجربتها'), findsOneWidget);
     expect(find.byKey(const Key('build-week')), findsNothing);
     await tester.tap(find.byKey(const Key('tab-plan')));

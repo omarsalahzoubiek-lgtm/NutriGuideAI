@@ -21,6 +21,7 @@ import 'package:nutriguide/features/auth/data/token_store.dart';
 import 'package:nutriguide/features/auth/domain/auth_repository.dart';
 import 'package:nutriguide/features/catalog/data/catalog_sync.dart';
 import 'package:nutriguide/features/lessons/data/lessons_api.dart';
+import 'package:nutriguide/features/lessons/domain/lesson.dart';
 import 'package:nutriguide/features/logging/data/logging_providers.dart';
 import 'package:nutriguide/features/logging/presentation/sync_lifecycle.dart';
 import 'package:nutriguide/features/plan/data/plan_api.dart';
@@ -102,6 +103,7 @@ Future<void> pumpNutriguide(
   WaterApi? waterApi,
   WeightApi? weightApi,
   ProgressApi? progressApi,
+  LessonToday? lessonToday,
   NotificationsGateway? notifications,
   List<Override> extra = const <Override>[],
   bool askName = false,
@@ -160,7 +162,7 @@ Future<void> pumpNutriguide(
         waterApiProvider.overrideWithValue(waterApi ?? OfflineWaterApi()),
         userContextRefreshProvider.overrideWithValue(() async {}),
         adaptiveSuggestionProvider.overrideWith((ref) async => null),
-        lessonTodayProvider.overrideWith((ref) async => null),
+        lessonTodayProvider.overrideWith((ref) async => lessonToday),
         progressApiProvider.overrideWithValue(
           progressApi ?? OfflineProgressApi(),
         ),

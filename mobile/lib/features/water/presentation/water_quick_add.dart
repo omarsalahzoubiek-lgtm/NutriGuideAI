@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,9 +18,21 @@ import 'water_add_sheet.dart';
 /// Holding reveals the same four amounts; only release over an amount logs
 /// it. Releasing outside or cancelling the pointer never records a glass.
 class WaterQuickAddButton extends ConsumerStatefulWidget {
-  const WaterQuickAddButton({this.compact = false, super.key});
+  const WaterQuickAddButton({
+    this.compact = false,
+    this.child,
+    this.semanticsLabel,
+    this.borderRadius = const BorderRadius.all(Radius.circular(16)),
+    super.key,
+  });
 
   final bool compact;
+
+  /// A larger logging surface may use exactly the same gesture and save
+  /// behavior as the compact button. Keep secondary actions outside it.
+  final Widget? child;
+  final String? semanticsLabel;
+  final BorderRadius borderRadius;
 
   @override
   ConsumerState<WaterQuickAddButton> createState() =>
@@ -32,6 +45,8 @@ class _WaterQuickAddButtonState extends ConsumerState<WaterQuickAddButton> {
   };
   OverlayEntry? _overlay;
   Rect? _panelRect;
+  Offset? _pressOrigin;
+  var _dragActivated = false;
   int? _selected;
   var _busy = false;
   var _pickerOpen = false;
@@ -117,6 +132,8 @@ class _WaterQuickAddButtonState extends ConsumerState<WaterQuickAddButton> {
         .clamp(12.0, overlayBox.size.width - width - 12)
         .toDouble();
     _panelRect = Rect.fromLTWH(left, top, width, height);
+    _pressOrigin = details.globalPosition;
+    _dragActivated = false;
     _selected = null;
     _overlay = OverlayEntry(builder: _buildOverlay);
     overlay.insert(_overlay!);
@@ -138,6 +155,14 @@ class _WaterQuickAddButtonState extends ConsumerState<WaterQuickAddButton> {
 
   void _move(LongPressMoveUpdateDetails details) {
     if (_overlay == null) return;
+    if (!_dragActivated) {
+      final origin = _pressOrigin;
+      if (origin == null ||
+          (details.globalPosition - origin).distance <= kTouchSlop) {
+        return;
+      }
+      _dragActivated = true;
+    }
     final next = _amountAt(details.globalPosition);
     if (next == _selected) return;
     _selected = next;
@@ -147,7 +172,10 @@ class _WaterQuickAddButtonState extends ConsumerState<WaterQuickAddButton> {
 
   void _end(LongPressEndDetails details) {
     if (_overlay == null) return;
-    final amount = _amountAt(details.globalPosition);
+    // A large logging surface may sit behind the picker. Holding still and
+    // releasing must not accidentally choose the row drawn over the finger.
+    final released = _amountAt(details.globalPosition);
+    final amount = _selected != null && released == _selected ? released : null;
     _removeOverlay();
     if (amount != null && mounted) unawaited(_save(amount));
   }
@@ -157,6 +185,8 @@ class _WaterQuickAddButtonState extends ConsumerState<WaterQuickAddButton> {
     _overlay?.dispose();
     _overlay = null;
     _panelRect = null;
+    _pressOrigin = null;
+    _dragActivated = false;
     _selected = null;
   }
 
@@ -280,7 +310,7 @@ class _WaterQuickAddButtonState extends ConsumerState<WaterQuickAddButton> {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: l10n.quickWater,
+      label: widget.semanticsLabel ?? l10n.quickWater,
       hint: l10n.waterQuickHint,
       onTap: enabled ? () => unawaited(_openPicker()) : null,
       onLongPress: enabled ? () => unawaited(_openPicker()) : null,
@@ -291,36 +321,59 @@ class _WaterQuickAddButtonState extends ConsumerState<WaterQuickAddButton> {
           onLongPressMoveUpdate: enabled ? _move : null,
           onLongPressEnd: enabled ? _end : null,
           onLongPressCancel: _removeOverlay,
-          child: FilledButton.tonal(
-            onPressed: enabled ? () => unawaited(_openPicker()) : null,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              padding: EdgeInsets.symmetric(
-                horizontal: widget.compact ? 12 : 16,
-                vertical: 12,
-              ),
-              backgroundColor: mixColor(colors.water, 0.13, colors.surface),
-              foregroundColor: Color.lerp(colors.water, colors.fg, 0.45),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : widget.compact
-                ? const Icon(Icons.add_rounded, size: 24)
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
+          child: widget.child != null
+              ? InkWell(
+                  borderRadius: widget.borderRadius,
+                  onTap: enabled ? () => unawaited(_openPicker()) : null,
+                  child: Stack(
                     children: <Widget>[
-                      const Icon(Icons.add_rounded, size: 22),
-                      const SizedBox(width: 8),
-                      Flexible(child: Text(l10n.quickWater)),
+                      Opacity(opacity: _busy ? 0.55 : 1, child: widget.child!),
+                      if (_busy)
+                        const Positioned.fill(
+                          child: Center(
+                            child: SizedBox.square(
+                              dimension: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
-          ),
+                )
+              : FilledButton.tonal(
+                  onPressed: enabled ? () => unawaited(_openPicker()) : null,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: widget.compact ? 12 : 16,
+                      vertical: 12,
+                    ),
+                    backgroundColor: mixColor(
+                      colors.water,
+                      0.13,
+                      colors.surface,
+                    ),
+                    foregroundColor: Color.lerp(colors.water, colors.fg, 0.45),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: _busy
+                      ? const SizedBox.square(
+                          dimension: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : widget.compact
+                      ? const Icon(Icons.add_rounded, size: 24)
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(Icons.add_rounded, size: 22),
+                            const SizedBox(width: 8),
+                            Flexible(child: Text(l10n.quickWater)),
+                          ],
+                        ),
+                ),
         ),
       ),
     );

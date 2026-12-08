@@ -91,10 +91,10 @@ void main() {
     return database;
   }
 
-  // Water left the tab bar in v2: its Today card opens it.
+  // The main Today surface now logs water; history has a named action.
   Future<void> openWater(WidgetTester tester) async {
     await tester.scrollUntilVisible(
-      find.byKey(const Key('water-card')),
+      find.byKey(const Key('today-water-history')),
       200,
       scrollable: find
           .descendant(
@@ -104,7 +104,9 @@ void main() {
           .first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('water-card')));
+    await tester.ensureVisible(find.byKey(const Key('today-water-history')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('today-water-history')));
     await tester.pumpAndSettle();
   }
 
@@ -172,11 +174,18 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Total first, then the goal (V2: the arguments were swapped in V1).
+    // Total and goal have separate labels, avoiding a reversed slash in RTL.
     expect(
       find.descendant(
         of: find.byKey(const Key('water-card')),
-        matching: find.text('1,000 / 2,000 مل'),
+        matching: find.text('1,000 مل'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('water-card')),
+        matching: find.text('هدف اليوم: 2,000 مل'),
       ),
       findsOneWidget,
     );
@@ -207,7 +216,8 @@ void main() {
     );
     await tester.ensureVisible(add);
     await tester.pumpAndSettle();
-    await tester.tap(add);
+    // Tapping the displayed total itself opens the picker, not the old page.
+    await tester.tap(find.byKey(const Key('today-water-total')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('water-amount-sheet')), findsOneWidget);
     expect(find.byKey(const Key('water-screen')), findsNothing);
@@ -218,7 +228,8 @@ void main() {
     expect(entry.amountMl, 330);
     final operations = await database.select(database.outbox).get();
     expect(operations.where((op) => op.opType == 'WATER_CREATE'), hasLength(1));
-    expect(find.text('1,080 / 2,000 مل'), findsOneWidget);
+    expect(find.text('1,080 مل'), findsOneWidget);
+    expect(find.text('هدف اليوم: 2,000 مل'), findsOneWidget);
   });
 
   testNutriguide('custom amount above 500 shows the neutral tip', (

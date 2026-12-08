@@ -14,6 +14,7 @@ import 'package:nutriguide/core/theme/theme_mode_controller.dart';
 import 'package:nutriguide/features/auth/data/account_deleter.dart';
 import 'package:nutriguide/features/auth/domain/account_info.dart';
 import 'package:nutriguide/features/auth/domain/session.dart';
+import 'package:nutriguide/features/lessons/domain/lesson.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_auth_repository.dart';
@@ -93,6 +94,54 @@ void main() {
     await tester.pumpAndSettle();
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.themeMode, ThemeMode.dark);
+  });
+
+  testNutriguide('account opens the lesson and returns to account on close', (
+    tester,
+  ) async {
+    await pumpNutriguide(
+      tester,
+      auth: _signedIn(),
+      logicalSize: const Size(320, 640),
+      lessonToday: const LessonToday(
+        reason: 'TODAY',
+        lesson: Lesson(
+          id: 'sample-lesson',
+          track: 'GENERAL',
+          title: 'درس تجريبي',
+          cards: <LessonCard>[
+            LessonCard(text: 'محتوى الدرس', icon: 'light-bulb'),
+          ],
+          takeaway: 'خلاصة الدرس',
+          quiz: LessonQuiz(
+            question: 'سؤال تجريبي',
+            options: <String>['نعم', 'لا'],
+            correct: 0,
+            explain: 'شرح الإجابة',
+          ),
+          task: LessonTask(type: LessonTaskType.logAllMeals, done: false),
+          sourceName: 'Test source',
+          sourceUrl: 'https://example.com',
+          completed: false,
+        ),
+      ),
+    );
+    await openMe(tester);
+    await reveal(tester, const Key('account-lesson'));
+    await tester.tap(find.byKey(const Key('account-lesson')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lesson-screen')), findsOneWidget);
+    expect(find.text('محتوى الدرس'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('lesson-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lesson-screen')), findsNothing);
+    expect(find.byKey(const Key('account-screen')), findsOneWidget);
+    expect(
+      find.byKey(const Key('account-lesson')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testNutriguide('about: both languages, with the version (#312)', (

@@ -26,32 +26,51 @@ class LessonScreen extends ConsumerWidget {
     // value keeps the last lesson while a saved answer reloads it, so the
     // stories keep their page.
     final lesson = today.value?.lesson;
+    final Widget content;
+    if (lesson != null) {
+      content = _Stories(
+        lesson: lesson,
+        review: today.value?.reason == 'REVIEW',
+      );
+    } else if (today.isLoading) {
+      content = const Center(child: CircularProgressIndicator());
+    } else if (today.value?.reason == 'ALL_DONE') {
+      content = _Message(
+        text: l10n.lessonAllDone,
+        messageKey: const Key('lesson-all-done'),
+      );
+    } else {
+      content = _Message(
+        text: l10n.failureServiceUnavailable,
+        messageKey: const Key('lesson-load-failed'),
+        onRetry: () => ref.invalidate(lessonTodayProvider),
+      );
+    }
     return AppScaffold(
       key: const Key('lesson-screen'),
       backgroundColor: colors.bg,
-      body: SafeArea(
-        child: lesson != null
-            ? _Stories(lesson: lesson, review: today.value?.reason == 'REVIEW')
-            : (today.hasValue
-                  ? _Message(text: l10n.lessonAllDone)
-                  : const Center(child: CircularProgressIndicator())),
-      ),
+      body: SafeArea(child: content),
     );
   }
 }
 
 class _Message extends StatelessWidget {
-  const _Message({required this.text});
+  const _Message({required this.text, required this.messageKey, this.onRetry});
 
   final String text;
+  final Key messageKey;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: <Widget>[
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: IconButton(
+            key: const Key('lesson-close'),
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
             icon: const Icon(Icons.close_rounded),
             onPressed: () => context.pop(),
           ),
@@ -60,10 +79,22 @@ class _Message extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(
-                text,
-                key: const Key('lesson-all-done'),
-                textAlign: TextAlign.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(text, key: messageKey, textAlign: TextAlign.center),
+                  if (onRetry != null) ...<Widget>[
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      key: const Key('lesson-retry'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: onRetry,
+                      child: Text(l10n.serverCheckRetry),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),

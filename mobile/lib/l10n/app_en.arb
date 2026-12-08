@@ -1058,5 +1058,7 @@
   "uiPlanInfoTitle": "About your meal plan",
   "uiPlanInfoBody": "Your plan uses your account details, preferences and recorded health restrictions. Open any meal for details or choose from the available alternatives. The app checks the daily limits again when you swap a meal.",
   "uiProgressSubtitle": "Your meals, weight and milestones in one place",
-  "uiAccountSubtitle": "Your details, preferences and app settings"
+  "uiAccountSubtitle": "Your details, preferences and app settings",
+  "waterHistory": "History",
+  "waterCardGestureHint": "Tap for amounts, or hold and slide"
 }

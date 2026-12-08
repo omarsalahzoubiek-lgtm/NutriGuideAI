@@ -3666,4 +3666,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiAccountSubtitle => 'Your details, preferences and app settings';
+
+  @override
+  String get waterHistory => 'History';
+
+  @override
+  String get waterCardGestureHint => 'Tap for amounts, or hold and slide';
 }

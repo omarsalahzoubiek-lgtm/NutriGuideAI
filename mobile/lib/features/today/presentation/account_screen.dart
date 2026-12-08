@@ -253,6 +253,12 @@ class AccountScreen extends ConsumerWidget {
                   onTap: () => context.push('/devices'),
                 ),
                 _Row(
+                  key: const Key('account-lesson'),
+                  emoji: 'light-bulb',
+                  label: l10n.lessonTodayOpen,
+                  onTap: () => context.push('/lesson'),
+                ),
+                _Row(
                   key: const Key('account-report'),
                   emoji: 'clipboard',
                   label: l10n.reportAccountRow,

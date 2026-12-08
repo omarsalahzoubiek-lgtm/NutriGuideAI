@@ -19,7 +19,6 @@ import '../../catalog/data/healthy_meals.dart';
 import '../../catalog/domain/meal.dart';
 import '../../health/data/health_providers.dart';
 import '../../health/presentation/readings_chart.dart';
-import '../../lessons/presentation/lesson_today_card.dart';
 import '../../logging/data/logging_providers.dart';
 import '../../logging/domain/logging.dart';
 import '../../logging/presentation/eat_button.dart';
@@ -42,8 +41,7 @@ import '../../profile/data/display_name.dart';
 import '../../profile/presentation/profile_avatar.dart';
 import '../../progress/data/progress_providers.dart';
 import '../../water/data/water_providers.dart';
-import '../../water/domain/water.dart';
-import '../../water/presentation/water_quick_add.dart';
+import '../../water/presentation/today_water_card.dart';
 import '../../weight/data/weight_providers.dart';
 import '../../weight/presentation/weight_sheet.dart';
 import '../data/focus_windows.dart';
@@ -285,8 +283,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                     if (general) ...<Widget>[
                       _GeneralCard(body: l10n.generalBody),
                       const SizedBox(height: 14),
-                      const LessonTodayCard(),
-                      _WaterCard(water: water),
+                      TodayWaterCard(water: water),
                       ...latestReading,
                       const SizedBox(height: 14),
                       const _HealthyRow(),
@@ -304,8 +301,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                         onPressed: () => openGeneration(context, ref),
                       ),
                       const SizedBox(height: 14),
-                      const LessonTodayCard(),
-                      _WaterCard(water: water),
+                      TodayWaterCard(water: water),
                       ...latestReading,
                       const ExtrasSection(),
                     ] else ...<Widget>[
@@ -315,10 +311,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                         provisional: provisionalTotals(plan.items, logs),
                       ),
                       const SizedBox(height: 14),
-                      _WaterCard(water: water),
+                      TodayWaterCard(water: water),
                       const SizedBox(height: 14),
                       MissedMealCard(plan: plan, windows: windows, now: now),
-                      const LessonTodayCard(),
                       ...latestReading,
                       const SizedBox(height: 18),
                       _WeekStrip(today: today, plans: plans),
@@ -1125,94 +1120,6 @@ class _NowCard extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _WaterCard extends ConsumerWidget {
-  const _WaterCard({required this.water});
-
-  /// The same view as the Water tab, provisional glasses included.
-  final WaterView water;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.appColors;
-    final clinician = water.mode == WaterGoalMode.clinician;
-    final total = water.totalMl;
-    final goal = water.goalMl;
-    final glasses = goal == null ? 0 : (goal / 250).ceil().clamp(1, 16);
-    final filled = total ~/ 250;
-    return AppCard(
-      key: const Key('water-card'),
-      onTap: () => unawaited(context.push('/today/water')),
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: <Widget>[
-          RingPercent(
-            value: clinician ? 0 : water.progress,
-            color: colors.water,
-            size: 56,
-            stroke: 7,
-            center: const Emoji('droplet', size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  l10n.tabWater,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  clinician
-                      ? l10n.waterWithDoctor
-                      : goal == null
-                      ? l10n.waterAmountMl(formatWhole(context, total))
-                      // Generated placeholders are alphabetical: goal, total.
-                      : l10n.waterTotalOfGoal(
-                          formatWhole(context, goal),
-                          formatWhole(context, total),
-                        ),
-                  style: colors.numeric.copyWith(
-                    fontSize: 13,
-                    color: colors.fg3,
-                  ),
-                ),
-                if (glasses > 0) ...<Widget>[
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 3,
-                    runSpacing: 3,
-                    children: <Widget>[
-                      for (var i = 0; i < glasses; i++)
-                        Container(
-                          width: 14,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: i < filled
-                                ? colors.water
-                                : colors.water.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (!clinician) ...<Widget>[
-            const SizedBox(width: 8),
-            const WaterQuickAddButton(
-              key: Key('today-water-add'),
-              compact: true,
-            ),
-          ],
-        ],
       ),
     );
   }

@@ -35,6 +35,17 @@ class _FakeLessonsApi extends LessonsApi {
   _FakeLessonsApi() : super(Dio());
 
   final answers = <int?>[];
+  int todayCalls = 0;
+  bool unavailable = false;
+
+  @override
+  Future<LessonToday> today() async {
+    todayCalls += 1;
+    if (unavailable) {
+      throw StateError('unavailable');
+    }
+    return LessonToday(reason: 'NEXT', lesson: _lesson());
+  }
 
   @override
   Future<LessonToday> progress(String id, {int? quizAnswer}) async {
@@ -48,6 +59,7 @@ Future<void> _pump(
   Widget screen,
   LessonToday? today, {
   _FakeLessonsApi? api,
+  bool useApi = false,
   Size size = const Size(320, 640),
   Locale locale = const Locale('ar'),
   ThemeData? theme,
@@ -59,7 +71,7 @@ Future<void> _pump(
     locale: locale,
     theme: theme,
     overrides: [
-      lessonTodayProvider.overrideWith((ref) async => today),
+      if (!useApi) lessonTodayProvider.overrideWith((ref) async => today),
       lessonsApiProvider.overrideWithValue(api ?? _FakeLessonsApi()),
     ],
   );
@@ -153,6 +165,28 @@ void main() {
       const LessonToday(reason: 'ALL_DONE'),
     );
     expect(find.byKey(const Key('lesson-all-done')), findsOneWidget);
+    expect(find.byKey(const Key('lesson-load-failed')), findsNothing);
+    expect(find.byKey(const Key('lesson-retry')), findsNothing);
+  });
+
+  testWidgets('a failed load can retry without claiming all lessons are done', (
+    WidgetTester tester,
+  ) async {
+    final api = _FakeLessonsApi()..unavailable = true;
+    await _pump(tester, const LessonScreen(), null, api: api, useApi: true);
+    expect(api.todayCalls, 1);
+    expect(find.byKey(const Key('lesson-load-failed')), findsOneWidget);
+    expect(find.byKey(const Key('lesson-all-done')), findsNothing);
+    expect(find.byKey(const Key('lesson-close')), findsOneWidget);
+
+    api.unavailable = false;
+    await tester.tap(find.byKey(const Key('lesson-retry')));
+    await tester.pumpAndSettle();
+    expect(api.todayCalls, 2);
+    expect(find.text('بطاقة أولى'), findsOneWidget);
+    expect(find.byKey(const Key('lesson-load-failed')), findsNothing);
+    expect(find.byKey(const Key('lesson-retry')), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the Today card shows the task, then the success mark', (

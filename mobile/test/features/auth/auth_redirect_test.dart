@@ -23,6 +23,7 @@ void main() {
     '/health/chart',
     '/scan',
     '/scan/history',
+    '/lesson',
     '/scan/label/6111000000014',
     '/plan/item/4',
     '/meals',
@@ -98,6 +99,7 @@ String? _signedIn(String location, bool hasProfile) {
     '/health/chart',
     '/scan',
     '/scan/history',
+    '/lesson',
   };
   if (exact.contains(location) ||
       location.startsWith('/scan/label/') ||

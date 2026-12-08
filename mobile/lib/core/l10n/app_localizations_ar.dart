@@ -3639,4 +3639,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get uiAccountSubtitle => 'بياناتك وتفضيلاتك وإعدادات التطبيق';
+
+  @override
+  String get waterHistory => 'السجل';
+
+  @override
+  String get waterCardGestureHint => 'انقر لاختيار كمية، أو اضغط مطولًا واسحب';
 }

@@ -591,3 +591,48 @@ flutter test --no-pub --concurrency=1 \
 ### Open review
 
 - No unresolved implementation blocker. The device trial should confirm gesture feel, keyboard behavior, readability and motion on the user's phone; follow the Arabic verification guide above.
+
+## UI feedback — visible water redesign and useful lesson access (2026-12-08)
+
+### User feedback and correction
+
+- The user's device screenshot showed the old compact Today water strip and a daily-task card that appeared not to work. The previous change had improved quantity selection but had not redesigned that water surface visibly enough.
+- Replaced the strip with `TodayWaterCard`: a readable logged amount, a separate goal label, progress percentage/bar, an explicit logging action, a gesture hint and an independent History action. Separating total and goal also avoids an ambiguous RTL fraction. The component uses the existing water tint, card treatment, fonts and theme tokens.
+- Tapping the amount or logging surface opens the existing quantity picker. A deliberate long-press drag selects 100/250/330/500 ml and saves on release over the selected option. A stationary hold, small finger jitter, cancellation or release outside the options does not save. Custom 50–1000 ml values, retry handling, in-flight write guards, the local outbox and clinician-goal restrictions stay with the existing water implementation.
+- Removed `LessonTodayCard` from all Today branches. Lessons remain reachable through Account's localized one-minute-lesson row.
+- Fixed the actual lesson navigation bug: `/lesson` existed as a route but was omitted from the completed-profile user's allowed signed-in locations, causing a redirect back to Today. Authentication and incomplete-profile redirects remain active.
+- Lesson loading failure now offers retry. Only the server's `ALL_DONE` reason displays completion; a missing response no longer claims that all lessons are finished.
+- Updated the Arabic device-verification guide with the visible changes, separate history action, lesson entry, cancellation checks and the user's Android emulator identifier.
+
+### Review and validation
+
+- Independent code review found that a one-pixel movement could select an overlaid amount after a long press on the larger card. The implementation now requires movement past Flutter's touch-slop threshold before accepting drag selection. Added regression cases for this overlap and for selecting a quantity, moving outside and releasing.
+- New coverage includes the Today card, AR/EN and both themes at 320 px with 130% text, accessibility actions, clinical/no-goal modes, real Today outbox integration, absence of the daily-task card even when a lesson is available, Account-to-lesson navigation and lesson retry.
+- The first affected run passed 387 cases and failed three test fixtures. The shared app host already overrode the lesson provider, so the two new lesson fixtures now use an explicit optional lesson argument rather than a duplicate override. The existing general-mode test now scrolls to the healthy-meals section below the larger water card. No assertion was removed or suppressed.
+- Final affected run: **390 tests passed** in one command, covering the nine files below. This includes all **38 water UI/integration cases**, with 12 new card cases. This is an affected test run, not the entire mobile suite.
+- `flutter analyze --no-pub`: **No issues found** (final run: 15.9 seconds).
+- `dart format --output=none --set-exit-if-changed` on the 13 changed, non-generated Dart files: **0 changes**. `git diff --check`: clean.
+- `flutter gen-l10n` regenerated the three checked-in localization files. The existing pinned packages were restored into a persistent workspace cache, then `flutter pub get --offline --enforce-lockfile` succeeded; the app dependency manifest and lockfile did not change.
+- Rendered the actual `TodayWaterCard` with the application's fonts in Arabic, light and dark, at a 390-point viewport. Both render checks passed and the logging/history targets were hit-testable. Visually inspected both images: `mobile/docs/screenshots/ui_water_revision/today_water_ar_light.png` and `today_water_ar_dark.png`. They use fixture values of 350/2000 ml and are review assets, not device-performance measurements.
+- Validation used Flutter 3.47.7 / Dart 3.13.5 with `CI=true`. No GitHub Actions result is claimed; the checks above were run locally in the workspace.
+
+Final affected command, from `mobile/`:
+
+```bash
+flutter test --no-pub --concurrency=2 \
+  test/features/water/today_water_card_test.dart \
+  test/features/water/water_quick_add_test.dart \
+  test/features/water/k5b_screens_test.dart \
+  test/features/plan/shell_and_plan_screens_test.dart \
+  test/features/auth/auth_redirect_test.dart \
+  test/features/lessons/lessons_test.dart \
+  test/features/today/account_k7a_test.dart \
+  test/app/accessibility_test.dart \
+  test/architecture/layer_imports_test.dart
+# 390 passed
+```
+
+### Scope
+
+- No new medical advice, backend/API/database/dependency changes or local Android build. Existing approved water messages and `mobile/docs/advice_sources.md` remain authoritative.
+- Device gesture feel and motion remain part of the user's Android trial; widget renders and automated pointer tests do not measure physical-device performance.

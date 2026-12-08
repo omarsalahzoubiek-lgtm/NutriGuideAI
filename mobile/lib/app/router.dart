@@ -101,6 +101,7 @@ bool _signedInLocation(String location) {
     '/health/chart',
     '/scan',
     '/scan/history',
+    '/lesson',
   };
   if (exact.contains(location) ||
       location.startsWith('/scan/label/') ||
