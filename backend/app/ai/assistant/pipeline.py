@@ -142,7 +142,7 @@ def answer(
             history.append(ChatMessage("user", results))
         # Only expose retrieved cards explicitly cited in the generated answer.
         cited_text = "".join(emitted_text)
-        cited = [source for source in sources if source["id"] in cited_text]
+        cited = [source for source in sources if f"[{source['id']}]" in cited_text]
         if cited:
             yield "sources", {"sources": cited}
         yield "done", {}

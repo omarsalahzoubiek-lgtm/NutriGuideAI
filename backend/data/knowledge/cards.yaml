@@ -1,100 +1,120 @@
 - id: who-sodium-2012
-  title_ar: الصوديوم في اليوم
-  body_ar: توصي منظمة الصحة العالمية بأقل من 2 غرام صوديوم في اليوم للبالغين، أي أقل من 5 غرام ملح.
-  title_en: Sodium per day
-  body_en: WHO recommends less than 2 g of sodium per day for adults, which is less than 5 g of salt.
-  tags: [sodium, salt, hypertension]
+  title_ar: "الصوديوم والملح يوميًا"
+  body_ar: "الحد العام الذي توصي به منظمة الصحة العالمية للبالغين هو أقل من 2000 ملغ صوديوم يوميًا من جميع مصادر الطعام، أي ما يعادل أقل من 5 غرامات ملح. قد تختلف احتياجات من لديهم حمية يحددها الطبيب."
+  title_en: "Daily sodium and salt"
+  body_en: "WHO's general adult limit is below 2,000 mg sodium daily from all foods, equivalent to below 5 g salt. A clinician-directed diet may require a different target."
+  tags: ["sodium","salt","hypertension","صوديوم","ملح","ضغط"]
   conditions: [HYPERTENSION]
-  source_name: WHO guideline on sodium intake for adults and children (2012)
-  source_url: https://www.who.int/publications/i/item/9789241504836
-  status: draft
+  source_name: "WHO Sodium reduction (11 May 2026); WHO sodium guideline (2012)"
+  source_url: "https://www.who.int/news-room/fact-sheets/detail/sodium-reduction"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational
 - id: who-sugars-2015
   title_ar: السكريات الحرة
-  body_ar: السكريات الحرة عند منظمة الصحة العالمية تشمل السكريات في عصير الفاكهة. التوصية القوية أقل من 10٪ من الطاقة، مع خفض إضافي مشروط إلى أقل من 5٪.
+  body_ar: "تشمل السكريات الحرة السكر المضاف إلى الطعام أو الشراب، وكذلك السكر الموجود طبيعيًا في العسل والشراب السكري وعصائر الفاكهة ومركزاتها. توصي منظمة الصحة العالمية بأن تقل عن 10٪ من الطاقة اليومية؛ وقد يفيد خفضها إلى 5٪ أو أقل. لا يعادل ذلك حد الكربوهيدرات المخصص لمريض السكري."
   title_en: Free sugars
-  body_en: WHO free sugars include sugars in fruit juice. The strong recommendation is less than 10% of total energy, with a conditional further reduction below 5%.
-  tags: [sugar, juice]
+  body_en: "Free sugars include added sugars and sugars in honey, syrups, fruit juices and concentrates. WHO advises keeping them below 10% of daily energy; 5% or less may offer additional benefits. This is not an individualized diabetes carbohydrate target."
+  tags: ["sugar","juice","free sugars","سكر","سكريات","عصير"]
   conditions: [DIABETES_T1, DIABETES_T2]
-  source_name: WHO guideline on sugars intake for adults and children (2015)
-  source_url: https://www.who.int/publications/i/item/9789241549028
-  status: draft
+  source_name: "WHO Healthy diet (26 January 2026); WHO sugars guideline (2015)"
+  source_url: "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational
 - id: aha-bp-normal
   title_ar: ضغط طبيعي
-  body_ar: التصنيف الأمريكي 2017، وهو نفسه في 2025، يعد الضغط طبيعياً عندما يكون أقل من 120 وأقل من 80.
+  body_ar: "في تصنيف AHA/ACC لعام 2025 للبالغين، الفئة الطبيعية هي ضغط انقباضي أقل من 120 وانبساطي أقل من 80 ملم زئبق. هذه فئة تعليمية وليست تشخيصًا أو هدفًا علاجيًا فرديًا."
   title_en: Normal blood pressure
-  body_en: The 2017 AHA/ACC categories, unchanged in 2025, call blood pressure normal when it is under 120 and under 80.
-  tags: [blood pressure]
+  body_en: "The 2025 AHA/ACC adult classification defines the normal category as systolic below 120 and diastolic below 80 mmHg. This educational category is not an individual diagnosis or treatment goal."
+  tags: ["blood pressure","normal","ضغط","طبيعي"]
   conditions: [HYPERTENSION]
-  source_name: 2017 ACC/AHA Guideline for the Prevention, Detection, Evaluation, and Management of High Blood Pressure in Adults
-  source_url: https://www.ahajournals.org/doi/10.1161/HYP.0000000000000065
-  status: draft
+  source_name: "AHA/ACC 2025 blood pressure categories; AHA Understanding Blood Pressure Readings"
+  source_url: "https://www.heart.org/en/health-topics/high-blood-pressure/understanding-high-blood-pressure-readings"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational
 - id: aha-bp-elevated
   title_ar: ضغط مرتفع
-  body_ar: الضغط المرتفع في التصنيف نفسه هو 120 إلى 129 مع أقل من 80.
+  body_ar: "تصنف AHA/ACC قراءة البالغين كضغط مرتفع عندما يكون الانقباضي 120–129 والانبساطي أقل من 80 ملم زئبق. لا تكفي قراءة واحدة للتشخيص."
   title_en: Elevated blood pressure
-  body_en: Elevated blood pressure in the same categories is 120–129 and under 80.
-  tags: [blood pressure]
+  body_en: "In the AHA/ACC adult categories, elevated blood pressure means systolic 120–129 and diastolic below 80 mmHg. A single reading does not establish a diagnosis."
+  tags: ["blood pressure","elevated","ضغط","مرتفع"]
   conditions: [HYPERTENSION]
-  source_name: 2017 ACC/AHA Guideline for the Prevention, Detection, Evaluation, and Management of High Blood Pressure in Adults
-  source_url: https://www.ahajournals.org/doi/10.1161/HYP.0000000000000065
-  status: draft
+  source_name: "AHA/ACC 2025 blood pressure categories; AHA Understanding Blood Pressure Readings"
+  source_url: "https://www.heart.org/en/health-topics/high-blood-pressure/understanding-high-blood-pressure-readings"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational
 - id: aha-bp-stage1
-  title_ar: المرحلة الأولى
-  body_ar: المرحلة الأولى هي 130 إلى 139 أو 80 إلى 89.
-  title_en: Stage 1
-  body_en: Stage 1 is 130–139 or 80–89.
-  tags: [blood pressure]
+  title_ar: "ارتفاع الضغط – المرحلة الأولى"
+  body_ar: "في تصنيف AHA/ACC للبالغين، المرحلة الأولى هي انقباضي 130–139 أو انبساطي 80–89 ملم زئبق، ما لم ينطبق تصنيف أعلى. يعتمد التشخيص على تقييم الطبيب لا على قراءة واحدة."
+  title_en: "Stage 1 blood pressure"
+  body_en: "AHA/ACC stage 1 is systolic 130–139 or diastolic 80–89 mmHg unless a higher category applies. Diagnosis requires clinical assessment rather than one reading."
+  tags: ["blood pressure","stage 1","ضغط","المرحلة","الأولى"]
   conditions: [HYPERTENSION]
-  source_name: 2017 ACC/AHA Guideline for the Prevention, Detection, Evaluation, and Management of High Blood Pressure in Adults
-  source_url: https://www.ahajournals.org/doi/10.1161/HYP.0000000000000065
-  status: draft
+  source_name: "AHA/ACC 2025 blood pressure categories; AHA Understanding Blood Pressure Readings"
+  source_url: "https://www.heart.org/en/health-topics/high-blood-pressure/understanding-high-blood-pressure-readings"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational
 - id: aha-bp-stage2
-  title_ar: المرحلة الثانية والأزمة
-  body_ar: المرحلة الثانية هي 140 أو أكثر أو 90 أو أكثر. أزمة الضغط أعلى من 180 أو أعلى من 120.
-  title_en: Stage 2 and crisis
-  body_en: Stage 2 is 140 or higher or 90 or higher. A hypertensive crisis is over 180 and/or over 120.
-  tags: [blood pressure]
+  title_ar: "ارتفاع الضغط – المرحلة الثانية والحالات الشديدة"
+  body_ar: "المرحلة الثانية للبالغين هي انقباضي 140 أو أكثر أو انبساطي 90 أو أكثر ملم زئبق. انقباضي أعلى من 180 أو انبساطي أعلى من 120 يستدعي تقييمًا طبيًا سريعًا. عند وجود أعراض مثل ألم الصدر أو ضيق النفس أو ضعف مفاجئ أو صعوبة الكلام أو تغير الرؤية، اتصل بالإسعاف فورًا. دون أعراض، أعد القياس بعد دقيقة واتصل بمقدم الرعاية إذا ظل مرتفعًا. لا يعد التصنيف تشخيصًا."
+  title_en: "Stage 2 and severe blood pressure"
+  body_en: "Adult stage 2 starts at systolic 140 or diastolic 90 mmHg. A reading above 180 systolic or 120 diastolic warrants prompt medical assessment. With chest pain, breathlessness, sudden weakness, speech or vision changes, contact emergency services immediately. Without symptoms, repeat after one minute and contact a clinician if still that high. These categories are not a diagnosis."
+  tags: ["blood pressure","stage 2","severe hypertension","ضغط","المرحلة","الثانية","طارئ"]
   conditions: [HYPERTENSION]
-  source_name: 2017 ACC/AHA Guideline for the Prevention, Detection, Evaluation, and Management of High Blood Pressure in Adults
-  source_url: https://www.ahajournals.org/doi/10.1161/HYP.0000000000000065
-  status: draft
+  source_name: "AHA/ACC 2025 blood pressure categories; AHA Understanding Blood Pressure Readings"
+  source_url: "https://www.heart.org/en/health-topics/high-blood-pressure/understanding-high-blood-pressure-readings"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational
 - id: ada-glucose
   title_ar: أهداف السكر
-  body_ar: أهداف الجمعية الأمريكية للسكري المستخدمة في التطبيق هي 80 إلى 130 صائم أو قبل الأكل، وأقل من 180 بعد الأكل أو عشوائي. أقل من 70 منخفض، وأعلى من 250 مرتفع. أقل من 54 أو أعلى من 250 يحتاج مراجعة عاجلة.
+  body_ar: "تذكر معايير ADA 2026 أن الأهداف الشائعة لكثير من البالغين غير الحوامل المصابين بالسكري هي 80–130 ملغ/دل قبل الوجبة وأقل من 180 ملغ/دل بعد ساعة إلى ساعتين من بدء الوجبة، وليست هدفًا للقياس العشوائي. أقل من 70 انخفاض يحتاج تصرفًا وفق خطة الرعاية، وأقل من 54 انخفاض مهم سريريًا يتطلب تصرفًا فوريًا. فقدان الوعي أو الحاجة إلى مساعدة عاجلة تستدعي الإسعاف. تُخصص الأهداف مع الطبيب، ولا تحدد قراءة مرتفعة منفردة وجود أزمة."
   title_en: Glucose targets
-  body_en: The ADA targets used in this app are 80–130 fasting or before a meal, and under 180 after a meal or at random. Under 70 is low and over 250 is high. Under 54 or over 250 needs urgent review.
-  tags: [glucose, diabetes]
+  body_en: "ADA 2026 lists common goals for many nonpregnant adults with diabetes: 80–130 mg/dL before eating and below 180 mg/dL 1–2 hours after the meal begins, not a random-glucose target. Below 70 is low and requires action under the care plan; below 54 is clinically significant and requires immediate action. Loss of consciousness or urgent assistance warrants emergency care. Individualize targets with a clinician; an isolated high reading does not establish a crisis."
+  tags: ["glucose","diabetes","hypoglycemia","سكر","سكري","جلوكوز","هبوط","قبل الأكل","بعد الأكل"]
   conditions: [DIABETES_T1, DIABETES_T2]
-  source_name: American Diabetes Association Standards of Care — glycemic targets
-  source_url: https://diabetesjournals.org/care/article/47/Supplement_1/S111/153951/6-Glycemic-Goals-and-Hypoglycemia-Standards-of
-  status: draft
+  source_name: "ADA Standards of Care in Diabetes 2026, section 6, tables 6.3 and 6.4"
+  source_url: "https://doi.org/10.2337/dc26-s006"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational
 - id: nhlbi-dash
   title_ar: نظام داش
-  body_ar: خطة داش من المعهد الوطني للقلب والرئة والدم تركّز على الخضار والفواكه والحبوب الكاملة ومنتجات الألبان قليلة الدسم، وتحدد الصوديوم عند 2300 ملغ في اليوم مع مستوى أقل 1500 ملغ.
+  body_ar: "يركز نمط DASH على الخضار والفواكه والحبوب الكاملة والبقول والمكسرات ومنتجات الألبان قليلة الدسم. يعرض NHLBI هدفًا للصوديوم قدره 2300 ملغ يوميًا، ويذكر أن 1500 ملغ قد يخفض الضغط أكثر. هذه خيارات عامة وليست حدودًا شخصية بديلة عن توجيه الطبيب."
   title_en: DASH eating plan
-  body_en: The NHLBI DASH eating plan emphasises vegetables, fruits, whole grains and low-fat dairy, and sets sodium at 2,300 mg a day with a lower level of 1,500 mg.
-  tags: [dash, sodium, hypertension]
+  body_en: "DASH emphasizes vegetables, fruit, whole grains, legumes, nuts and low-fat dairy. NHLBI gives a 2,300 mg daily sodium example and notes that 1,500 mg can reduce blood pressure further. These are general examples, not a replacement for clinician-set limits."
+  tags: ["dash","sodium","hypertension","داش","ملح","ضغط"]
   conditions: [HYPERTENSION]
-  source_name: NHLBI DASH Eating Plan
-  source_url: https://www.nhlbi.nih.gov/education/dash-eating-plan
-  status: draft
+  source_name: "NHLBI DASH Eating Plan (25 February 2026)"
+  source_url: "https://www.nhlbi.nih.gov/health/dash-eating-plan"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational
 - id: dga-sodium
   title_ar: الصوديوم في الإرشادات الأمريكية
-  body_ar: الإرشادات الغذائية للأمريكيين 2020–2025 توصي بأقل من 2300 ملغ صوديوم في اليوم.
+  body_ar: "تضع الإرشادات الغذائية الأمريكية 2025–2030 حدًا عامًا للصوديوم أقل من 2300 ملغ يوميًا للسكان من عمر 14 سنة فأكثر. هذا مرجع أمريكي عام وليس حدًا شخصيًا أو بديلًا عن توصية منظمة الصحة العالمية أو خطة الطبيب."
   title_en: Sodium in the Dietary Guidelines
-  body_en: The Dietary Guidelines for Americans 2020–2025 recommend less than 2,300 mg of sodium per day.
-  tags: [sodium]
+  body_en: "The 2025–2030 US Dietary Guidelines give a general sodium limit below 2,300 mg daily for ages 14 and older. This US population reference is not a personal limit or a substitute for WHO or clinician-directed guidance."
+  tags: ["sodium","salt","US dietary guidelines","صوديوم","ملح"]
   conditions: [HYPERTENSION]
-  source_name: Dietary Guidelines for Americans, 2020–2025
-  source_url: https://www.dietaryguidelines.gov/
-  status: draft
+  source_name: "Dietary Guidelines for Americans, 2025–2030, p. 5 (January 2026)"
+  source_url: "https://cdn.realfood.gov/DGA.pdf#page=6"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational
 - id: dga-added-sugars
   title_ar: السكريات المضافة والدهون المشبعة
-  body_ar: الإرشادات نفسها توصي بأقل من 10٪ من السعرات من السكريات المضافة، وأقل من 10٪ من الدهون المشبعة.
+  body_ar: "تشجع الإرشادات الغذائية الأمريكية 2025–2030 تقليل السكريات المضافة، وتضع حدًا لا يزيد على 10 غرامات في الوجبة. وبوجه عام تحد الدهون المشبعة إلى 10٪ أو أقل من الطاقة اليومية. هذه إرشادات عامة أمريكية، وليست هدفًا فرديًا لمرضى السكري."
   title_en: Added sugars and saturated fat
-  body_en: The same guidelines recommend less than 10% of calories from added sugars and less than 10% from saturated fat.
-  tags: [sugar, fat]
+  body_en: "The 2025–2030 US Dietary Guidelines discourage added sugars and cap them at 10 g per meal. They generally limit saturated fat to at most 10% of daily calories. These US population guidelines are not personalized diabetes targets."
+  tags: ["added sugar","saturated fat","سكر مضاف","سكريات مضافة","دهون مشبعة"]
   conditions: [DIABETES_T1, DIABETES_T2]
-  source_name: Dietary Guidelines for Americans, 2020–2025
-  source_url: https://www.dietaryguidelines.gov/
-  status: draft
+  source_name: "Dietary Guidelines for Americans, 2025–2030, pp. 3–4 (January 2026)"
+  source_url: "https://cdn.realfood.gov/DGA.pdf#page=4"
+  status: approved
+  reviewed_on: '2026-12-09'
+  review_scope: source_verified_educational

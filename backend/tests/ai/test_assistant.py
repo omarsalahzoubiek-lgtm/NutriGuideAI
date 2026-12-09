@@ -22,17 +22,42 @@ def test_weather_is_out_of_scope_and_sodium_is_in() -> None:
 
 
 def test_sodium_question_retrieves_the_who_card() -> None:
-    found = search("كم الصوديوم المسموح لمريض الضغط؟")
+    found = search("كم الصوديوم المسموح لمريض الضغط؟", approved_only=True)
     assert found
     assert "who-sodium-2012" in {card.id for card in found}
-    assert all(card.status == "draft" for card in found)
+    assert all(card.status == "approved" for card in found)
 
 
-def test_live_retrieval_excludes_unapproved_cards() -> None:
-    assert all(
-        card.status == "approved"
-        for card in search("كم الصوديوم المسموح لمريض الضغط؟", approved_only=True)
-    )
+def test_live_retrieval_excludes_unapproved_cards(tmp_path, monkeypatch) -> None:
+    from app.ai.assistant import retrieval
+
+    fixture = """- id: approved
+  title_ar: صوديوم
+  body_ar: ملح
+  title_en: Sodium
+  body_en: Salt
+  source_name: Test
+  source_url: https://example.com
+  status: approved
+- id: draft
+  title_ar: صوديوم
+  body_ar: ملح
+  title_en: Sodium
+  body_en: Salt
+  source_name: Test
+  source_url: https://example.com
+  status: draft
+"""
+    (tmp_path / "cards.yaml").write_text(fixture, encoding="utf-8")
+    monkeypatch.setattr(retrieval, "_DIR", tmp_path)
+    retrieval._index.cache_clear()
+    try:
+        all_cards, _ = retrieval._index(False)
+        live_cards, _ = retrieval._index(True)
+        assert {card.id for card in all_cards} == {"approved", "draft"}
+        assert [card.id for card in live_cards] == ["approved"]
+    finally:
+        retrieval._index.cache_clear()
 
 
 def test_a_tool_result_cannot_carry_a_forbidden_key() -> None:
