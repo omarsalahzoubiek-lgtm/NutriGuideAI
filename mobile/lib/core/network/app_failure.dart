@@ -63,6 +63,28 @@ final class UnexpectedResponse extends AppFailure {
   String toString() => 'UnexpectedResponse($status)';
 }
 
+/// Streaming success bodies remain streams. Decode only HTTP error bodies so
+/// auth refresh and the standard problem-code mapper still work.
+Future<DioException> decodeStreamFailure(DioException error) async {
+  final response = error.response;
+  final body = response?.data;
+  if (response == null || body is! ResponseBody) return error;
+  try {
+    final text = await utf8.decoder.bind(body.stream).join();
+    return error.copyWith(
+      response: Response<dynamic>(
+        requestOptions: response.requestOptions,
+        data: text,
+        statusCode: response.statusCode,
+        statusMessage: response.statusMessage,
+        headers: response.headers,
+      ),
+    );
+  } on Object {
+    return error;
+  }
+}
+
 AppFailure mapDioException(DioException error) {
   final carried = error.error;
   if (carried is AppFailure) {

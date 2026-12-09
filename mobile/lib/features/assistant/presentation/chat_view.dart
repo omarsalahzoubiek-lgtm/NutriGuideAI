@@ -59,11 +59,13 @@ class ChatSource {
     required this.id,
     required this.title,
     required this.excerpt,
+    this.url = '',
   });
 
   final String id;
   final String title;
   final String excerpt;
+  final String url;
 }
 
 /// One bubble.
@@ -89,6 +91,9 @@ class AssistantChatView extends StatefulWidget {
     this.typing = false,
     this.showConsent = false,
     this.quotaReached = false,
+    this.errorCode,
+    this.onRetry,
+    this.onStop,
     this.onAcceptConsent,
     this.onLater,
     this.onConfirm,
@@ -105,6 +110,9 @@ class AssistantChatView extends StatefulWidget {
   final bool typing;
   final bool showConsent;
   final bool quotaReached;
+  final String? errorCode;
+  final VoidCallback? onRetry;
+  final VoidCallback? onStop;
   final VoidCallback? onAcceptConsent;
   final VoidCallback? onLater;
 
@@ -198,7 +206,9 @@ class _AssistantChatViewState extends State<AssistantChatView> {
 
   void _send(String text) {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty || widget.typing || trimmed.runes.length > 2000) {
+      return;
+    }
     unawaited(HapticFeedback.selectionClick());
     widget.onSend(trimmed);
     _input.clear();
@@ -247,14 +257,16 @@ class _AssistantChatViewState extends State<AssistantChatView> {
           IconButton(
             key: const Key('assistant-new'),
             tooltip: l10n.assistantNewChat,
-            onPressed: widget.messages.isEmpty ? null : widget.onNewChat,
+            onPressed: widget.messages.isEmpty || widget.typing
+                ? null
+                : widget.onNewChat,
             icon: const Icon(Icons.add_comment_outlined),
           ),
         if (!widget.showConsent)
           IconButton(
             key: const Key('assistant-history'),
             tooltip: l10n.assistantHistory,
-            onPressed: widget.onHistory,
+            onPressed: widget.typing ? null : widget.onHistory,
             icon: const Icon(Icons.history_rounded),
           ),
       ],
@@ -319,6 +331,27 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                       key: const ValueKey<String>('typing'),
                       child: _TypingBubble(label: l10n.assistantTyping),
                     ),
+                  if (widget.errorCode != null && !widget.quotaReached)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          _Notice(
+                            key: const Key('assistant-error'),
+                            text: _errorText(l10n),
+                            color: colors.warn,
+                          ),
+                          if (widget.onRetry != null)
+                            TextButton.icon(
+                              key: const Key('assistant-retry'),
+                              onPressed: widget.typing ? null : widget.onRetry,
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: Text(l10n.serverCheckRetry),
+                            ),
+                        ],
+                      ),
+                    ),
                   if (widget.quotaReached)
                     _Notice(
                       key: const Key('assistant-quota'),
@@ -334,12 +367,29 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                 text: l10n.assistantMicDenied,
                 color: colors.danger,
               ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(
+                l10n.assistantContextNotice,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11, color: colors.fg2),
+              ),
+            ),
             _composer(context, l10n, voice),
           ],
         ),
       ),
     );
   }
+
+  String _errorText(AppLocalizations l10n) => switch (widget.errorCode) {
+    'NETWORK' => l10n.assistantNetworkError,
+    'TIMEOUT' || 'AI_BUSY' => l10n.assistantTimeout,
+    'AI_DISABLED' || 'AI_AGE_RESTRICTED' => l10n.assistantDisabled,
+    'STOPPED' => l10n.assistantStopped,
+    'VALIDATION_ERROR' => l10n.assistantTooLong,
+    _ => l10n.assistantError,
+  };
 
   Widget _welcome(BuildContext context, AppLocalizations l10n) {
     final colors = context.appColors;
@@ -379,7 +429,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: () => _send(text),
+                  onTap: widget.typing ? null : () => _send(text),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 52),
                     child: Padding(
@@ -595,6 +645,17 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                       color: colors.fg2,
                     ),
                   ),
+                  if (source.url.startsWith('https://')) ...<Widget>[
+                    const SizedBox(height: 8),
+                    SelectableText(source.url),
+                    TextButton.icon(
+                      onPressed: () => unawaited(
+                        Clipboard.setData(ClipboardData(text: source.url)),
+                      ),
+                      icon: const Icon(Icons.copy_rounded),
+                      label: Text(l10n.assistantCopySource),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -616,7 +677,9 @@ class _AssistantChatViewState extends State<AssistantChatView> {
       key: const Key('assistant-mic'),
       tooltip: l10n.assistantMic,
       color: recording ? colors.danger : colors.fg2,
-      onPressed: voice != null
+      onPressed: widget.typing
+          ? null
+          : voice != null
           ? () => voice.tap()
           : widget.onTranscribe == null
           ? null
@@ -678,10 +741,13 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                           controller: _input,
                           minLines: 1,
                           maxLines: 5,
+                          maxLength: 2000,
+                          enabled: !widget.typing,
                           textInputAction: TextInputAction.send,
                           onSubmitted: _send,
                           decoration: InputDecoration(
                             hintText: l10n.assistantHint,
+                            counterText: '',
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -709,16 +775,23 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                     : Duration.zero,
                 child: IconButton.filled(
                   key: const Key('assistant-send'),
-                  tooltip: l10n.assistantSend,
+                  tooltip: widget.typing
+                      ? l10n.assistantStop
+                      : l10n.assistantSend,
                   style: IconButton.styleFrom(
                     minimumSize: const Size(52, 52),
                     backgroundColor: colors.brand,
                     foregroundColor: colors.onBrand,
                     disabledBackgroundColor: colors.surface2,
                   ),
-                  onPressed: hasText ? () => _send(_input.text) : null,
-                  // The arrow points along the reading direction.
-                  icon: const Icon(Icons.send_rounded),
+                  onPressed: widget.typing
+                      ? widget.onStop
+                      : hasText
+                      ? () => _send(_input.text)
+                      : null,
+                  icon: Icon(
+                    widget.typing ? Icons.stop_rounded : Icons.send_rounded,
+                  ),
                 ),
               ),
             ],
@@ -763,7 +836,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
               for (final suggestion in card.suggestions)
                 ActionChip(
                   label: Text(suggestion),
-                  onPressed: () => _send(suggestion),
+                  onPressed: widget.typing ? null : () => _send(suggestion),
                 ),
             ],
           ),
@@ -809,7 +882,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
     final busy = _sending.contains(item);
     Future<void> confirm(ChatCardView chosen) async {
       final onConfirm = widget.onConfirm;
-      if (onConfirm == null || busy) return;
+      if (onConfirm == null || busy || widget.typing) return;
       setState(() => _sending.add(item));
       final ok = await onConfirm(chosen);
       if (!mounted) return;
@@ -843,7 +916,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                 key: meal == card.meals.first
                     ? const Key('card-swap-confirm')
                     : null,
-                onPressed: busy || item == 0
+                onPressed: busy || item == 0 || widget.typing
                     ? null
                     : () => unawaited(confirm(card.withMeal(meal.mealId))),
                 child: Text(l10n.assistantConfirm),
@@ -856,7 +929,9 @@ class _AssistantChatViewState extends State<AssistantChatView> {
         alignment: AlignmentDirectional.centerEnd,
         child: FilledButton(
           key: const Key('card-swap-confirm'),
-          onPressed: busy ? null : () => unawaited(confirm(card)),
+          onPressed: busy || widget.typing
+              ? null
+              : () => unawaited(confirm(card)),
           child: Text(l10n.assistantConfirm),
         ),
       );

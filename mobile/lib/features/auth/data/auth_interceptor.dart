@@ -94,6 +94,7 @@ final class AuthInterceptor extends QueuedInterceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
     try {
+      err = await decodeStreamFailure(err);
       final options = err.requestOptions;
       final failure = mapDioException(err);
       if (failure is ApiProblem && failure.code == 'TOKEN_REUSED') {
@@ -218,11 +219,12 @@ final class AuthInterceptor extends QueuedInterceptor {
       final response = await _retryDio.fetch<dynamic>(request);
       handler.resolve(response);
     } on DioException catch (error) {
+      final decoded = await decodeStreamFailure(error);
       _rejectError(
         handler,
         request,
-        mapDioException(error),
-        response: error.response,
+        mapDioException(decoded),
+        response: decoded.response,
       );
     }
   }

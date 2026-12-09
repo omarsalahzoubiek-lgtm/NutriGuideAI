@@ -5341,6 +5341,66 @@ abstract class AppLocalizations {
   /// **'وصلت إلى حد اليوم. تتجدد المحاولات لاحقًا.'**
   String get assistantQuota;
 
+  /// No description provided for @assistantError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر الحصول على إجابة. حاول مرة أخرى.'**
+  String get assistantError;
+
+  /// No description provided for @assistantNetworkError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر الاتصال. تحقق من الإنترنت.'**
+  String get assistantNetworkError;
+
+  /// No description provided for @assistantTimeout.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخدمة مشغولة أو انتهت مهلة الرد.'**
+  String get assistantTimeout;
+
+  /// No description provided for @assistantDisabled.
+  ///
+  /// In ar, this message translates to:
+  /// **'المرشد غير متاح لهذا الحساب حاليًا.'**
+  String get assistantDisabled;
+
+  /// No description provided for @assistantStopped.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم إيقاف انتظار الإجابة.'**
+  String get assistantStopped;
+
+  /// No description provided for @assistantStop.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف الرد'**
+  String get assistantStop;
+
+  /// No description provided for @assistantTooLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب سؤالًا لا يتجاوز 2000 حرف.'**
+  String get assistantTooLong;
+
+  /// No description provided for @assistantContextNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُرسل الرسائل الأخيرة في هذه المحادثة إلى Gemini لفهم السياق. لا تكتب بيانات شخصية.'**
+  String get assistantContextNotice;
+
+  /// No description provided for @assistantCopySource.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ رابط المصدر'**
+  String get assistantCopySource;
+
+  /// No description provided for @assistantHistoryFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظهرت الإجابة، لكن تعذّر حفظها محليًا.'**
+  String get assistantHistoryFailed;
+
   /// No description provided for @assistantMic.
   ///
   /// In ar, this message translates to:

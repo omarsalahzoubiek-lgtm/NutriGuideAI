@@ -10,18 +10,33 @@ class AssistantApi {
 
   final Dio _dio;
 
-  Future<List<SseEvent>> chat(String text, {String locale = 'ar'}) async {
-    final response = await _dio.post<String>(
-      '/api/v1/assistant/chat',
-      data: <String, Object>{
-        'messages': <Map<String, String>>[
+  Future<List<SseEvent>> chat(String text, {String locale = 'ar'}) =>
+      streamChat(
+        <Map<String, String>>[
           <String, String>{'role': 'user', 'text': text},
         ],
-        'locale': locale,
-      },
-      options: Options(responseType: ResponseType.plain),
+        locale: locale,
+      ).toList();
+
+  /// Decode UTF-8 across network chunks and emit each complete SSE frame.
+  Stream<SseEvent> streamChat(
+    List<Map<String, String>> messages, {
+    required String locale,
+    CancelToken? cancelToken,
+  }) async* {
+    final response = await _dio.post<ResponseBody>(
+      '/api/v1/assistant/chat',
+      data: <String, Object>{'messages': messages, 'locale': locale},
+      options: Options(
+        responseType: ResponseType.stream,
+        receiveTimeout: const Duration(seconds: 75),
+        headers: <String, String>{'Accept': 'text/event-stream'},
+      ),
+      cancelToken: cancelToken,
     );
-    return parseSse(response.data ?? '');
+    final body = response.data;
+    if (body == null) throw const FormatException('Empty assistant stream');
+    yield* parseSseStream(utf8.decoder.bind(body.stream));
   }
 
   Future<String> transcribe(List<int> bytes, {required int seconds}) async {
@@ -45,6 +60,35 @@ class AssistantApi {
       },
     );
   }
+}
+
+/// Send at most three complete recent exchanges plus the new user message.
+List<Map<String, String>> assistantRequestMessages(
+  Iterable<({String role, String text})> previous,
+  String question,
+) {
+  final history = previous.toList();
+  final turns = <Map<String, String>>[];
+  String bounded(String text) => String.fromCharCodes(text.runes.take(2000));
+  for (var i = history.length - 1; i > 0 && turns.length < 6; i--) {
+    final reply = history[i];
+    final ask = history[i - 1];
+    if (reply.role != 'assistant' ||
+        ask.role != 'user' ||
+        reply.text.trim().isEmpty ||
+        ask.text.trim().isEmpty) {
+      continue;
+    }
+    turns.insertAll(0, <Map<String, String>>[
+      <String, String>{'role': 'user', 'text': bounded(ask.text)},
+      <String, String>{'role': 'model', 'text': bounded(reply.text)},
+    ]);
+    i--;
+  }
+  return <Map<String, String>>[
+    ...turns,
+    <String, String>{'role': 'user', 'text': question},
+  ];
 }
 
 /// Turns SSE events into the text, cards and sources a bubble shows.

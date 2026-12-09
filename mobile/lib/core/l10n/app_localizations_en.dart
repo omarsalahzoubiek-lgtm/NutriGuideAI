@@ -3022,6 +3022,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'ve reached today\'s limit. Tries reset later.';
 
   @override
+  String get assistantError => 'Could not get an answer. Try again.';
+
+  @override
+  String get assistantNetworkError => 'Connection failed. Check your internet.';
+
+  @override
+  String get assistantTimeout =>
+      'The service is busy or the request timed out.';
+
+  @override
+  String get assistantDisabled =>
+      'The assistant is not available for this account.';
+
+  @override
+  String get assistantStopped => 'Stopped waiting for the answer.';
+
+  @override
+  String get assistantStop => 'Stop response';
+
+  @override
+  String get assistantTooLong => 'Keep your question within 2000 characters.';
+
+  @override
+  String get assistantContextNotice =>
+      'Recent messages in this chat are sent to Gemini for context. Avoid personal details.';
+
+  @override
+  String get assistantCopySource => 'Copy source link';
+
+  @override
+  String get assistantHistoryFailed =>
+      'The reply is visible but could not be saved locally.';
+
+  @override
   String get assistantMic => 'Voice';
 
   @override

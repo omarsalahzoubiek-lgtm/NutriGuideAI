@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,12 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/dio_provider.dart';
+import '../../../core/network/app_failure.dart';
 import '../../plan/data/plan_providers.dart';
 import '../../plan/domain/plan.dart';
 import '../data/assistant_api.dart';
 import '../data/assistant_history_store.dart';
 import '../data/record_voice_capture.dart';
 import '../data/voice_capture.dart';
+import '../data/sse.dart';
 import 'chat_view.dart';
 import 'history_view.dart';
 import 'voice_controller.dart';
@@ -34,7 +37,13 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _messages = <ChatMessageView>[];
-  var _consent = true;
+  var _ready = false;
+  var _consent = false;
+  var _accepting = false;
+  String? _error;
+  String? _failedQuestion;
+  var _partial = '';
+  CancelToken? _request;
   var _typing = false;
   var _quota = false;
   var _history = false;
@@ -58,6 +67,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   void dispose() {
+    _request?.cancel();
     _voice?.dispose();
     super.dispose();
   }
@@ -77,6 +87,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
     setState(() {
       _consent = prefs.getBool(assistantConsentKey) ?? false;
+      _ready = true;
     });
     await _refreshHistory();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -100,6 +111,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (!mounted) return;
     setState(() {
       _conversationId = id;
+      _error = null;
+      _failedQuestion = null;
+      _quota = false;
       _messages
         ..clear()
         ..addAll(messages);
@@ -120,29 +134,86 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _accept() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(assistantConsentKey, true);
+    if (_accepting) return;
+    _accepting = true;
     try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       await ref.read(dioProvider).post<void>('/api/v1/ai/consent');
+      await prefs.setBool(assistantConsentKey, true);
+      if (mounted) setState(() => _consent = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeListen();
+      });
     } on Object {
-      // The server still enforces consent. The screen only records the choice.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).assistantError)),
+        );
+      }
+    } finally {
+      _accepting = false;
     }
-    if (mounted) setState(() => _consent = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _maybeListen();
-    });
   }
 
-  Future<void> _send(String text) async {
+  Future<void> _send(String text, {bool retry = false}) async {
+    if (!_ready || !_consent || _typing || text.trim().isEmpty) return;
+    if (text.runes.length > 2000) {
+      setState(() => _error = 'VALIDATION_ERROR');
+      return;
+    }
     final question = ChatMessageView(role: 'user', text: text);
+    final locale = Localizations.localeOf(context).languageCode;
+    final request = CancelToken();
+    final store = _store;
+    final conversationId = _conversationId;
     setState(() {
+      if (retry && _failedQuestion != null && _messages.isNotEmpty) {
+        _messages.removeLast();
+      }
+      _failedQuestion = null;
+      _error = null;
+      _partial = '';
+      _request = request;
       _messages.add(question);
       _typing = true;
       _quota = false;
     });
+    final history = assistantRequestMessages(
+      _messages.take(_messages.length - 1).map(
+        (message) => (role: message.role, text: message.text),
+      ),
+      text,
+    );
     final api = widget.api ?? AssistantApi(ref.read(dioProvider));
     try {
-      final reply = parseReply(await api.chat(text));
+      final events = <SseEvent>[];
+      final partial = StringBuffer();
+      var done = false;
+      await for (final event in api.streamChat(
+        history,
+        locale: locale,
+        cancelToken: request,
+      )) {
+        if (!mounted || request.isCancelled) return;
+        events.add(event);
+        if (event.name == 'token') {
+          partial.write(parseReply(<SseEvent>[event]).text);
+          setState(() => _partial = partial.toString());
+        } else if (event.name == 'error') {
+          throw _AssistantReplyError(
+            parseReply(<SseEvent>[event]).error ?? 'AI_UNAVAILABLE',
+          );
+        } else if (event.name == 'done') {
+          done = true;
+          break;
+        }
+      }
+      if (!done) throw const _AssistantReplyError('AI_UNAVAILABLE');
+      final reply = parseReply(events);
+      if (reply.text.trim().isEmpty && reply.cards.isEmpty) {
+        throw const _AssistantReplyError('AI_UNAVAILABLE');
+      }
       final cards = <ChatCardView>[
         for (final card in reply.cards)
           ChatCardView(
@@ -168,9 +239,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             id: source['id'] as String? ?? '',
             title: source['title'] as String? ?? '',
             excerpt: source['excerpt'] as String? ?? '',
+            url: source['source_url'] as String? ?? '',
           ),
       ];
-      if (!mounted) return;
+      if (!mounted || request.isCancelled) return;
       final answer = ChatMessageView(
         role: 'assistant',
         text: reply.text,
@@ -178,23 +250,86 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         sources: sources,
       );
       setState(() {
-        _typing = false;
-        _quota = reply.error == 'AI_QUOTA_EXCEEDED';
+        _partial = '';
+        _request = null;
         _messages.add(answer);
       });
-      _conversationId = await _store.addExchange(
-        conversationId: _conversationId,
-        question: question,
-        reply: answer,
-      );
-      await _refreshHistory();
+      try {
+        final id = await store.addExchange(
+          conversationId: conversationId,
+          question: question,
+          reply: answer,
+        );
+        if (!mounted) return;
+        _conversationId = id;
+        await _refreshHistory();
+      } on Object {
+        // A completed answer stays visible even if local storage fails.
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(AppLocalizations.of(context).assistantHistoryFailed),
+            ),
+          );
+        }
+      }
+    } on _AssistantReplyError catch (error) {
+      _fail(text, error.code);
+    } on DioException catch (error) {
+      final failure = mapDioException(await decodeStreamFailure(error));
+      final code = switch (failure) {
+        ApiProblem() => failure.code,
+        NetworkUnavailable() => 'NETWORK',
+        Timeout() => 'TIMEOUT',
+        _ => 'AI_UNAVAILABLE',
+      };
+      if (!request.isCancelled) _fail(text, code);
     } on Object {
-      if (mounted) setState(() => _typing = false);
+      if (!request.isCancelled) _fail(text, 'AI_UNAVAILABLE');
+    } finally {
+      if (mounted && !request.isCancelled) {
+        setState(() {
+          _typing = false;
+          _request = null;
+          _partial = '';
+        });
+      }
     }
   }
 
-  void _newChat() {
+  void _fail(String question, String code) {
+    if (!mounted) return;
     setState(() {
+      _failedQuestion = question;
+      _error = code;
+      _quota = code == 'AI_QUOTA_EXCEEDED';
+      if (code == 'AI_CONSENT_REQUIRED') _consent = false;
+    });
+  }
+
+  void _stop() {
+    final request = _request;
+    if (request == null) return;
+    request.cancel();
+    setState(() {
+      _request = null;
+      _typing = false;
+      _partial = '';
+      _error = 'STOPPED';
+      _failedQuestion = _messages.last.text;
+    });
+  }
+
+  void _retry() {
+    final text = _failedQuestion;
+    if (text != null) unawaited(_send(text, retry: true));
+  }
+
+  void _newChat() {
+    if (_typing) return;
+    setState(() {
+      _error = null;
+      _failedQuestion = null;
       _messages.clear();
       _conversationId = null;
       _quota = false;
@@ -246,6 +381,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_ready) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     if (_history) {
       return PopScope(
         canPop: false,
@@ -270,14 +408,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       );
     }
     return AssistantChatView(
-      messages: _messages,
+      messages: <ChatMessageView>[
+        ..._messages,
+        if (_partial.isNotEmpty)
+          ChatMessageView(role: 'assistant', text: _partial),
+      ],
       typing: _typing,
+      errorCode: _error,
+      onRetry: _failedQuestion == null || _quota ? null : _retry,
+      onStop: _request == null ? null : _stop,
       showConsent: !_consent,
       quotaReached: _quota,
       onSend: (String text) => unawaited(_send(text)),
       onAcceptConsent: () => unawaited(_accept()),
       onLater: () => context.pop(),
-      onHistory: () => setState(() => _history = true),
+      onHistory: _typing ? null : () => setState(() => _history = true),
       onNewChat: _newChat,
       onRate: _rate,
       voice: _voice,
@@ -298,4 +443,10 @@ List<ChatMealOption> chatMeals(Object? raw) {
             kcal: (item['kcal'] as num?)?.round(),
           ),
   ];
+}
+
+class _AssistantReplyError implements Exception {
+  const _AssistantReplyError(this.code);
+
+  final String code;
 }

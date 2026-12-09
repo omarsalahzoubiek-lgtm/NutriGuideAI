@@ -3006,6 +3006,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantQuota => 'وصلت إلى حد اليوم. تتجدد المحاولات لاحقًا.';
 
   @override
+  String get assistantError => 'تعذّر الحصول على إجابة. حاول مرة أخرى.';
+
+  @override
+  String get assistantNetworkError => 'تعذّر الاتصال. تحقق من الإنترنت.';
+
+  @override
+  String get assistantTimeout => 'الخدمة مشغولة أو انتهت مهلة الرد.';
+
+  @override
+  String get assistantDisabled => 'المرشد غير متاح لهذا الحساب حاليًا.';
+
+  @override
+  String get assistantStopped => 'تم إيقاف انتظار الإجابة.';
+
+  @override
+  String get assistantStop => 'إيقاف الرد';
+
+  @override
+  String get assistantTooLong => 'اكتب سؤالًا لا يتجاوز 2000 حرف.';
+
+  @override
+  String get assistantContextNotice =>
+      'تُرسل الرسائل الأخيرة في هذه المحادثة إلى Gemini لفهم السياق. لا تكتب بيانات شخصية.';
+
+  @override
+  String get assistantCopySource => 'نسخ رابط المصدر';
+
+  @override
+  String get assistantHistoryFailed => 'ظهرت الإجابة، لكن تعذّر حفظها محليًا.';
+
+  @override
   String get assistantMic => 'صوت';
 
   @override

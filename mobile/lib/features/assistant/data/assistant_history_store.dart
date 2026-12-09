@@ -139,6 +139,7 @@ String? _encode(ChatMessageView message) {
           'id': source.id,
           'title': source.title,
           'excerpt': source.excerpt,
+          'url': source.url,
         },
     ],
   });
@@ -182,6 +183,7 @@ ChatMessageView _decode(AssistantMessage row) {
             id: source['id'] as String? ?? '',
             title: source['title'] as String? ?? '',
             excerpt: source['excerpt'] as String? ?? '',
+            url: source['url'] as String? ?? '',
           ),
     ],
   );

@@ -35,6 +35,34 @@ void main() {
     expect(reply.sources.single['id'], 'who-sodium-2012');
   });
 
+  test('stream parser handles split CRLF frames', () async {
+    final events = await parseSseStream(
+      Stream<String>.fromIterable(<String>[
+        'event: to',
+        'ken\r\ndata: {"text":"أه',
+        'لا"}\r\n\r',
+        '\nevent: done\ndata: {}\n\n',
+      ]),
+    ).toList();
+    expect(events.map((event) => event.name), <String>['token', 'done']);
+    expect(parseReply(events).text, 'أهلا');
+  });
+
+  test('history sends three complete exchanges with model roles', () {
+    final history = <({String role, String text})>[
+      for (var i = 0; i < 5; i++) ...[
+        (role: 'user', text: 'Question $i'),
+        (role: 'assistant', text: 'Answer $i'),
+      ],
+      (role: 'user', text: 'Unanswered'),
+    ];
+    final messages = assistantRequestMessages(history, 'Follow up');
+    expect(messages.length, 7);
+    expect(messages.first['text'], 'Question 2');
+    expect(messages[1]['role'], 'model');
+    expect(messages.last['text'], 'Follow up');
+  });
+
   testWidgets('welcome chips and a reviewed voice transcript', (
     WidgetTester tester,
   ) async {
