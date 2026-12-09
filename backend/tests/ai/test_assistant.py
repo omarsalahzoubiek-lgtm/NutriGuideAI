@@ -28,6 +28,13 @@ def test_sodium_question_retrieves_the_who_card() -> None:
     assert all(card.status == "draft" for card in found)
 
 
+def test_live_retrieval_excludes_unapproved_cards() -> None:
+    assert all(
+        card.status == "approved"
+        for card in search("كم الصوديوم المسموح لمريض الضغط؟", approved_only=True)
+    )
+
+
 def test_a_tool_result_cannot_carry_a_forbidden_key() -> None:
     from app.ai.assistant import tools
 

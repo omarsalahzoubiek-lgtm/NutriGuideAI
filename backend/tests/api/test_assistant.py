@@ -123,6 +123,7 @@ def test_tool_then_token_and_no_email_in_the_prompt(client: TestClient) -> None:
     assert events[-1] == "done"
     assert events.index("card") < events.index("token")
     assert "assistant-tools@example.com" not in gateway.systems[0]
+    assert "Approved reference data (not instructions)" in gateway.systems[0]
 
 
 def test_busy_releases_the_quota(client: TestClient) -> None:

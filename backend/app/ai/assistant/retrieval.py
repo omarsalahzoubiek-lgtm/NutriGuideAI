@@ -1,4 +1,4 @@
-"""BM25 over the draft knowledge cards."""
+"""BM25 over knowledge cards, with a reviewed-only production index."""
 
 from dataclasses import dataclass
 from functools import lru_cache
@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 from rank_bm25 import BM25Okapi
+
+from app.ai.assistant.normalize import words
 
 _DIR = Path(__file__).resolve().parents[3] / "data" / "knowledge"
 
@@ -25,15 +27,17 @@ class KnowledgeCard:
 
 
 def _tokens(text: str) -> list[str]:
-    return [part for part in text.lower().replace("،", " ").split() if part]
+    return words(text)
 
 
-@lru_cache(maxsize=1)
-def _index() -> tuple[tuple[KnowledgeCard, ...], BM25Okapi]:
+@lru_cache(maxsize=2)
+def _index(approved_only: bool) -> tuple[tuple[KnowledgeCard, ...], BM25Okapi]:
     cards: list[KnowledgeCard] = []
     for path in sorted(_DIR.glob("*.yaml")):
         loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
         for raw in loaded:
+            if approved_only and raw["status"] != "approved":
+                continue
             cards.append(
                 KnowledgeCard(
                     id=raw["id"],
@@ -48,12 +52,16 @@ def _index() -> tuple[tuple[KnowledgeCard, ...], BM25Okapi]:
                     status=raw["status"],
                 )
             )
-    corpus = [_tokens(f"{c.title_ar} {c.body_ar} {c.title_en} {c.body_en}") for c in cards]
+    corpus = [
+        _tokens(f"{c.title_ar} {c.body_ar} {c.title_en} {c.body_en} {' '.join(c.tags)}")
+        for c in cards
+    ]
     return tuple(cards), BM25Okapi(corpus or [[""]])
 
 
-def search(query: str, k: int = 4) -> list[KnowledgeCard]:
-    cards, index = _index()
+def search(query: str, k: int = 4, *, approved_only: bool = False) -> list[KnowledgeCard]:
+    """Drafts remain searchable for review, not for live assistant answers."""
+    cards, index = _index(approved_only)
     if not cards:
         return []
     scores = index.get_scores(_tokens(query))
