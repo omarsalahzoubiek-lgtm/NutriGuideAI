@@ -89,6 +89,7 @@ class AssistantChatView extends StatefulWidget {
     required this.messages,
     required this.onSend,
     this.typing = false,
+    this.initialTopic = '',
     this.showConsent = false,
     this.quotaReached = false,
     this.errorCode,
@@ -108,6 +109,7 @@ class AssistantChatView extends StatefulWidget {
   final List<ChatMessageView> messages;
   final ValueChanged<String> onSend;
   final bool typing;
+  final String initialTopic;
   final bool showConsent;
   final bool quotaReached;
   final String? errorCode;
@@ -153,8 +155,16 @@ class _AssistantChatViewState extends State<AssistantChatView> {
   @override
   void didUpdateWidget(AssistantChatView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.voice != oldWidget.voice) {
+      oldWidget.voice?.removeListener(_onVoice);
+      widget.voice?.addListener(_onVoice);
+    }
+    final hasNewText = widget.messages.isNotEmpty &&
+        (oldWidget.messages.isEmpty ||
+            oldWidget.messages.last.text != widget.messages.last.text);
     if (widget.messages.length != _lastCount ||
-        widget.typing != oldWidget.typing) {
+        widget.typing != oldWidget.typing ||
+        (widget.typing && hasNewText)) {
       if (widget.messages.length != _lastCount) _rated = null;
       _lastCount = widget.messages.length;
       WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
@@ -326,7 +336,9 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                         rate: index == lastAssistant && !widget.typing,
                       ),
                     ),
-                  if (widget.typing)
+                  if (widget.typing &&
+                      (widget.messages.isEmpty ||
+                          widget.messages.last.role == 'user'))
                     _Appear(
                       key: const ValueKey<String>('typing'),
                       child: _TypingBubble(label: l10n.assistantTyping),
@@ -394,10 +406,18 @@ class _AssistantChatViewState extends State<AssistantChatView> {
   Widget _welcome(BuildContext context, AppLocalizations l10n) {
     final colors = context.appColors;
     final suggestions = <(String, String)>[
+      if (widget.initialTopic == 'current')
+        ('fork-and-knife-with-plate', l10n.assistantChipCurrent),
+      if (widget.initialTopic == 'next')
+        ('fork-and-knife-with-plate', l10n.assistantChipNext),
+      if (widget.initialTopic == 'general')
+        ('salt', l10n.assistantChipSodium),
       ('fire', l10n.assistantChipKcal),
-      ('fork-and-knife-with-plate', l10n.assistantChipNext),
+      if (widget.initialTopic != 'next')
+        ('fork-and-knife-with-plate', l10n.assistantChipNext),
       ('drop-of-blood', l10n.assistantChipReading),
-      ('salt', l10n.assistantChipSodium),
+      if (widget.initialTopic != 'general')
+        ('salt', l10n.assistantChipSodium),
     ];
     return Padding(
       padding: const EdgeInsets.only(top: 24),
@@ -417,7 +437,33 @@ class _AssistantChatViewState extends State<AssistantChatView> {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, height: 1.5, color: colors.fg2),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.center,
+            children: <Widget>[
+              ActionChip(
+                key: const Key('assistant-action-meal'),
+                avatar: const Icon(Icons.restaurant_rounded, size: 18),
+                label: Text(l10n.assistantLogMeal),
+                onPressed: () => unawaited(context.push('/log/meal')),
+              ),
+              ActionChip(
+                key: const Key('assistant-action-water'),
+                avatar: const Icon(Icons.water_drop_outlined, size: 18),
+                label: Text(l10n.assistantLogWater),
+                onPressed: () => unawaited(context.push('/today/water')),
+              ),
+              ActionChip(
+                key: const Key('assistant-action-photo'),
+                avatar: const Icon(Icons.photo_camera_outlined, size: 18),
+                label: Text(l10n.assistantPhoto),
+                onPressed: () => unawaited(context.push('/vision')),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           for (final (emoji, text) in suggestions)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),

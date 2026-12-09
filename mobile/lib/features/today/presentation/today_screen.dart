@@ -9,7 +9,6 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
-import '../../../core/ui/glass.dart';
 import '../../../core/ui/info_button.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
@@ -46,6 +45,7 @@ import '../../weight/data/weight_providers.dart';
 import '../../weight/presentation/weight_sheet.dart';
 import '../data/focus_windows.dart';
 import '../domain/focus_meal.dart';
+import 'assistant_today_card.dart';
 import 'today_look.dart';
 
 class TodayScreen extends ConsumerStatefulWidget {
@@ -219,30 +219,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                   padding: const EdgeInsets.fromLTRB(18, 14, 18, 96),
                   children: staggered(<Widget>[
                     _Header(today: today, now: now, sex: user?.sex),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: DecoratedBox(
-                        decoration: softGlassSelectionDecoration(
-                          colors,
-                          radius: 18,
-                        ),
-                        child: TextButton.icon(
-                          key: const Key('today-assistant'),
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                            foregroundColor: Color.lerp(
-                              colors.brand,
-                              colors.fg,
-                              0.35,
-                            ),
-                          ),
-                          onPressed: () =>
-                              unawaited(context.push('/assistant')),
-                          icon: const Icon(Icons.chat_bubble_outline_rounded),
-                          label: Text(l10n.assistantTitle),
-                        ),
+                    AssistantTodayCard(
+                      mealName: general ? null : focus?.item.mealName,
+                      upcoming: focus?.upcoming ?? false,
+                      hasSummary: !general && summary != null && plan != null,
+                      onOpen: (topic) => unawaited(
+                        context.push('/assistant?topic=$topic'),
+                      ),
+                      onVoice: (topic) => unawaited(
+                        context.push('/assistant?topic=$topic&listen=1'),
                       ),
                     ),
+                    const SizedBox(height: 8),
                     const Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: SyncStatusChip(),

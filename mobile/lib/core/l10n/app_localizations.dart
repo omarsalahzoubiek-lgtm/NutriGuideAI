@@ -6210,6 +6210,66 @@ abstract class AppLocalizations {
   /// **'المرشد الغذائي'**
   String get assistantTitle;
 
+  /// No description provided for @assistantAsk.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل المرشد'**
+  String get assistantAsk;
+
+  /// No description provided for @assistantTodaySubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مساعدك الشخصي للتغذية'**
+  String get assistantTodaySubtitle;
+
+  /// No description provided for @assistantTodayCurrent.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسألني عن الوجبة الحالية أو بدائلها.'**
+  String get assistantTodayCurrent;
+
+  /// No description provided for @assistantTodayNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل تحتاج مساعدة في اختيار وجبتك القادمة؟'**
+  String get assistantTodayNext;
+
+  /// No description provided for @assistantTodaySummary.
+  ///
+  /// In ar, this message translates to:
+  /// **'راجع ملخص يومك واسأل عن اختياراتك.'**
+  String get assistantTodaySummary;
+
+  /// No description provided for @assistantTodayGeneral.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل عن الأكل الصحي وخياراتك الغذائية.'**
+  String get assistantTodayGeneral;
+
+  /// No description provided for @assistantChipCurrent.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما بدائل وجبتي الحالية؟'**
+  String get assistantChipCurrent;
+
+  /// No description provided for @assistantLogMeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل وجبة'**
+  String get assistantLogMeal;
+
+  /// No description provided for @assistantLogWater.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الماء'**
+  String get assistantLogWater;
+
+  /// No description provided for @assistantPhoto.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة الطعام'**
+  String get assistantPhoto;
+
   /// No description provided for @assistantOnline.
   ///
   /// In ar, this message translates to:

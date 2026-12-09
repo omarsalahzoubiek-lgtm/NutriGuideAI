@@ -52,6 +52,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   VoiceController? _voice;
   var _listen = false;
   var _listenStarted = false;
+  var _initialTopic = '';
+  var _chatRevision = 0;
 
   @override
   void initState() {
@@ -62,7 +64,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _listen = GoRouterState.of(context).uri.queryParameters['listen'] == '1';
+    final params = GoRouterState.of(context).uri.queryParameters;
+    _listen = params['listen'] == '1';
+    _initialTopic = params['topic'] ?? '';
   }
 
   @override
@@ -111,6 +115,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (!mounted) return;
     setState(() {
       _conversationId = id;
+      _chatRevision++;
       _error = null;
       _failedQuestion = null;
       _quota = false;
@@ -331,6 +336,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _error = null;
       _failedQuestion = null;
       _messages.clear();
+      _chatRevision++;
       _conversationId = null;
       _quota = false;
     });
@@ -408,6 +414,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       );
     }
     return AssistantChatView(
+      key: ValueKey<int>(_chatRevision),
+      initialTopic: _initialTopic,
       messages: <ChatMessageView>[
         ..._messages,
         if (_partial.isNotEmpty)

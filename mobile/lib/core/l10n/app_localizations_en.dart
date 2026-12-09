@@ -3546,6 +3546,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantTitle => 'Nutrition guide';
 
   @override
+  String get assistantAsk => 'Ask the guide';
+
+  @override
+  String get assistantTodaySubtitle => 'Your nutrition assistant';
+
+  @override
+  String get assistantTodayCurrent =>
+      'Ask about your current meal or its alternatives.';
+
+  @override
+  String get assistantTodayNext => 'Need help with your upcoming meal?';
+
+  @override
+  String get assistantTodaySummary =>
+      'Review your daily summary and ask about your choices.';
+
+  @override
+  String get assistantTodayGeneral =>
+      'Ask about healthy eating and food choices.';
+
+  @override
+  String get assistantChipCurrent => 'What are my current meal alternatives?';
+
+  @override
+  String get assistantLogMeal => 'Log a meal';
+
+  @override
+  String get assistantLogWater => 'Log water';
+
+  @override
+  String get assistantPhoto => 'Food photo';
+
+  @override
   String get assistantOnline => 'Ready for your questions';
 
   @override

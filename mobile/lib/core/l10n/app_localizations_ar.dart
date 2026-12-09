@@ -3520,6 +3520,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantTitle => 'المرشد الغذائي';
 
   @override
+  String get assistantAsk => 'اسأل المرشد';
+
+  @override
+  String get assistantTodaySubtitle => 'مساعدك الشخصي للتغذية';
+
+  @override
+  String get assistantTodayCurrent => 'اسألني عن الوجبة الحالية أو بدائلها.';
+
+  @override
+  String get assistantTodayNext => 'هل تحتاج مساعدة في اختيار وجبتك القادمة؟';
+
+  @override
+  String get assistantTodaySummary => 'راجع ملخص يومك واسأل عن اختياراتك.';
+
+  @override
+  String get assistantTodayGeneral => 'اسأل عن الأكل الصحي وخياراتك الغذائية.';
+
+  @override
+  String get assistantChipCurrent => 'ما بدائل وجبتي الحالية؟';
+
+  @override
+  String get assistantLogMeal => 'تسجيل وجبة';
+
+  @override
+  String get assistantLogWater => 'تسجيل الماء';
+
+  @override
+  String get assistantPhoto => 'صورة الطعام';
+
+  @override
   String get assistantOnline => 'جاهز لأسئلتك';
 
   @override
