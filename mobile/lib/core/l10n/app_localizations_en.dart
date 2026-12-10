@@ -3631,6 +3631,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Messages will be deleted from this device. This cannot be undone.';
 
   @override
+  String get assistantVoiceFailed =>
+      'Recording or transcription failed. Please try again.';
+
+  @override
+  String get assistantVoiceEmpty =>
+      'No clear speech was detected. Please try again.';
+
+  @override
+  String get assistantSpeak => 'Read answer aloud';
+
+  @override
+  String get assistantSpeechStop => 'Stop reading';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'Speech is not available on this device or for this language.';
+
+  @override
   String get assistantOnline => 'Ready for your questions';
 
   @override

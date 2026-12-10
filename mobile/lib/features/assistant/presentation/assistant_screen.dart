@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,6 +25,7 @@ import 'voice_controller.dart';
 
 const assistantConsentKey = 'ai_consent_accepted';
 const assistantMicRationaleKey = 'ng.mic.rationale_seen';
+const _assistantSpeech = MethodChannel('nutriguide/tts');
 
 /// Chat, consent and the on-device history.
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -112,6 +115,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _open(int id) async {
     final messages = await _store.messages(id);
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _stopSpeech();
+    }
     if (!mounted) return;
     setState(() {
       _conversationId = id;
@@ -316,6 +322,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   void _newChat() {
     if (_typing) return;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _stopSpeech();
+    }
     setState(() {
       _error = null;
       _failedQuestion = null;
@@ -351,6 +360,39 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       messenger.showSnackBar(SnackBar(content: Text(l10n.assistantSwapFailed)));
     }
     return false;
+  }
+
+  Future<void> _speak(String text) async {
+    if (text.trim().isEmpty) return;
+    try {
+      await _assistantSpeech.invokeMethod<void>(
+        'speak',
+        <String, String>{
+          'text': text,
+          'locale': Localizations.localeOf(context).languageCode,
+        },
+      );
+    } on PlatformException {
+      _speechUnavailable();
+    } on MissingPluginException {
+      _speechUnavailable();
+    }
+  }
+
+  void _speechUnavailable() {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).assistantSpeechUnavailable),
+        ),
+      );
+    }
+  }
+
+  void _stopSpeech() {
+    unawaited(
+      _assistantSpeech.invokeMethod<void>('stop').catchError((Object _) {}),
+    );
   }
 
   void _rate(bool up) {
@@ -409,6 +451,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       errorCode: _error,
       onRetry: _failedQuestion == null || _quota ? null : _retry,
       onStop: _request == null ? null : _stop,
+      onSpeak: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+          ? _speak
+          : null,
+      onStopSpeech:
+          !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+          ? _stopSpeech
+          : null,
       showConsent: !_consent,
       quotaReached: _quota,
       onSend: (String text) => unawaited(_send(text)),

@@ -262,6 +262,48 @@ void main() {
     voice.dispose();
   });
 
+  testWidgets('failed transcription is handled and temporary audio is removed', (
+    WidgetTester tester,
+  ) async {
+    final file = File('${Directory.systemTemp.path}/ng-voice-error.bin');
+    file.writeAsBytesSync(<int>[1, 2, 3]);
+    final voice = _voice(
+      clip: VoiceClip(file.path, 2),
+      onText: (_) async => throw StateError('network'),
+    );
+    addTearDown(voice.dispose);
+    await _pumpVoice(tester, voice);
+    await tester.tap(find.byKey(const Key('assistant-mic')));
+    await tester.pump();
+    await voice.tap();
+    await tester.pump();
+    expect(find.byKey(const Key('assistant-voice-error')), findsOneWidget);
+    expect(file.existsSync(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('speech actions are available for a completed answer', (
+    WidgetTester tester,
+  ) async {
+    String? spoken;
+    var stopped = false;
+    await pumpScreen(
+      tester,
+      AssistantChatView(
+        messages: const <ChatMessageView>[
+          ChatMessageView(role: 'assistant', text: 'وجبة خفيفة'),
+        ],
+        onSend: (_) {},
+        onSpeak: (text) async => spoken = text,
+        onStopSpeech: () => stopped = true,
+      ),
+    );
+    await tester.tap(find.byKey(const Key('assistant-speak-0')));
+    expect(spoken, 'وجبة خفيفة');
+    await tester.tap(find.byKey(const Key('assistant-speech-stop-0')));
+    expect(stopped, isTrue);
+  });
+
   testWidgets('the recording timer advances and cancel drops the clip', (
     WidgetTester tester,
   ) async {

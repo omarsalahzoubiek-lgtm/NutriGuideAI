@@ -6366,6 +6366,36 @@ abstract class AppLocalizations {
   /// **'ستُحذف الرسائل من هذا الجهاز. لا يمكن التراجع عن الحذف.'**
   String get assistantDeleteConfirmBody;
 
+  /// No description provided for @assistantVoiceFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تسجيل الصوت أو تحويله إلى نص. جرّب مجددًا.'**
+  String get assistantVoiceFailed;
+
+  /// No description provided for @assistantVoiceEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم أسمع كلامًا واضحًا، جرّب تسجيلًا جديدًا.'**
+  String get assistantVoiceEmpty;
+
+  /// No description provided for @assistantSpeak.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقرأ الرد بصوت'**
+  String get assistantSpeak;
+
+  /// No description provided for @assistantSpeechStop.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوقف القراءة'**
+  String get assistantSpeechStop;
+
+  /// No description provided for @assistantSpeechUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصوت غير متاح على هذا الجهاز أو لهذه اللغة.'**
+  String get assistantSpeechUnavailable;
+
   /// No description provided for @assistantOnline.
   ///
   /// In ar, this message translates to:

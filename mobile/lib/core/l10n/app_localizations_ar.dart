@@ -3601,6 +3601,24 @@ class AppLocalizationsAr extends AppLocalizations {
       'ستُحذف الرسائل من هذا الجهاز. لا يمكن التراجع عن الحذف.';
 
   @override
+  String get assistantVoiceFailed =>
+      'تعذّر تسجيل الصوت أو تحويله إلى نص. جرّب مجددًا.';
+
+  @override
+  String get assistantVoiceEmpty =>
+      'لم أسمع كلامًا واضحًا، جرّب تسجيلًا جديدًا.';
+
+  @override
+  String get assistantSpeak => 'اقرأ الرد بصوت';
+
+  @override
+  String get assistantSpeechStop => 'أوقف القراءة';
+
+  @override
+  String get assistantSpeechUnavailable =>
+      'الصوت غير متاح على هذا الجهاز أو لهذه اللغة.';
+
+  @override
   String get assistantOnline => 'جاهز لأسئلتك';
 
   @override
