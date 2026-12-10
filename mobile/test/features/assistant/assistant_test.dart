@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutriguide/core/db/app_database.dart';
 import 'package:nutriguide/features/assistant/data/assistant_api.dart';
 import 'package:nutriguide/features/assistant/data/assistant_history_store.dart';
 import 'package:nutriguide/features/assistant/data/sse.dart';
@@ -198,11 +199,17 @@ void main() {
     await tester.tap(find.byKey(const Key('source-who-sodium-2012')));
     await tester.pumpAndSettle();
     expect(find.text('أقل من 2 غرام'), findsOneWidget);
-    await tester.tap(find.byType(ModalBarrier).first);
+    // Pop the visible source sheet, not the barrier's obscured centre:
+    // its centre can be covered by the sheet on a narrow viewport.
+    Navigator.of(
+      tester.element(find.byKey(const Key('source-title'))),
+    ).pop();
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('source-title')), findsNothing);
     expect(find.text('اتصال بالإسعاف 191'), findsOneWidget);
     expect(find.byKey(const Key('card-meals')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('card-swap-confirm')));
+    await tester.pumpAndSettle();
     expect(find.text('BREAKFAST'), findsNothing);
     await tester.tap(find.byKey(const Key('card-swap-confirm')));
     await tester.pumpAndSettle();
@@ -219,9 +226,11 @@ void main() {
       const ConversationSummary(id: 2, title: 'سؤال العشاء'),
     ];
     int? opened;
+    AppDatabase? db;
     await tester.pumpWidget(const SizedBox.shrink());
-    Future<void> pump() {
-      return pumpScreen(
+    Future<void> pump() async {
+      // Reuse the same in-memory database across screen rebuilds.
+      db = await pumpScreen(
         tester,
         AssistantHistoryView(
           conversations: titles,
@@ -230,6 +239,7 @@ void main() {
               titles = titles.where((c) => c.id != id).toList(),
           onDeleteAll: () => titles = <ConversationSummary>[],
         ),
+        database: db,
       );
     }
 
