@@ -10,9 +10,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
 import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
+import '../../assistant/presentation/ai_consent_screen.dart';
 import '../../health/domain/reading.dart';
 import '../../health/presentation/reading_labels.dart';
-import '../../assistant/presentation/ai_consent_screen.dart';
 import '../../plan/presentation/plan_format.dart';
 import 'voice_controller.dart';
 

@@ -10,15 +10,15 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/l10n/app_localizations.dart';
-import '../../../core/network/dio_provider.dart';
 import '../../../core/network/app_failure.dart';
+import '../../../core/network/dio_provider.dart';
 import '../../plan/data/plan_providers.dart';
 import '../../plan/domain/plan.dart';
 import '../data/assistant_api.dart';
 import '../data/assistant_history_store.dart';
 import '../data/record_voice_capture.dart';
-import '../data/voice_capture.dart';
 import '../data/sse.dart';
+import '../data/voice_capture.dart';
 import 'chat_view.dart';
 import 'history_view.dart';
 import 'voice_controller.dart';

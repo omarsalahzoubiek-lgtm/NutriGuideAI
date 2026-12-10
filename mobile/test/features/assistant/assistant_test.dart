@@ -7,8 +7,8 @@ import 'package:nutriguide/features/assistant/data/assistant_api.dart';
 import 'package:nutriguide/features/assistant/data/assistant_history_store.dart';
 import 'package:nutriguide/features/assistant/data/sse.dart';
 import 'package:nutriguide/features/assistant/data/voice_capture.dart';
-import 'package:nutriguide/features/assistant/presentation/chat_view.dart';
 import 'package:nutriguide/features/assistant/presentation/assistant_screen.dart';
+import 'package:nutriguide/features/assistant/presentation/chat_view.dart';
 import 'package:nutriguide/features/assistant/presentation/history_view.dart';
 import 'package:nutriguide/features/assistant/presentation/voice_controller.dart';
 
