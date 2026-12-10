@@ -7,6 +7,7 @@ import 'package:nutriguide/features/assistant/data/assistant_history_store.dart'
 import 'package:nutriguide/features/assistant/data/sse.dart';
 import 'package:nutriguide/features/assistant/data/voice_capture.dart';
 import 'package:nutriguide/features/assistant/presentation/chat_view.dart';
+import 'package:nutriguide/features/assistant/presentation/assistant_screen.dart';
 import 'package:nutriguide/features/assistant/presentation/history_view.dart';
 import 'package:nutriguide/features/assistant/presentation/voice_controller.dart';
 
@@ -61,6 +62,66 @@ void main() {
     expect(messages.first['text'], 'Question 2');
     expect(messages[1]['role'], 'model');
     expect(messages.last['text'], 'Follow up');
+  });
+
+  test('tool card fields round trip through the UI mapping', () {
+    final card = chatCardFromWire(<String, Object?>{
+      'type': 'readings',
+      'days': 7,
+      'bp_mean_rounded': 120,
+      'category_counts': <String, int>{'BP_STAGE_1': 2},
+    });
+    expect(card.days, 7);
+    expect(card.bpMeanRounded, 120);
+    expect(card.categoryCounts['BP_STAGE_1'], 2);
+    final log = chatCardFromWire(<String, Object?>{
+      'type': 'log_proposal',
+      'meal_id': 11,
+      'slot': 'LUNCH',
+      'logged': false,
+    });
+    expect(log.mealId, 11);
+    expect(log.slot, 'LUNCH');
+    final product = chatCardFromWire(<String, Object?>{
+      'type': 'product',
+      'found': true,
+      'barcode': '123456',
+      'grade': 'B',
+      'reasons': <String>['SUGAR_HIGH'],
+    });
+    expect(product.reasons, <String>['SUGAR_HIGH']);
+    expect(product.grade, 'B');
+  });
+
+  testWidgets('tool cards offer review-only actions', (tester) async {
+    await pumpScreen(
+      tester,
+      AssistantChatView(
+        messages: const <ChatMessageView>[
+          ChatMessageView(
+            role: 'assistant',
+            text: 'نتائج',
+            cards: <ChatCardView>[
+              ChatCardView(type: 'log_proposal', mealId: 42),
+              ChatCardView(type: 'product', found: true, grade: 'B'),
+              ChatCardView(
+                type: 'readings',
+                days: 7,
+                bpMeanRounded: 120,
+                categoryCounts: <String, int>{'BP_STAGE_1': 2},
+              ),
+            ],
+          ),
+        ],
+        onSend: (_) {},
+      ),
+    );
+    expect(find.byKey(const Key('card-log-proposal')), findsOneWidget);
+    expect(find.byKey(const Key('card-product')), findsOneWidget);
+    expect(find.byKey(const Key('card-readings')), findsOneWidget);
+    expect(find.byKey(const Key('card-log-open')), findsOneWidget);
+    expect(find.byKey(const Key('card-product-scan')), findsOneWidget);
+    expect(find.byKey(const Key('card-readings-open')), findsOneWidget);
   });
 
   testWidgets('welcome chips and a reviewed voice transcript', (
@@ -176,9 +237,15 @@ void main() {
     await tester.tap(find.text('سؤال العشاء'));
     expect(opened, 2);
     await tester.tap(find.byKey(const Key('history-delete-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('assistant-delete-confirm')));
+    await tester.pumpAndSettle();
     await pump();
     expect(find.text('سؤال الصوديوم'), findsNothing);
     await tester.tap(find.byKey(const Key('assistant-delete-all')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('assistant-delete-confirm')));
+    await tester.pumpAndSettle();
     await pump();
     expect(find.text('سؤال العشاء'), findsNothing);
   });

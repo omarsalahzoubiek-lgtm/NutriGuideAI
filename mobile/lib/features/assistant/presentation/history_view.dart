@@ -25,6 +25,32 @@ class AssistantHistoryView extends StatelessWidget {
   /// Back to the chat; null leaves the default back button.
   final VoidCallback? onBack;
 
+  Future<void> _confirm(
+    BuildContext context,
+    AppLocalizations l10n,
+    VoidCallback onConfirm,
+  ) async {
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.assistantDeleteConfirmTitle),
+        content: Text(l10n.assistantDeleteConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.assistantCancel),
+          ),
+          FilledButton(
+            key: const Key('assistant-delete-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.assistantDeleteAll),
+          ),
+        ],
+      ),
+    );
+    if (approved == true) onConfirm();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -40,7 +66,9 @@ class AssistantHistoryView extends StatelessWidget {
         actions: <Widget>[
           TextButton(
             key: const Key('assistant-delete-all'),
-            onPressed: conversations.isEmpty ? null : onDeleteAll,
+            onPressed: conversations.isEmpty
+                ? null
+                : () => _confirm(context, l10n, onDeleteAll),
             child: Text(l10n.assistantDeleteAll),
           ),
         ],
@@ -95,7 +123,11 @@ class AssistantHistoryView extends StatelessWidget {
                     key: Key('history-delete-$i'),
                     tooltip: MaterialLocalizations.of(context)
                         .deleteButtonTooltip,
-                    onPressed: () => onDelete(conversations[i].id),
+                    onPressed: () => _confirm(
+                      context,
+                      l10n,
+                      () => onDelete(conversations[i].id),
+                    ),
                     icon: Icon(Icons.delete_outline_rounded, color: colors.fg3),
                   ),
                 ),

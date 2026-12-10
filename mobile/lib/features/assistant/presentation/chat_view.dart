@@ -10,6 +10,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/motion.dart';
 import '../../../core/ui/app_scaffold.dart';
 import '../../../core/ui/emoji.dart';
+import '../../health/domain/reading.dart';
+import '../../health/presentation/reading_labels.dart';
 import '../../assistant/presentation/ai_consent_screen.dart';
 import '../../plan/presentation/plan_format.dart';
 import 'voice_controller.dart';
@@ -32,6 +34,15 @@ class ChatCardView {
     this.planItemId,
     this.mealId,
     this.meals = const <ChatMealOption>[],
+    this.slot,
+    this.barcode,
+    this.found,
+    this.grade,
+    this.reasons = const <String>[],
+    this.days,
+    this.categoryCounts = const <String, int>{},
+    this.bpMeanRounded,
+    this.glucoseMeanRounded,
   });
 
   final String type;
@@ -42,6 +53,15 @@ class ChatCardView {
 
   /// Meals found by find_meals, or the swap options of propose_swap.
   final List<ChatMealOption> meals;
+  final String? slot;
+  final String? barcode;
+  final bool? found;
+  final String? grade;
+  final List<String> reasons;
+  final int? days;
+  final Map<String, int> categoryCounts;
+  final int? bpMeanRounded;
+  final int? glucoseMeanRounded;
 
   ChatCardView withMeal(int mealId) => ChatCardView(
     type: type,
@@ -50,6 +70,15 @@ class ChatCardView {
     planItemId: planItemId,
     mealId: mealId,
     meals: meals,
+    slot: slot,
+    barcode: barcode,
+    found: found,
+    grade: grade,
+    reasons: reasons,
+    days: days,
+    categoryCounts: categoryCounts,
+    bpMeanRounded: bpMeanRounded,
+    glucoseMeanRounded: glucoseMeanRounded,
   );
 }
 
@@ -460,6 +489,18 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                 avatar: const Icon(Icons.photo_camera_outlined, size: 18),
                 label: Text(l10n.assistantPhoto),
                 onPressed: () => unawaited(context.push('/vision')),
+              ),
+              ActionChip(
+                key: const Key('assistant-action-progress'),
+                avatar: const Icon(Icons.insights_outlined, size: 18),
+                label: Text(l10n.assistantProgress),
+                onPressed: () => unawaited(context.push('/progress')),
+              ),
+              ActionChip(
+                key: const Key('assistant-action-recipes'),
+                avatar: const Icon(Icons.menu_book_outlined, size: 18),
+                label: Text(l10n.assistantRecipes),
+                onPressed: () => unawaited(context.push('/meals')),
               ),
             ],
           ),
@@ -913,6 +954,118 @@ class _AssistantChatViewState extends State<AssistantChatView> {
         );
       case 'swap_proposal':
         return _swapCard(context, l10n, card);
+      case 'log_proposal':
+        return _CardShell(
+          key: const Key('card-log-proposal'),
+          tint: colors.brand,
+          emoji: 'memo',
+          title: l10n.assistantLogProposal,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                l10n.assistantLogNotSaved,
+                style: TextStyle(color: colors.fg2),
+              ),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                key: const Key('card-log-open'),
+                onPressed: widget.typing
+                    ? null
+                    : () => unawaited(context.push('/log/meal')),
+                icon: const Icon(Icons.restaurant_rounded),
+                label: Text(l10n.assistantLogMeal),
+              ),
+            ],
+          ),
+        );
+      case 'product':
+        return _CardShell(
+          key: const Key('card-product'),
+          tint: colors.brand,
+          emoji: 'package',
+          title: l10n.assistantProductTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (card.found == false)
+                Text(l10n.assistantProductMissing)
+              else ...<Widget>[
+                if (card.grade != null)
+                  Text(
+                    '${l10n.assistantProductGrade}: ${card.grade}',
+                    key: const Key('assistant-product-grade'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                for (final reason in card.reasons.take(3))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(reason, style: TextStyle(color: colors.fg2)),
+                  ),
+              ],
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const Key('card-product-scan'),
+                onPressed: () => unawaited(context.push('/scan')),
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: Text(l10n.assistantProductScan),
+              ),
+            ],
+          ),
+        );
+      case 'readings':
+        return _CardShell(
+          key: const Key('card-readings'),
+          tint: colors.brand,
+          emoji: 'bar-chart',
+          title: l10n.assistantReadingsTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (card.days != null)
+                Text(
+                  '${l10n.assistantReadingsPeriod} ${card.days}',
+                  style: TextStyle(color: colors.fg2),
+                ),
+              if (card.bpMeanRounded != null)
+                Text(
+                  '${l10n.assistantReadingBp}: ${card.bpMeanRounded}',
+                  key: const Key('assistant-bp-average'),
+                ),
+              if (card.glucoseMeanRounded != null)
+                Text(
+                  '${l10n.assistantReadingGlucose}: ${card.glucoseMeanRounded}',
+                  key: const Key('assistant-glucose-average'),
+                ),
+              for (final entry in card.categoryCounts.entries)
+                Builder(
+                  builder: (BuildContext context) {
+                    final category = ReadingCategory.values.where(
+                      (category) => category.wire == entry.key,
+                    ).firstOrNull;
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '${category == null ? entry.key : categoryLabel(l10n, category)}: ${entry.value}',
+                      ),
+                    );
+                  },
+                ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.assistantReadingsCaution,
+                style: TextStyle(fontSize: 12, color: colors.fg2),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const Key('card-readings-open'),
+                onPressed: () => unawaited(context.push('/health')),
+                icon: const Icon(Icons.monitor_heart_outlined),
+                label: Text(l10n.assistantReadingsOpen),
+              ),
+            ],
+          ),
+        );
     }
     return const SizedBox.shrink();
   }

@@ -123,6 +123,15 @@ String? _encode(ChatMessageView message) {
           'suggestions': card.suggestions,
           'plan_item_id': card.planItemId,
           'meal_id': card.mealId,
+          'slot': card.slot,
+          'barcode': card.barcode,
+          'found': card.found,
+          'grade': card.grade,
+          'reasons': card.reasons,
+          'days': card.days,
+          'category_counts': card.categoryCounts,
+          'bp_mean_rounded': card.bpMeanRounded,
+          'glucose_mean_rounded': card.glucoseMeanRounded,
           'meals': <Map<String, Object?>>[
             for (final meal in card.meals)
               <String, Object?>{
@@ -165,6 +174,25 @@ ChatMessageView _decode(AssistantMessage row) {
             ],
             planItemId: card['plan_item_id'] as int?,
             mealId: card['meal_id'] as int?,
+            slot: card['slot'] as String?,
+            barcode: card['barcode'] as String?,
+            found: card['found'] as bool?,
+            grade: card['grade'] as String?,
+            reasons: <String>[
+              for (final reason in (card['reasons'] as List?) ?? const <Object>[])
+                reason.toString(),
+            ],
+            days: card['days'] as int?,
+            categoryCounts: <String, int>{
+              for (final entry
+                  in ((card['category_counts'] as Map?) ??
+                          const <String, int>{})
+                      .entries)
+                if (entry.key is String && entry.value is int)
+                  entry.key as String: entry.value as int,
+            },
+            bpMeanRounded: card['bp_mean_rounded'] as int?,
+            glucoseMeanRounded: card['glucose_mean_rounded'] as int?,
             meals: <ChatMealOption>[
               for (final meal in (card['meals'] as List?) ?? const <Object?>[])
                 if (meal is Map && meal['meal_id'] is int)

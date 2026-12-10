@@ -3550,6 +3550,57 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantPhoto => 'صورة الطعام';
 
   @override
+  String get assistantLogProposal => 'اقتراح تسجيل الوجبة';
+
+  @override
+  String get assistantLogNotSaved =>
+      'لم تُسجَّل أي وجبة بعد. اخترها وحدّد الحصة ثم أكّد من شاشة التسجيل.';
+
+  @override
+  String get assistantProductTitle => 'تقييم منتج';
+
+  @override
+  String get assistantProductMissing => 'لم يتوفر تقييم لهذا المنتج.';
+
+  @override
+  String get assistantProductGrade => 'درجة المنتج';
+
+  @override
+  String get assistantProductScan => 'افتح ماسح المنتجات';
+
+  @override
+  String get assistantReadingsTitle => 'ملخص القراءات المسجلة';
+
+  @override
+  String get assistantReadingsPeriod => 'الفترة بالأيام:';
+
+  @override
+  String get assistantReadingBp => 'متوسط الانقباضي التقريبي (ملم زئبق)';
+
+  @override
+  String get assistantReadingGlucose => 'متوسط السكر التقريبي (ملغ/دل)';
+
+  @override
+  String get assistantReadingsCaution =>
+      'هذه بيانات وصفية وليست تشخيصًا. راجع القراءات الأصلية مع أخصائي عند الحاجة.';
+
+  @override
+  String get assistantReadingsOpen => 'عرض سجل القراءات';
+
+  @override
+  String get assistantProgress => 'تقرير التقدم';
+
+  @override
+  String get assistantRecipes => 'استعراض الوصفات';
+
+  @override
+  String get assistantDeleteConfirmTitle => 'تأكيد حذف المحادثة';
+
+  @override
+  String get assistantDeleteConfirmBody =>
+      'ستُحذف الرسائل من هذا الجهاز. لا يمكن التراجع عن الحذف.';
+
+  @override
   String get assistantOnline => 'جاهز لأسئلتك';
 
   @override

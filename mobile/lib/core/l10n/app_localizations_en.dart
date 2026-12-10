@@ -3579,6 +3579,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantPhoto => 'Food photo';
 
   @override
+  String get assistantLogProposal => 'Meal logging suggestion';
+
+  @override
+  String get assistantLogNotSaved =>
+      'No meal was recorded. Choose the meal and portion, then confirm on the logging screen.';
+
+  @override
+  String get assistantProductTitle => 'Product evaluation';
+
+  @override
+  String get assistantProductMissing =>
+      'No assessment is available for this product.';
+
+  @override
+  String get assistantProductGrade => 'Product grade';
+
+  @override
+  String get assistantProductScan => 'Open product scanner';
+
+  @override
+  String get assistantReadingsTitle => 'Recorded readings summary';
+
+  @override
+  String get assistantReadingsPeriod => 'Period in days:';
+
+  @override
+  String get assistantReadingBp => 'Approximate systolic average (mmHg)';
+
+  @override
+  String get assistantReadingGlucose => 'Approximate glucose average (mg/dL)';
+
+  @override
+  String get assistantReadingsCaution =>
+      'These are descriptive values, not a diagnosis. Review original readings with your clinician if needed.';
+
+  @override
+  String get assistantReadingsOpen => 'View reading history';
+
+  @override
+  String get assistantProgress => 'Progress report';
+
+  @override
+  String get assistantRecipes => 'Browse recipes';
+
+  @override
+  String get assistantDeleteConfirmTitle => 'Delete conversation?';
+
+  @override
+  String get assistantDeleteConfirmBody =>
+      'Messages will be deleted from this device. This cannot be undone.';
+
+  @override
   String get assistantOnline => 'Ready for your questions';
 
   @override

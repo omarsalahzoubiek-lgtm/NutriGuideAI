@@ -220,23 +220,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         throw const _AssistantReplyError('AI_UNAVAILABLE');
       }
       final cards = <ChatCardView>[
-        for (final card in reply.cards)
-          ChatCardView(
-            type: card['type'] as String? ?? '',
-            title: card['meal_name'] as String? ?? '',
-            suggestions: <String>[
-              for (final item
-                  in (card['suggestions'] as List?) ?? const <Object>[])
-                item.toString(),
-            ],
-            planItemId: card['plan_item_id'] as int?,
-            mealId:
-                (card['options'] is List &&
-                    (card['options'] as List).isNotEmpty)
-                ? ((card['options'] as List).first as Map)['meal_id'] as int?
-                : card['meal_id'] as int?,
-            meals: chatMeals(card['meals'] ?? card['options']),
-          ),
+        for (final card in reply.cards) chatCardFromWire(card),
       ];
       final sources = <ChatSource>[
         for (final source in reply.sources)
@@ -402,12 +386,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           onOpen: (int id) => unawaited(_open(id)),
           onDelete: (int id) async {
             await _store.delete(id);
-            if (_conversationId == id) _conversationId = null;
+            if (_conversationId == id) _newChat();
             await _refreshHistory();
           },
           onDeleteAll: () async {
             await _store.deleteAll();
-            _conversationId = null;
+            _newChat();
             await _refreshHistory();
           },
         ),
@@ -457,4 +441,47 @@ class _AssistantReplyError implements Exception {
   const _AssistantReplyError(this.code);
 
   final String code;
+}
+
+/// Parses the full typed payload of every assistant card. Unknown fields
+/// never mutate nutrition, logging, or health calculations.
+ChatCardView chatCardFromWire(Map<String, Object?> wire) {
+  final options = chatMeals(wire['meals'] ?? wire['options']);
+  final counts = <String, int>{};
+  final raw = wire['category_counts'];
+  if (raw is Map) {
+    for (final entry in raw.entries) {
+      if (entry.key is String && entry.value is int) {
+        counts[entry.key as String] = entry.value as int;
+      }
+    }
+  }
+  final mealId = wire['meal_id'];
+  return ChatCardView(
+    type: wire['type'] as String? ?? '',
+    title: wire['meal_name'] as String? ?? '',
+    planItemId: wire['plan_item_id'] as int?,
+    mealId: mealId is int
+        ? mealId
+        : options.isNotEmpty
+            ? options.first.mealId
+            : null,
+    meals: options,
+    suggestions: <String>[
+      for (final item in (wire['suggestions'] as List?) ?? const <Object>[])
+        item.toString(),
+    ],
+    slot: wire['slot'] as String?,
+    barcode: wire['barcode'] as String?,
+    found: wire['found'] as bool?,
+    grade: wire['grade']?.toString(),
+    reasons: <String>[
+      for (final item in (wire['reasons'] as List?) ?? const <Object>[])
+        item.toString(),
+    ],
+    days: wire['days'] as int?,
+    categoryCounts: counts,
+    bpMeanRounded: wire['bp_mean_rounded'] as int?,
+    glucoseMeanRounded: wire['glucose_mean_rounded'] as int?,
+  );
 }

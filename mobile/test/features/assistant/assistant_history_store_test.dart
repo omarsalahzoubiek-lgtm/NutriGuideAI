@@ -21,6 +21,14 @@ void main() {
     text: 'هذه خيارات خفيفة',
     cards: <ChatCardView>[
       ChatCardView(type: 'swap_proposal', planItemId: 7, mealId: 3),
+      ChatCardView(
+        type: 'readings',
+        days: 7,
+        categoryCounts: <String, int>{'BP_STAGE_1': 2},
+        bpMeanRounded: 120,
+      ),
+      ChatCardView(type: 'product', barcode: '1234', grade: 'B'),
+      ChatCardView(type: 'log_proposal', mealId: 5, slot: 'DINNER'),
     ],
     sources: <ChatSource>[
       ChatSource(id: 'who-sodium-2012', title: 'WHO', excerpt: '2 g'),
@@ -38,8 +46,12 @@ void main() {
     expect(list.single.title, 'شن نتعشى؟');
     final messages = await store.messages(id);
     expect(messages.map((m) => m.role), <String>['user', 'assistant']);
-    expect(messages.last.cards.single.planItemId, 7);
-    expect(messages.last.cards.single.mealId, 3);
+    expect(messages.last.cards.first.planItemId, 7);
+    expect(messages.last.cards.first.mealId, 3);
+    expect(messages.last.cards[1].categoryCounts['BP_STAGE_1'], 2);
+    expect(messages.last.cards[1].bpMeanRounded, 120);
+    expect(messages.last.cards[2].barcode, '1234');
+    expect(messages.last.cards[3].slot, 'DINNER');
     expect(messages.last.sources.single.id, 'who-sodium-2012');
     expect(messages.first.cards, isEmpty);
   });

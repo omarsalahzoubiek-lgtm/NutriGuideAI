@@ -6270,6 +6270,102 @@ abstract class AppLocalizations {
   /// **'صورة الطعام'**
   String get assistantPhoto;
 
+  /// No description provided for @assistantLogProposal.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقتراح تسجيل الوجبة'**
+  String get assistantLogProposal;
+
+  /// No description provided for @assistantLogNotSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُسجَّل أي وجبة بعد. اخترها وحدّد الحصة ثم أكّد من شاشة التسجيل.'**
+  String get assistantLogNotSaved;
+
+  /// No description provided for @assistantProductTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقييم منتج'**
+  String get assistantProductTitle;
+
+  /// No description provided for @assistantProductMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتوفر تقييم لهذا المنتج.'**
+  String get assistantProductMissing;
+
+  /// No description provided for @assistantProductGrade.
+  ///
+  /// In ar, this message translates to:
+  /// **'درجة المنتج'**
+  String get assistantProductGrade;
+
+  /// No description provided for @assistantProductScan.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح ماسح المنتجات'**
+  String get assistantProductScan;
+
+  /// No description provided for @assistantReadingsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملخص القراءات المسجلة'**
+  String get assistantReadingsTitle;
+
+  /// No description provided for @assistantReadingsPeriod.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفترة بالأيام:'**
+  String get assistantReadingsPeriod;
+
+  /// No description provided for @assistantReadingBp.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط الانقباضي التقريبي (ملم زئبق)'**
+  String get assistantReadingBp;
+
+  /// No description provided for @assistantReadingGlucose.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط السكر التقريبي (ملغ/دل)'**
+  String get assistantReadingGlucose;
+
+  /// No description provided for @assistantReadingsCaution.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه بيانات وصفية وليست تشخيصًا. راجع القراءات الأصلية مع أخصائي عند الحاجة.'**
+  String get assistantReadingsCaution;
+
+  /// No description provided for @assistantReadingsOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض سجل القراءات'**
+  String get assistantReadingsOpen;
+
+  /// No description provided for @assistantProgress.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقرير التقدم'**
+  String get assistantProgress;
+
+  /// No description provided for @assistantRecipes.
+  ///
+  /// In ar, this message translates to:
+  /// **'استعراض الوصفات'**
+  String get assistantRecipes;
+
+  /// No description provided for @assistantDeleteConfirmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد حذف المحادثة'**
+  String get assistantDeleteConfirmTitle;
+
+  /// No description provided for @assistantDeleteConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ستُحذف الرسائل من هذا الجهاز. لا يمكن التراجع عن الحذف.'**
+  String get assistantDeleteConfirmBody;
+
   /// No description provided for @assistantOnline.
   ///
   /// In ar, this message translates to:
