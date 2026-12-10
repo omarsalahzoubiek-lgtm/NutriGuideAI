@@ -5341,6 +5341,24 @@ abstract class AppLocalizations {
   /// **'وصلت إلى حد اليوم. تتجدد المحاولات لاحقًا.'**
   String get assistantQuota;
 
+  /// No description provided for @assistantConsentServerDisabled.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمة المرشد غير مفعلة على الخادم. تحقق من AI_ENABLED ومفتاح Gemini في Backend.'**
+  String get assistantConsentServerDisabled;
+
+  /// No description provided for @assistantConsentAgeRestricted.
+  ///
+  /// In ar, this message translates to:
+  /// **'المرشد متاح للبالغين من عمر 18 عامًا وفق تاريخ الميلاد المسجل.'**
+  String get assistantConsentAgeRestricted;
+
+  /// No description provided for @assistantConsentSessionExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى.'**
+  String get assistantConsentSessionExpired;
+
   /// No description provided for @assistantError.
   ///
   /// In ar, this message translates to:

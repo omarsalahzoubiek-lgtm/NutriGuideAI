@@ -3006,6 +3006,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantQuota => 'وصلت إلى حد اليوم. تتجدد المحاولات لاحقًا.';
 
   @override
+  String get assistantConsentServerDisabled =>
+      'خدمة المرشد غير مفعلة على الخادم. تحقق من AI_ENABLED ومفتاح Gemini في Backend.';
+
+  @override
+  String get assistantConsentAgeRestricted =>
+      'المرشد متاح للبالغين من عمر 18 عامًا وفق تاريخ الميلاد المسجل.';
+
+  @override
+  String get assistantConsentSessionExpired =>
+      'انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى.';
+
+  @override
   String get assistantError => 'تعذّر الحصول على إجابة. حاول مرة أخرى.';
 
   @override

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:nutriguide/core/l10n/app_localizations_ar.dart';
+import 'package:nutriguide/core/network/app_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutriguide/core/db/app_database.dart';
 import 'package:nutriguide/features/assistant/data/assistant_api.dart';
@@ -16,6 +18,32 @@ import 'package:nutriguide/features/assistant/presentation/voice_controller.dart
 import '../../support/pump_screen.dart';
 
 void main() {
+  test('consent errors reveal server AI status instead of chat failure', () {
+    final l10n = AppLocalizationsAr();
+    String message(String code) => assistantConsentFailureMessage(
+      l10n,
+      ApiProblem(
+        status: 503,
+        code: code,
+        title: null,
+        detail: null,
+        requestId: null,
+        retryAfter: null,
+      ),
+    );
+    expect(message('AI_DISABLED'), contains('Gemini'));
+    expect(message('AI_AGE_RESTRICTED'), contains('18'));
+    expect(message('PROFILE_NOT_FOUND'), l10n.failureProfileNotFound);
+    expect(
+      assistantConsentFailureMessage(l10n, const NetworkUnavailable()),
+      l10n.assistantNetworkError,
+    );
+    expect(
+      assistantConsentFailureMessage(l10n, const Timeout()),
+      l10n.assistantTimeout,
+    );
+  });
+
   test('sse events stay in order', () {
     final events = parseSse(
       'event: sources\n'

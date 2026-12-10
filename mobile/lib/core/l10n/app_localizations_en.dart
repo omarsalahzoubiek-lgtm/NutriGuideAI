@@ -3022,6 +3022,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'ve reached today\'s limit. Tries reset later.';
 
   @override
+  String get assistantConsentServerDisabled =>
+      'The assistant is disabled on the server. Check AI_ENABLED and the Gemini key in the backend.';
+
+  @override
+  String get assistantConsentAgeRestricted =>
+      'The assistant is available only to adults aged 18 or older, based on the registered birth date.';
+
+  @override
+  String get assistantConsentSessionExpired =>
+      'Your session has expired. Please sign in again.';
+
+  @override
   String get assistantError => 'Could not get an answer. Try again.';
 
   @override

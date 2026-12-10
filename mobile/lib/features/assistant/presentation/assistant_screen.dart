@@ -156,6 +156,21 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _maybeListen();
       });
+    } on DioException catch (error) {
+      final failure = mapDioException(await decodeStreamFailure(error));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              assistantConsentFailureMessage(
+                AppLocalizations.of(context),
+                failure,
+              ),
+            ),
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      }
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -533,4 +548,26 @@ ChatCardView chatCardFromWire(Map<String, Object?> wire) {
     bpMeanRounded: wire['bp_mean_rounded'] as int?,
     glucoseMeanRounded: wire['glucose_mean_rounded'] as int?,
   );
+}
+
+/// Describe the consent endpoint failure without leaking the response body.
+/// The AI chat model has not been called at this stage.
+String assistantConsentFailureMessage(
+  AppLocalizations l10n,
+  AppFailure failure,
+) {
+  return switch (failure) {
+    ApiProblem(code: 'AI_DISABLED') => l10n.assistantConsentServerDisabled,
+    ApiProblem(code: 'AI_AGE_RESTRICTED') => l10n.assistantConsentAgeRestricted,
+    ApiProblem(code: 'PROFILE_NOT_FOUND') => l10n.failureProfileNotFound,
+    ApiProblem(code: 'UNAUTHORIZED') => l10n.assistantConsentSessionExpired,
+    ApiProblem(code: 'TOKEN_INVALID') => l10n.assistantConsentSessionExpired,
+    ApiProblem(code: 'TOKEN_REUSED') => l10n.assistantConsentSessionExpired,
+    ApiProblem(code: 'RATE_LIMITED') => l10n.assistantTimeout,
+    ApiProblem(:final code) => '${l10n.assistantError} ($code)',
+    NetworkUnavailable() => l10n.assistantNetworkError,
+    Timeout() => l10n.assistantTimeout,
+    UnexpectedResponse(:final status) =>
+      '${l10n.assistantError} (HTTP ${status ?? '-'})',
+  };
 }
