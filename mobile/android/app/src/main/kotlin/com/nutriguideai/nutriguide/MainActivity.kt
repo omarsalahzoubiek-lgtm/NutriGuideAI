@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import java.util.Locale
+import java.util.Date
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -64,7 +65,7 @@ class MainActivity : FlutterActivity() {
                                     phrase,
                                     TextToSpeech.QUEUE_FLUSH,
                                     null,
-                                    "ng-assistant-voice",
+                                    "ng-assistant-undefined",
                                 )
                                 if (started == TextToSpeech.ERROR) {
                                     result.error("VOICE_UNAVAILABLE", "Could not start speech", null)

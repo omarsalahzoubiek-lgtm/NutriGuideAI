@@ -38,7 +38,7 @@ class VoiceController extends ChangeNotifier {
   }
 
   Future<void> tap() async {
-    if (_busy) return;
+    if (_busy || processing) return;
     if (recording) {
       await _finish();
       return;
@@ -100,6 +100,7 @@ class VoiceController extends ChangeNotifier {
   }
 
   Future<void> cancel() async {
+    if (processing) return;
     _timer?.cancel();
     recording = false;
     elapsed = Duration.zero;
