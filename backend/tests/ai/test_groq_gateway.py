@@ -8,6 +8,7 @@ from pydantic import SecretStr
 
 from app.ai.gateway import (
     AiQuotaExceeded,
+    AiUnavailable,
     ChatMessage,
     MediaPart,
     ModelContent,
@@ -47,7 +48,7 @@ def test_stream_tool_call_fragments_and_echo() -> None:
                     },
                 }]}}]},
                 {"choices": [{"delta": {"tool_calls": [{
-                    "index": 0, "function": {"arguments": "1"},
+                    "index": 0, "function": {"arguments": "1}"},
                 }]}}]},
             ]
         else:
@@ -96,3 +97,36 @@ def test_rate_limit_is_typed_and_does_not_expose_body() -> None:
     gw = GroqGateway("fake", transport=transport)
     with pytest.raises(AiQuotaExceeded, match="429"):
         list(gw.stream_chat("model", "system", [ChatMessage("user", ["test"])], []))
+
+
+def test_incomplete_tool_call_json_is_rejected() -> None:
+    chunk = {
+        "choices": [
+            {
+                "delta": {
+                    "tool_calls": [
+                        {
+                            "index": 0,
+                            "id": "call_1",
+                            "function": {
+                                "name": "lookup",
+                                "arguments": '{"a":1',
+                            },
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+    body = "data: " + json.dumps(chunk) + "\n\ndata: [DONE]\n\n"
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, text=body))
+    gw = GroqGateway("fake", transport=transport)
+    with pytest.raises(AiUnavailable, match="malformed stream data"):
+        list(
+            gw.stream_chat(
+                "model",
+                "system",
+                [ChatMessage("user", ["test"])],
+                [ToolSpec("lookup", "lookup", {"type": "object"})],
+            )
+        )
