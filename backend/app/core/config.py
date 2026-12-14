@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     )
     # v2 smart assistant. The key lives only here (backend .env), never in the app or git.
     AI_ENABLED: bool = True
+    AI_PROVIDER: Literal["gemini", "groq"] = "gemini"
+    GROQ_API_KEY: SecretStr | None = None
+    GROQ_CHAT_MODEL: str = "qwen/qwen3.8-27b"
+    GROQ_VISION_MODEL: str = "qwen/qwen3.8-27b"
+    GROQ_TRANSCRIBE_MODEL: str = "whisper-large-v3-turbo"
     GEMINI_API_KEY: SecretStr | None = None
     GEMINI_CHAT_MODEL: str = "gemini-3.1-flash-lite"
     GEMINI_VISION_MODEL: str = "gemini-3.1-flash-lite"
@@ -54,6 +59,23 @@ class Settings(BaseSettings):
     OFF_TIMEOUT_SECONDS: float = 8.0
     OFF_READS_PER_MINUTE: int = 15
     PRODUCT_CACHE_DAYS: int = 30
+
+    @property
+    def ai_chat_model(self) -> str:
+        return self.GROQ_CHAT_MODEL if self.AI_PROVIDER == "groq" else self.GEMINI_CHAT_MODEL
+
+    @property
+    def ai_vision_model(self) -> str:
+        return self.GROQ_VISION_MODEL if self.AI_PROVIDER == "groq" else self.GEMINI_VISION_MODEL
+
+    @property
+    def ai_transcribe_model(self) -> str:
+        return self.GROQ_TRANSCRIBE_MODEL if self.AI_PROVIDER == "groq" else self.GEMINI_CHAT_MODEL
+
+    @property
+    def ai_fallback_model(self) -> str:
+        # No automatic cross-provider fallback.
+        return "" if self.AI_PROVIDER == "groq" else self.GEMINI_FALLBACK_MODEL
 
     @field_validator("DATABASE_URL")
     @classmethod

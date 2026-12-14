@@ -25,6 +25,8 @@ os.environ["ML_PLANNING_ENABLED"] = "false"
 # No network in tests: Gemini off without a key, Open Food Facts on an unroutable host.
 # Tests that need either inject a fake through the FastAPI dependency.
 os.environ["AI_ENABLED"] = "false"
+os.environ["AI_PROVIDER"] = "gemini"
+os.environ["GROQ_API_KEY"] = ""
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["OFF_BASE_URL"] = "http://off.invalid"
 

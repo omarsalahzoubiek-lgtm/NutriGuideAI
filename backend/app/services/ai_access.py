@@ -81,7 +81,7 @@ class QuotaGrant:
 
 
 def ai_enabled(settings: Settings) -> bool:
-    key = settings.GEMINI_API_KEY
+    key = settings.GROQ_API_KEY if settings.AI_PROVIDER == "groq" else settings.GEMINI_API_KEY
     return settings.AI_ENABLED and key is not None and bool(key.get_secret_value())
 
 
@@ -134,7 +134,11 @@ def ai_status(session: Session, user_id: int, now: datetime, settings: Settings)
     vision_limit = _limit(settings, AiFeature.VISION)
     return AiStatus(
         enabled=ai_enabled(settings),
-        consent_at=profile.ai_consent_at,
+        consent_at=(
+            profile.ai_consent_at
+            if (profile.ai_consent_provider or "gemini") == settings.AI_PROVIDER
+            else None
+        ),
         age_ok=age_in_years(profile.birth_date, day) >= ADULT_AGE_YEARS,
         chat_limit=chat_limit,
         chat_remaining=max(chat_limit - chat_used, 0),
@@ -144,12 +148,15 @@ def ai_status(session: Session, user_id: int, now: datetime, settings: Settings)
     )
 
 
-def give_consent(session: Session, user_id: int, now: datetime) -> datetime:
-    """Record consent once; a repeated call keeps the first instant."""
+def give_consent(
+    session: Session, user_id: int, now: datetime, provider: str = "gemini"
+) -> datetime:
+    """Record consent for a provider; require a new decision after a switch."""
     require_aware(now, "now")
     profile = _profile(session, user_id)
-    if profile.ai_consent_at is None:
+    if profile.ai_consent_at is None or (profile.ai_consent_provider or "gemini") != provider:
         profile.ai_consent_at = now
+        profile.ai_consent_provider = provider
         session.flush()
     assert profile.ai_consent_at is not None
     return profile.ai_consent_at
@@ -158,6 +165,7 @@ def give_consent(session: Session, user_id: int, now: datetime) -> datetime:
 def withdraw_consent(session: Session, user_id: int) -> None:
     profile = _profile(session, user_id)
     profile.ai_consent_at = None
+    profile.ai_consent_provider = None
     session.flush()
 
 
@@ -168,10 +176,12 @@ def require_adult(session: Session, user_id: int, now: datetime) -> UserProfile:
     return profile
 
 
-def require_consent(session: Session, user_id: int, now: datetime) -> UserProfile:
+def require_consent(
+    session: Session, user_id: int, now: datetime, provider: str = "gemini"
+) -> UserProfile:
     """Consent and age checks without touching the quota."""
     profile = _profile(session, user_id)
-    if profile.ai_consent_at is None:
+    if profile.ai_consent_at is None or (profile.ai_consent_provider or "gemini") != provider:
         raise AiConsentRequiredError(f"user {user_id} has not accepted the AI terms")
     return require_adult(session, user_id, now)
 
@@ -180,7 +190,7 @@ def consume(
     session: Session, user_id: int, feature: AiFeature, now: datetime, settings: Settings
 ) -> QuotaGrant:
     """Take one slot of today's quota, atomically. Raises DailyQuotaExceededError when full."""
-    profile = require_consent(session, user_id, now)
+    profile = require_consent(session, user_id, now, settings.AI_PROVIDER)
     day = _local_day(profile, now)
     resets_at = end_of_local_day(day, profile.timezone)
     limit = _limit(settings, feature)

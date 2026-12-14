@@ -167,8 +167,8 @@ async def transcribe(
     try:
         payload, _model = generate_with_fallback(
             gateway,
-            model=settings.GEMINI_CHAT_MODEL,
-            fallback=settings.GEMINI_FALLBACK_MODEL,
+            model=settings.ai_transcribe_model,
+            fallback=settings.ai_fallback_model,
             system="Transcribe the speech. Return JSON.",
             parts=[MediaPart(data, content_type)],
             response_schema={

@@ -428,8 +428,8 @@ def _ask(
     # No personal context: the model sees the instruction and the stripped image only.
     return generate_with_fallback(
         gateway,
-        model=settings.GEMINI_VISION_MODEL,
-        fallback=settings.GEMINI_FALLBACK_MODEL.strip(),
+        model=settings.ai_vision_model,
+        fallback=settings.ai_fallback_model.strip(),
         budget_seconds=settings.GEMINI_REQUEST_BUDGET_SECONDS,
         system=system,
         parts=[MediaPart(image, "image/jpeg")],

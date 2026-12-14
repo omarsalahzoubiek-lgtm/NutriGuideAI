@@ -166,9 +166,9 @@ def _events(
     clock: Any,
 ) -> Iterator[ChatEvent]:
     """Primary model, then the fallback, sharing the time left until the first token."""
-    models = [settings.GEMINI_CHAT_MODEL]
-    if settings.GEMINI_FALLBACK_MODEL:
-        models.append(settings.GEMINI_FALLBACK_MODEL)
+    models = [settings.ai_chat_model]
+    if settings.ai_fallback_model:
+        models.append(settings.ai_fallback_model)
     last: AiError | None = None
     for index, model in enumerate(models):
         remaining = first_deadline - clock()

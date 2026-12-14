@@ -162,6 +162,7 @@ class UserProfile(Base):
     sleep_time: Mapped[time] = mapped_column(Time, nullable=False, server_default="23:00:00")
     # v2 (0007): one-time consent to the Gemini-backed features; NULL = not given.
     ai_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ai_consent_provider: Mapped[str | None] = mapped_column(String, nullable=True)
     # v2 Ramadan mode (0009): the planner uses the Ramadan slot template.
     ramadan_mode: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=false(), default=False

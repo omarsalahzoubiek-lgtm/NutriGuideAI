@@ -409,8 +409,13 @@ def generate_with_fallback(
 
 
 @lru_cache
-def _default_gateway() -> GeminiGateway:
-    return GeminiGateway.from_settings(get_settings())
+def _default_gateway() -> AiGateway:
+    settings = get_settings()
+    if settings.AI_PROVIDER == "groq":
+        from app.ai.groq_gateway import GroqGateway
+
+        return GroqGateway.from_settings(settings)
+    return GeminiGateway.from_settings(settings)
 
 
 def get_ai_gateway() -> AiGateway:

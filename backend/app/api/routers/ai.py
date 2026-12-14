@@ -8,6 +8,7 @@ from app.api.errors import PROBLEM_RESPONSES, error_codes
 from app.api.limiting import DEFAULT_RATE_LIMIT, limiter, plan_generation_key
 from app.api.schemas.ai import AiConsentOut, AiQuota, AiStatusOut
 from app.services.ai_access import (
+    AiConsentRequiredError,
     ai_enabled,
     ai_status,
     give_consent,
@@ -48,9 +49,15 @@ def get_ai_status(
     response_model=AiConsentOut,
     responses=PROBLEM_RESPONSES,
     description=(
-        "Accept the AI terms once (food photos and questions are sent to Google Gemini without "
-        "name, e-mail or raw readings). Repeating it keeps the first consent_at. Adults only.\n"
-        + error_codes("UNAUTHORIZED", "PROFILE_NOT_FOUND", "AI_DISABLED", "AI_AGE_RESTRICTED")
+        "Accept AI terms for the configured provider. Groq requires the updated "
+        "consent notice (X-AI-Consent-Version: 2). Adults only.\n"
+        + error_codes(
+            "UNAUTHORIZED",
+            "PROFILE_NOT_FOUND",
+            "AI_DISABLED",
+            "AI_AGE_RESTRICTED",
+            "AI_CONSENT_REQUIRED",
+        )
     ),
 )
 @limiter.limit(DEFAULT_RATE_LIMIT, key_func=plan_generation_key)
@@ -61,11 +68,12 @@ def give_ai_consent(
     now: Now,
     settings: AppSettings,
 ) -> AiConsentOut:
-    del request
     if not ai_enabled(settings):
         raise AiDisabled("AI features are turned off on this server")
     require_adult(session, user_id, now)
-    consent_at = give_consent(session, user_id, now)
+    if settings.AI_PROVIDER == "groq" and request.headers.get("X-AI-Consent-Version") != "2":
+        raise AiConsentRequiredError("Updated AI consent notice required for Groq")
+    consent_at = give_consent(session, user_id, now, settings.AI_PROVIDER)
     session.commit()
     return AiConsentOut(consent_at=consent_at)
 
