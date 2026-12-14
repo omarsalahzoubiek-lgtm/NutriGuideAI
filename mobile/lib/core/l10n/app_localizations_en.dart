@@ -2918,15 +2918,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiConsentGemini =>
-      'Photos, voice and questions are processed by Google Gemini.';
+      'Questions, audio and photos go to the AI provider selected on the server (GroqCloud or Google Gemini).';
 
   @override
   String get aiConsentReviewers =>
-      'On the free service Google may use what is sent to improve its products, and human reviewers may read it. So do not photograph faces, documents or anything personal, and do not type personal details.';
+      'The provider may retain content under its data policy. Do not photograph faces or documents or enter personal details. Use test data while testing.';
 
   @override
   String get aiConsentNever =>
-      'We never send your name, e-mail, age, weight or raw readings.';
+      'We minimize automatically shared data; goals, allergies, health conditions and rounded summaries may be sent. Avoid entering identifying or personal medical details.';
 
   @override
   String get aiConsentNotMedical =>
@@ -3023,7 +3023,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantConsentServerDisabled =>
-      'The assistant is disabled on the server. Check AI_ENABLED and the Gemini key in the backend.';
+      'The assistant is disabled on the server. Check AI_ENABLED, AI_PROVIDER and the Groq or Gemini key in the backend.';
 
   @override
   String get assistantConsentAgeRestricted =>
@@ -3058,7 +3058,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantContextNotice =>
-      'Recent messages in this chat are sent to Gemini for context. Avoid personal details.';
+      'Recent messages are sent to the AI provider for context. Avoid personal details.';
 
   @override
   String get assistantCopySource => 'Copy source link';

@@ -92,8 +92,22 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         return api.transcribe(bytes, seconds: clip.seconds);
       },
     );
+    // Server consent is authoritative and tied to the selected provider.
+    var consent = false;
+    try {
+      final response = await ref
+          .read(dioProvider)
+          .get<Map<String, dynamic>>('/api/v1/ai/status');
+      consent =
+          response.data?['consent_at'] != null &&
+          response.data?['enabled'] == true &&
+          response.data?['age_ok'] == true;
+    } on Object {
+      // Require explicit consent on failure before sending anything.
+    }
+    if (!mounted) return;
     setState(() {
-      _consent = prefs.getBool(assistantConsentKey) ?? false;
+      _consent = consent;
       _ready = true;
     });
     await _refreshHistory();
@@ -150,7 +164,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
-      await ref.read(dioProvider).post<void>('/api/v1/ai/consent');
+      await ref.read(dioProvider).post<void>(
+        '/api/v1/ai/consent',
+        options: Options(
+          headers: <String, String>{'X-AI-Consent-Version': '2'},
+        ),
+      );
       await prefs.setBool(assistantConsentKey, true);
       if (mounted) setState(() => _consent = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {

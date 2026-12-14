@@ -196,3 +196,21 @@ def test_context_for_gemini_is_minimal_and_rounded(
     assert payload["allergies"] == [allergen.name_en]
     email = session.execute(select(User.email).where(User.user_id == user)).scalar_one()
     assert email not in json.dumps(payload, ensure_ascii=False)
+
+
+def test_consent_does_not_follow_the_user_to_another_provider(
+    session: Session, integrity_conn: Connection
+) -> None:
+    user = make_user_profile(integrity_conn)
+    settings = Settings(
+        AI_ENABLED=True, AI_PROVIDER="groq", GROQ_API_KEY=SecretStr("fake")
+    )
+    give_consent(session, user, NOW)
+    assert ai_status(session, user, NOW, settings).consent_at is None
+    with pytest.raises(AiConsentRequiredError):
+        consume(session, user, AiFeature.CHAT, NOW, settings)
+    later = NOW + timedelta(minutes=1)
+    assert give_consent(session, user, later, "groq") == later
+    assert ai_status(session, user, later, settings).consent_at == later
+    with pytest.raises(AiConsentRequiredError):
+        require_consent(session, user, later, "gemini")

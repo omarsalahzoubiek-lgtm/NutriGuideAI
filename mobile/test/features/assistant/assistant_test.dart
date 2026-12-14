@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:nutriguide/core/l10n/app_localizations_ar.dart';
 import 'package:nutriguide/core/network/app_failure.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:nutriguide/core/db/app_database.dart';
 import 'package:nutriguide/features/assistant/data/assistant_api.dart';
 import 'package:nutriguide/features/assistant/data/assistant_history_store.dart';
@@ -31,7 +31,7 @@ void main() {
         retryAfter: null,
       ),
     );
-    expect(message('AI_DISABLED'), contains('Gemini'));
+    expect(message('AI_DISABLED'), contains('Groq'));
     expect(message('AI_AGE_RESTRICTED'), contains('18'));
     expect(message('PROFILE_NOT_FOUND'), l10n.failureProfileNotFound);
     expect(

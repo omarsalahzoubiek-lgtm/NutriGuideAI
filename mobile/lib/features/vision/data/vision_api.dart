@@ -147,7 +147,12 @@ class VisionApi {
 
   Future<void> consent() {
     return _guard(() async {
-      await _dio.post<Object>('/api/v1/ai/consent');
+      await _dio.post<Object>(
+        '/api/v1/ai/consent',
+        options: Options(
+          headers: <String, String>{'X-AI-Consent-Version': '2'},
+        ),
+      );
     });
   }
 

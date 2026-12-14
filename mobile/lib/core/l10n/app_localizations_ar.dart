@@ -2904,15 +2904,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiConsentTitle => 'قبل أن نبدأ';
 
   @override
-  String get aiConsentGemini => 'الصور والصوت والأسئلة تعالجها Google Gemini.';
+  String get aiConsentGemini =>
+      'تُرسل الأسئلة والصوت والصور إلى مزود الذكاء الاصطناعي المُختار على الخادم (GroqCloud أو Google Gemini).';
 
   @override
   String get aiConsentReviewers =>
-      'في الخدمة المجانية قد تستخدم Google ما يُرسل لتحسين منتجاتها، وقد يقرأه مراجعون بشريون. لا تصوّر وجوهًا أو وثائق أو أي شيء شخصي، ولا تكتب تفاصيل شخصية.';
+      'قد يحتفظ المزود بالمحتوى وفق سياسة بياناته. لا تصوّر وجوهًا أو وثائق ولا تكتب معلومات شخصية. استخدم بيانات تجريبية عند الاختبار.';
 
   @override
   String get aiConsentNever =>
-      'لا نرسل اسمك أو بريدك أو عمرك أو وزنك أو قراءاتك الخام.';
+      'نقلّل البيانات المرسلة تلقائيًا، وقد نرسل الهدف والحساسيات والحالات الصحية وملخصات تقريبية. تجنّب كتابة معلومات تعرّف بك أو بيانات طبية شخصية.';
 
   @override
   String get aiConsentNotMedical =>
@@ -3007,7 +3008,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get assistantConsentServerDisabled =>
-      'خدمة المرشد غير مفعلة على الخادم. تحقق من AI_ENABLED ومفتاح Gemini في Backend.';
+      'خدمة المرشد غير مفعلة على الخادم. تحقق من AI_ENABLED وAI_PROVIDER ومفتاح Groq أو Gemini في Backend.';
 
   @override
   String get assistantConsentAgeRestricted =>
@@ -3040,7 +3041,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get assistantContextNotice =>
-      'تُرسل الرسائل الأخيرة في هذه المحادثة إلى Gemini لفهم السياق. لا تكتب بيانات شخصية.';
+      'تُرسل الرسائل الأخيرة إلى مزود الذكاء الاصطناعي لفهم السياق. لا تكتب بيانات شخصية.';
 
   @override
   String get assistantCopySource => 'نسخ رابط المصدر';

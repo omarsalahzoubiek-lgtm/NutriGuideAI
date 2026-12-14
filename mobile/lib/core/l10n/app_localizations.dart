@@ -5146,19 +5146,19 @@ abstract class AppLocalizations {
   /// No description provided for @aiConsentGemini.
   ///
   /// In ar, this message translates to:
-  /// **'الصور والصوت والأسئلة تعالجها Google Gemini.'**
+  /// **'تُرسل الأسئلة والصوت والصور إلى مزود الذكاء الاصطناعي المُختار على الخادم (GroqCloud أو Google Gemini).'**
   String get aiConsentGemini;
 
   /// No description provided for @aiConsentReviewers.
   ///
   /// In ar, this message translates to:
-  /// **'في الخدمة المجانية قد تستخدم Google ما يُرسل لتحسين منتجاتها، وقد يقرأه مراجعون بشريون. لا تصوّر وجوهًا أو وثائق أو أي شيء شخصي، ولا تكتب تفاصيل شخصية.'**
+  /// **'قد يحتفظ المزود بالمحتوى وفق سياسة بياناته. لا تصوّر وجوهًا أو وثائق ولا تكتب معلومات شخصية. استخدم بيانات تجريبية عند الاختبار.'**
   String get aiConsentReviewers;
 
   /// No description provided for @aiConsentNever.
   ///
   /// In ar, this message translates to:
-  /// **'لا نرسل اسمك أو بريدك أو عمرك أو وزنك أو قراءاتك الخام.'**
+  /// **'نقلّل البيانات المرسلة تلقائيًا، وقد نرسل الهدف والحساسيات والحالات الصحية وملخصات تقريبية. تجنّب كتابة معلومات تعرّف بك أو بيانات طبية شخصية.'**
   String get aiConsentNever;
 
   /// No description provided for @aiConsentNotMedical.
@@ -5344,7 +5344,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantConsentServerDisabled.
   ///
   /// In ar, this message translates to:
-  /// **'خدمة المرشد غير مفعلة على الخادم. تحقق من AI_ENABLED ومفتاح Gemini في Backend.'**
+  /// **'خدمة المرشد غير مفعلة على الخادم. تحقق من AI_ENABLED وAI_PROVIDER ومفتاح Groq أو Gemini في Backend.'**
   String get assistantConsentServerDisabled;
 
   /// No description provided for @assistantConsentAgeRestricted.
@@ -5404,7 +5404,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantContextNotice.
   ///
   /// In ar, this message translates to:
-  /// **'تُرسل الرسائل الأخيرة في هذه المحادثة إلى Gemini لفهم السياق. لا تكتب بيانات شخصية.'**
+  /// **'تُرسل الرسائل الأخيرة إلى مزود الذكاء الاصطناعي لفهم السياق. لا تكتب بيانات شخصية.'**
   String get assistantContextNotice;
 
   /// No description provided for @assistantCopySource.

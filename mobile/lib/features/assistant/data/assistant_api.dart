@@ -41,7 +41,11 @@ class AssistantApi {
 
   Future<String> transcribe(List<int> bytes, {required int seconds}) async {
     final form = FormData.fromMap(<String, Object>{
-      'audio': MultipartFile.fromBytes(bytes, filename: 'voice.m4a'),
+      'audio': MultipartFile.fromBytes(
+        bytes,
+        filename: 'voice.m4a',
+        contentType: DioMediaType('audio', 'mp4'),
+      ),
       'duration_seconds': seconds,
     });
     final response = await _dio.post<Map<String, dynamic>>(
