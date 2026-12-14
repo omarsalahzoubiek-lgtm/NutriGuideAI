@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nutriguide/core/l10n/app_localizations_ar.dart';
-import 'package:nutriguide/core/network/app_failure.dart';
 import 'package:nutriguide/core/db/app_database.dart';
+import 'package:nutriguide/core/l10n/app_localizations_ar.dart';
+import 'package:nutriguide/core/network/app_failure.dart' as failure;
 import 'package:nutriguide/features/assistant/data/assistant_api.dart';
 import 'package:nutriguide/features/assistant/data/assistant_history_store.dart';
 import 'package:nutriguide/features/assistant/data/sse.dart';
@@ -22,7 +22,7 @@ void main() {
     final l10n = AppLocalizationsAr();
     String message(String code) => assistantConsentFailureMessage(
       l10n,
-      ApiProblem(
+      failure.ApiProblem(
         status: 503,
         code: code,
         title: null,
@@ -35,11 +35,14 @@ void main() {
     expect(message('AI_AGE_RESTRICTED'), contains('18'));
     expect(message('PROFILE_NOT_FOUND'), l10n.failureProfileNotFound);
     expect(
-      assistantConsentFailureMessage(l10n, const NetworkUnavailable()),
+      assistantConsentFailureMessage(
+        l10n,
+        const failure.NetworkUnavailable(),
+      ),
       l10n.assistantNetworkError,
     );
     expect(
-      assistantConsentFailureMessage(l10n, const Timeout()),
+      assistantConsentFailureMessage(l10n, const failure.Timeout()),
       l10n.assistantTimeout,
     );
   });
