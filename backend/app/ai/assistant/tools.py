@@ -10,13 +10,20 @@ from sqlalchemy.orm import Session
 
 from app.ai.gateway import ToolSpec
 from app.ai.privacy import PrivacyViolationError, assert_minimal
-from app.db.models import HealthReading, MealPlan, MealPlanItem
+from app.core.text import normalize_search_text
+from app.db.models import HealthReading, MealPlan, MealPlanItem, MealTranslation, UserProfile
+from app.services.common import zone
+from app.services.consumption import has_active_log, local_date
 from app.services.health_readings import classify
 from app.services.meal_filter import evaluate_meal, load_meal_facts, load_user_preferences
+from app.services.meal_catalog import summaries_for
+from app.services.meal_windows import meal_windows
 from app.services.plan_requests import list_alternatives
+from app.services.planner import current_plan_id
 from app.services.products import lookup_product
 
-_SLOT = {"type": "string", "enum": ["BREAKFAST", "LUNCH", "DINNER", "SNACK"]}
+_SLOTS = ("BREAKFAST", "LUNCH", "DINNER", "SNACK")
+_SLOT = {"type": "string", "enum": list(_SLOTS)}
 
 
 def _schema(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
@@ -30,7 +37,7 @@ SPECS: tuple[ToolSpec, ...] = (
     ToolSpec("get_today_summary", "Today's remaining energy and the plan's progress."),
     ToolSpec(
         "get_plan_day",
-        "Meals planned on a date (YYYY-MM-DD).",
+        "Meals planned on a date (YYYY-MM-DD). Omit date for the user local today.",
         _schema({"date": {"type": "string"}}),
     ),
     ToolSpec(
@@ -40,7 +47,8 @@ SPECS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "find_meals",
-        "Up to five meals that pass the safety filter.",
+        "Up to five matching catalog meals. Omit slot to search all meal types. "
+        "Only specify a food query or calorie limit if explicitly requested.",
         _schema(
             {
                 "slot": _SLOT,
@@ -82,49 +90,86 @@ class ToolContext:
 
 
 def _plan_on(session: Session, user_id: int, day: date) -> MealPlan | None:
-    return (
-        session.execute(
-            select(MealPlan)
-            .where(MealPlan.user_id == user_id, MealPlan.date_from <= day, MealPlan.date_to >= day)
-            .order_by(MealPlan.plan_id.desc())
-        )
-        .scalars()
-        .first()
-    )
+    plan_id = current_plan_id(session, user_id, day)
+    return None if plan_id is None else session.get(MealPlan, plan_id)
 
 
 def get_today_summary(ctx: ToolContext, _args: dict[str, Any]) -> dict[str, Any]:
     from app.ai.privacy import build_context
 
     context = build_context(ctx.session, ctx.user_id, ctx.now)
-    plan = _plan_on(ctx.session, ctx.user_id, ctx.now.date())
+    day = local_date(ctx.session, ctx.user_id, ctx.now)
+    plan = _plan_on(ctx.session, ctx.user_id, day)
     return {**context.to_prompt(), "has_plan": plan is not None}
 
 
 def get_plan_day(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     raw = args.get("date")
-    day = date.fromisoformat(raw) if isinstance(raw, str) else ctx.now.date()
+    day = (
+        date.fromisoformat(raw)
+        if isinstance(raw, str) and raw.strip()
+        else local_date(ctx.session, ctx.user_id, ctx.now)
+    )
     plan = _plan_on(ctx.session, ctx.user_id, day)
     if plan is None:
-        return {"date": day.isoformat(), "items": []}
+        return {"date": day.isoformat(), "has_plan": False, "items": []}
     index = (day - plan.date_from).days
-    rows = ctx.session.execute(
-        select(MealPlanItem).where(
-            MealPlanItem.plan_id == plan.plan_id, MealPlanItem.day_index == index
-        )
-    ).scalars()
-    names = {meal.meal_id: meal.name for meal in load_meal_facts(ctx.session)}
+    rows = list(ctx.session.scalars(
+        select(MealPlanItem)
+        .where(MealPlanItem.plan_id == plan.plan_id, MealPlanItem.day_index == index)
+        .order_by(MealPlanItem.id)
+    ))
+    stored = summaries_for(ctx.session, ctx.user_id, [row.meal_id for row in rows], ctx.lang)
     items = [
         {
             "plan_item_id": row.id,
             "slot": row.slot,
             "meal_id": row.meal_id,
-            "meal_name": names.get(row.meal_id, ""),
+            "meal_name": stored[row.meal_id].summary.name if row.meal_id in stored else "",
+            "logged": has_active_log(ctx.session, row.id),
         }
         for row in rows
     ]
-    return {"date": day.isoformat(), "items": items}
+    return {"date": day.isoformat(), "has_plan": True, "items": items}
 
+
+def get_focus_meal(ctx: ToolContext, *, upcoming_only: bool = False) -> dict[str, Any] | None:
+    """Use saved meal windows and unlogged plan items, not an AI-invented meal time.
+
+    Only reads plans. Today's focus may be a current window or the next upcoming window.
+    Include yesterday for overnight windows, and tomorrow when a plan exists.
+    """
+    profile = ctx.session.get(UserProfile, ctx.user_id)
+    if profile is None:
+        return None
+    now = ctx.now.astimezone(zone(profile.timezone)).replace(
+        second=0, microsecond=0, tzinfo=None
+    )
+    windows = {window.slot: window for window in meal_windows(profile.wake_time, profile.sleep_time)}
+    candidates: list[tuple[bool, datetime, dict[str, Any]]] = []
+    for offset in (-1, 0, 1):
+        day = now.date() + timedelta(days=offset)
+        items = get_plan_day(ctx, {"date": day.isoformat()})["items"]
+        for item in items:
+            window = windows.get(item["slot"])
+            if window is None or item["logged"]:
+                continue
+            start = datetime.combine(day, window.start)
+            end = datetime.combine(day, window.end)
+            if end < start:
+                end += timedelta(days=1)
+            upcoming = now < start
+            if now > end or (upcoming_only and not upcoming):
+                continue
+            candidates.append((upcoming, start, {
+                **item,
+                "date": day.isoformat(),
+                "starts_at": start.strftime("%H:%M"),
+                "upcoming": upcoming,
+            }))
+    if not candidates:
+        return None
+    return min(candidates, key=lambda candidate: (candidate[0], candidate[1]))[2]
 
 def explain_plan_item(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     item_id = int(args.get("plan_item_id") or 0)
@@ -141,8 +186,11 @@ def explain_plan_item(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
 
 
 def find_meals(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
-    slot = str(args.get("slot") or "DINNER")
-    query = str(args.get("query") or "").lower()
+    slot = args.get("slot")
+    if slot is not None and slot not in _SLOTS:
+        return {"meals": [], "status": "invalid_slot"}
+    slots = (slot,) if isinstance(slot, str) else _SLOTS
+    query = normalize_search_text(str(args.get("query") or ""))
     max_kcal = args.get("max_kcal")
     preferences = load_user_preferences(ctx.session, ctx.user_id)
     from app.services.condition_limits import (
@@ -152,52 +200,78 @@ def find_meals(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     )
 
     try:
+        # Keep the existing eligibility input unchanged pending nutrition-rule approval.
         limits = apply_general_limits(
             resolve_condition_limits(ctx.session, ctx.user_id, Decimal(2000))
         )
     except ConditionConflictError:
-        return {"meals": []}
-    found = []
-    for meal in load_meal_facts(ctx.session):
-        if query and query not in meal.name.lower():
+        return {"meals": [], "status": "condition_conflict"}
+    facts = load_meal_facts(ctx.session)
+    if not any(meal.is_active for meal in facts):
+        return {"meals": [], "status": "no_active_catalog"}
+    translated: dict[int, list[str]] = {}
+    if query:
+        for meal_id, name in ctx.session.execute(
+            select(MealTranslation.meal_id, MealTranslation.name)
+        ).tuples():
+            translated.setdefault(meal_id, []).append(name)
+    found: list[dict[str, Any]] = []
+    for meal in facts:
+        names = [meal.name, *translated.get(meal.meal_id, [])]
+        if query and not any(query in normalize_search_text(name) for name in names):
             continue
         kcal = meal.amount("energy_kcal", Decimal(1))
         if max_kcal is not None and kcal is not None and kcal > Decimal(str(max_kcal)):
             continue
-        evaluation = evaluate_meal(meal, preferences, slot, limits)
-        if not evaluation.eligible:
-            continue
-        found.append(
-            {
-                "meal_id": meal.meal_id,
-                "meal_name": meal.name,
-                "kcal": None if kcal is None else int(kcal),
-                "slot": slot,
-            }
+        eligible_slot = next(
+            (candidate for candidate in slots
+             if evaluate_meal(meal, preferences, candidate, limits).eligible),
+            None,
         )
+        if eligible_slot is None:
+            continue
+        found.append({
+            "meal_id": meal.meal_id,
+            "meal_name": meal.name,
+            "kcal": None if kcal is None else int(kcal),
+            "slot": eligible_slot,
+        })
         if len(found) == 5:
             break
-    return {"meals": found}
-
+    localized = summaries_for(
+        ctx.session, ctx.user_id, [item["meal_id"] for item in found], ctx.lang
+    )
+    for item in found:
+        stored = localized.get(item["meal_id"])
+        if stored is not None:
+            item["meal_name"] = stored.summary.name
+    return {"meals": found, "status": "ok" if found else "no_matches"}
 
 def propose_swap(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     item_id = int(args.get("plan_item_id") or 0)
     slot = args.get("slot")
     if not item_id and isinstance(slot, str):
         today = get_plan_day(ctx, {})["items"]
-        item_id = next((item["plan_item_id"] for item in today if item["slot"] == slot), 0)
+        candidates = [
+            item for item in today if item["slot"] == slot and not item["logged"]
+        ]
+        if len(candidates) != 1:
+            return {"plan_item_id": 0, "options": [], "status": "choose_meal"}
+        item_id = candidates[0]["plan_item_id"]
+    if not item_id:
+        return {"plan_item_id": 0, "options": [], "status": "choose_meal"}
     try:
         options = list_alternatives(ctx.session, ctx.user_id, item_id, ctx.lang)
     except Exception:
-        return {"plan_item_id": item_id, "options": []}
+        return {"plan_item_id": item_id, "options": [], "status": "lookup_failed"}
     return {
         "plan_item_id": item_id,
         "options": [
             {"meal_id": option.meal.meal_id, "meal_name": option.meal.name, "kcal": option.kcal}
             for option in options[:5]
         ],
+        "status": "ok" if options else "no_matches",
     }
-
 
 def propose_log(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     return {

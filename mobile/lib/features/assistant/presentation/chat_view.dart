@@ -601,7 +601,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
           border: mine ? null : Border.all(color: colors.line),
         ),
         child: SelectableText(
-          message.text,
+          mine ? message.text : plainAssistantText(message.text),
           style: TextStyle(
             fontSize: 15,
             height: 1.5,
@@ -667,7 +667,8 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                     tooltip: l10n.assistantSpeak,
                     iconSize: 19,
                     color: colors.fg3,
-                    onPressed: () => unawaited(widget.onSpeak!(message.text)),
+                    onPressed: () =>
+                        unawaited(widget.onSpeak!(plainAssistantText(message.text))),
                     icon: const Icon(Icons.volume_up_outlined),
                   ),
                   if (widget.onStopSpeech != null)
@@ -1569,3 +1570,10 @@ class _MicRationale extends StatelessWidget {
     );
   }
 }
+
+/// Remove common Markdown presentation markers from assistant messages only.
+String plainAssistantText(String text) => text
+    .replaceAllMapped(RegExp(r'\*\*([^*\n]+)\*\*'), (match) => match.group(1)!)
+    .replaceAllMapped(RegExp(r'__([^_\n]+)__'), (match) => match.group(1)!)
+    .replaceAll(RegExp(r'^#{1,6}\s+', multiLine: true), '')
+    .replaceAll('**', '');

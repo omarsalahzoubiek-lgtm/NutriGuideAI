@@ -11,6 +11,7 @@ from typing import Any, Literal, cast
 
 from sqlalchemy.orm import Session
 
+from app.ai.assistant.local_answers import answer_local, tool_reply
 from app.ai.assistant.red_flags import red_flag
 from app.ai.assistant.retrieval import search
 from app.ai.assistant.scope_guard import SUGGESTIONS, classify
@@ -81,6 +82,11 @@ def answer(
 ) -> Iterator[tuple[str, dict[str, Any]]]:
     """Stream one in-scope answer. Releases the quota if nothing comes back."""
     text = messages[-1][1]
+    ctx = ToolContext(session, user_id, now, locale)
+    local = answer_local(ctx, text)
+    if local is not None:
+        yield from local
+        return
     # Only explicitly approved knowledge is eligible for live replies.
     # The current draft corpus remains available to reviewers.
     cards = search(text, approved_only=True)
@@ -104,8 +110,8 @@ def answer(
     history: list[ChatMessage] = [
         ChatMessage(cast(Literal["user", "model"], role), [part]) for role, part in messages
     ]
-    ctx = ToolContext(session, user_id, now, locale)
     started = False
+    cached_results: dict[str, dict[str, Any]] = {}
     clock = getattr(gateway, "_clock", time.perf_counter)
     stream_end = clock() + settings.GEMINI_STREAM_MAX_SECONDS
     try:
@@ -114,32 +120,65 @@ def answer(
             first_deadline = clock() + settings.GEMINI_REQUEST_BUDGET_SECONDS
             calls: list[ToolCall] = []
             model_content = None
+            round_text: list[str] = []
             for event in _events(
                 gateway, settings, system, history, first_deadline, stream_end, clock
             ):
                 if isinstance(event, TextDelta):
                     started = True
-                    emitted_text.append(event.text)
-                    yield "token", {"text": event.text}
+                    # Never expose a model's provisional text before a tool result.
+                    round_text.append(event.text)
                 elif isinstance(event, ToolCall):
                     started = True
                     calls.append(event)
                 elif isinstance(event, ModelContent):
                     model_content = event.content
             if not calls:
+                for piece in round_text:
+                    emitted_text.append(piece)
+                    yield "token", {"text": piece}
                 break
             results: list[ToolResult] = []
+            new_call = False
             for call in calls:
-                result = run_tool(ctx, call.name, dict(call.args))
-                card_type = CARD_TYPES.get(call.name)
-                if card_type is not None:
-                    yield "card", {"type": card_type, "tool": call.name, **result}
+                key = json.dumps([call.name, dict(call.args)], sort_keys=True, ensure_ascii=False)
+                if key not in cached_results:
+                    result = run_tool(ctx, call.name, dict(call.args))
+                    cached_results[key] = result
+                    new_call = True
+                    card_type = CARD_TYPES.get(call.name)
+                    if card_type is not None and "error" not in result:
+                        yield "card", {"type": card_type, "tool": call.name, **result}
+                else:
+                    result = cached_results[key]
                 results.append(ToolResult(call.name, result, call.call_id))
+            # These app actions have an authoritative, deterministic explanation.
+            if len(calls) == 1:
+                reply = tool_reply(calls[0].name, result, locale)
+                if reply is not None:
+                    yield "token", {"text": reply}
+                    yield "done", {}
+                    return
+            if not new_call:
+                yield "token", {"text": (
+                    "لم تظهر نتائج إضافية. حدد الوجبة أو السؤال الذي تريد متابعته."
+                    if locale.startswith("ar") else
+                    "No new results. Please specify the meal or question to continue."
+                )}
+                yield "done", {}
+                return
             if model_content is not None:
                 history.append(ChatMessage("model", content=model_content))
             else:
                 history.append(ChatMessage("model", calls))
             history.append(ChatMessage("user", results))
+        else:
+            if not emitted_text:
+                yield "token", {"text": (
+                    "لم تكتمل الإجابة. راجع البطاقات الظاهرة أو أعد صياغة السؤال."
+                    if locale.startswith("ar") else
+                    "The reply could not be completed. Review the cards or rephrase your question."
+                )}
         # Only expose retrieved cards explicitly cited in the generated answer.
         cited_text = "".join(emitted_text)
         cited = [source for source in sources if f"[{source['id']}]" in cited_text]
