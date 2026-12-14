@@ -112,6 +112,7 @@ def answer(
     ]
     started = False
     cached_results: dict[str, dict[str, Any]] = {}
+    seen_cards: set[str] = set()
     clock = getattr(gateway, "_clock", time.perf_counter)
     stream_end = clock() + settings.GEMINI_STREAM_MAX_SECONDS
     try:
@@ -147,14 +148,28 @@ def answer(
                     cached_results[key] = result
                     new_call = True
                     card_type = CARD_TYPES.get(call.name)
-                    if card_type is not None and "error" not in result:
-                        yield "card", {"type": card_type, "tool": call.name, **result}
+                    if (
+                        card_type is not None
+                        and "error" not in result
+                        and result.get("status") != "lookup_failed"
+                    ):
+                        card_key = json.dumps(
+                            [card_type, result], sort_keys=True, ensure_ascii=False
+                        )
+                        if card_key not in seen_cards:
+                            seen_cards.add(card_key)
+                            payload = {"type": card_type, "tool": call.name, **result}
+                            if call.name == "find_meals":
+                                payload["title"] = (
+                                    "نتائج البحث" if locale.startswith("ar") else "Search results"
+                                )
+                            yield "card", payload
                 else:
                     result = cached_results[key]
                 results.append(ToolResult(call.name, result, call.call_id))
             # These app actions have an authoritative, deterministic explanation.
-            if len(calls) == 1:
-                reply = tool_reply(calls[0].name, result, locale)
+            if len(calls) == 1 and calls[0].name in ("find_meals", "propose_swap"):
+                reply = tool_reply(calls[0].name, dict(results[0].result), locale)
                 if reply is not None:
                     yield "token", {"text": reply}
                     yield "done", {}

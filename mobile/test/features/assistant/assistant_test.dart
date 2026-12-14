@@ -18,6 +18,13 @@ import 'package:nutriguide/features/assistant/presentation/voice_controller.dart
 import '../../support/pump_screen.dart';
 
 void main() {
+  test('assistant plain text hides formatting markers', () {
+    expect(
+      plainAssistantText('**مرحبا**\n## وجبات اليوم'),
+      'مرحبا\nوجبات اليوم',
+    );
+  });
+
   test('consent errors reveal server AI status instead of chat failure', () {
     final l10n = AppLocalizationsAr();
     String message(String code) => assistantConsentFailureMessage(

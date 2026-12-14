@@ -172,3 +172,24 @@ def test_feedback_stores_no_message_text(client: TestClient) -> None:
     )
     assert response.status_code == 200, response.text
     assert response.json() == {"stored": True}
+
+
+def test_repeated_tool_cards_and_provisional_text_are_not_shown(client: TestClient) -> None:
+    class RepeatingGateway(_Gateway):
+        def stream_chat(self, *args, **kwargs):
+            self.calls += 1
+            yield TextDelta("provisional unsupported text")
+            yield ToolCall("find_meals", {"slot": "DINNER"}, "call1")
+            yield ToolCall("find_meals", {"slot": "DINNER"}, "call2")
+
+    gateway = RepeatingGateway()
+    headers = _ready(client, "assistant-duplicate@example.com", gateway)
+    response = client.post(
+        "/api/v1/assistant/chat",
+        json={"messages": [{"role": "user", "text": "شن نتعشى؟"}]},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert _events(response).count("card") == 1
+    assert "provisional unsupported text" not in response.text
+    assert _events(response)[-1] == "done"

@@ -45,6 +45,8 @@ _CURRENT = {"ما هي الوجبه الحاليه", "ماهي الوجبه ال
 _SUMMARY = {"كم باقي لي من السعرات اليوم", "كم بقي لي من السعرات اليوم",
             "كم سعره متبقيه اليوم", "how many calories do i have left today"}
 _GREETINGS = {"hi", "hello", "السلام عليكم", "مرحبا", "اهلا"}
+_PLAN = {"ما هي وجبات اليوم", "ماهي وجبات اليوم", "اعرض خطه اليوم",
+         "ما هي خطتي اليوم", "show my meals today", "what is my plan today"}
 
 
 def tool_reply(name: str, result: dict[str, Any], locale: str) -> str | None:
@@ -58,6 +60,11 @@ def tool_reply(name: str, result: dict[str, Any], locale: str) -> str | None:
             if ar else "Could not retrieve app data. Try again."
         )
     if name == "find_meals":
+        if status == "invalid_slot":
+            return (
+                "حدد نوع الوجبة: فطور أو غداء أو عشاء أو وجبة خفيفة."
+                if ar else "Choose breakfast, lunch, dinner, or snack."
+            )
         if result.get("meals"):
             return (
                 "هذه وجبات مطابقة لفلاتر البحث الحالية. راجع الخيارات في البطاقة."
@@ -93,6 +100,24 @@ def tool_reply(name: str, result: dict[str, Any], locale: str) -> str | None:
             "لا توجد بدائل مطابقة لشروط الاستبدال الحالية. لم تتغير خطتك."
             if ar else "No alternatives match the current swap rules. Your plan is unchanged."
         )
+    if name == "get_plan_day":
+        items = result.get("items") or []
+        if not items:
+            return (
+                "لا توجد وجبات محفوظة في الخطة لهذا اليوم. راجع شاشة اليوم."
+                if ar else "No saved meals were found for this day. Check Today."
+            )
+        labels = _SLOTS_AR if ar else _SLOTS_EN
+        lines = []
+        for item in items:
+            slot = labels.get(item["slot"], item["slot"])
+            meal_name = item.get("meal_name") or (
+                "الاسم غير متاح" if ar else "Name unavailable"
+            )
+            logged = " — تم التسجيل" if ar else " — logged"
+            lines.append(f"{slot}: {meal_name}" + (logged if item.get("logged") else ""))
+        header = "وجبات خطتك اليوم:" if ar else "Your planned meals today:"
+        return header + "\n" + "\n".join(lines)
     if name == "get_today_summary":
         remaining = result.get("remaining_kcal")
         if remaining is None:
@@ -129,6 +154,8 @@ def answer_local(
         return _tool_events(ctx, "find_meals", {}, locale)
     if question in _SUMMARY:
         return _tool_events(ctx, "get_today_summary", {}, locale)
+    if question in _PLAN:
+        return _tool_events(ctx, "get_plan_day", {}, locale)
     if question in _SWAP or question in _NEXT or question in _CURRENT:
         return _focus_events(
             ctx, question in _SWAP, question in _NEXT or (
@@ -145,8 +172,11 @@ def _tool_events(
 ) -> Iterator[tuple[str, dict[str, Any]]]:
     result = run_tool(ctx, name, args)
     card = CARD_TYPES.get(name)
-    if card and not result.get("error"):
-        yield "card", {"type": card, "tool": name, **result}
+    if card and not result.get("error") and result.get("status") != "lookup_failed":
+        payload = {"type": card, "tool": name, **result}
+        if name == "find_meals":
+            payload["title"] = "نتائج البحث" if locale == "ar" else "Search results"
+        yield "card", payload
     reply = tool_reply(name, result, locale)
     if reply is not None:
         yield "token", {"text": reply}
@@ -182,9 +212,11 @@ def _focus_events(
     name = meal.get("meal_name") or slot
     if ar:
         label = "وجبتك القادمة" if meal["upcoming"] else "وجبتك الحالية"
-        message = f"{label}: {name} ({slot})، موعدها {meal['starts_at']}."
+        message = f"{label}: {name} ({slot})، موعدها {meal['date']} الساعة {meal['starts_at']}."
     else:
         label = "Next meal" if meal["upcoming"] else "Current meal"
-        message = f"{label}: {name} ({slot}), scheduled at {meal['starts_at']}."
+        message = (
+            f"{label}: {name} ({slot}), scheduled for {meal['date']} at {meal['starts_at']}."
+        )
     yield "token", {"text": message}
     yield "done", {}

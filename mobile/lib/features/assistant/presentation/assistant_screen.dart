@@ -542,7 +542,7 @@ ChatCardView chatCardFromWire(Map<String, Object?> wire) {
   final mealId = wire['meal_id'];
   return ChatCardView(
     type: wire['type'] as String? ?? '',
-    title: wire['meal_name'] as String? ?? '',
+    title: wire['title'] as String? ?? wire['meal_name'] as String? ?? '',
     planItemId: wire['plan_item_id'] as int?,
     mealId: mealId is int
         ? mealId

@@ -171,6 +171,7 @@ def get_focus_meal(ctx: ToolContext, *, upcoming_only: bool = False) -> dict[str
         return None
     return min(candidates, key=lambda candidate: (candidate[0], candidate[1]))[2]
 
+
 def explain_plan_item(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     item_id = int(args.get("plan_item_id") or 0)
     row = ctx.session.get(MealPlanItem, item_id)
@@ -187,7 +188,7 @@ def explain_plan_item(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
 
 def find_meals(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     slot = args.get("slot")
-    if slot is not None and slot not in _SLOTS:
+    if slot is not None and (not isinstance(slot, str) or slot not in _SLOTS):
         return {"meals": [], "status": "invalid_slot"}
     slots = (slot,) if isinstance(slot, str) else _SLOTS
     query = normalize_search_text(str(args.get("query") or ""))
@@ -246,6 +247,7 @@ def find_meals(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
         if stored is not None:
             item["meal_name"] = stored.summary.name
     return {"meals": found, "status": "ok" if found else "no_matches"}
+
 
 def propose_swap(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     item_id = int(args.get("plan_item_id") or 0)
