@@ -71,10 +71,13 @@ class CustomMealLogInput(BaseModel):
     slot: MealSlot | None = None
     servings: float = Field(default=1, ge=0.001, le=10, allow_inf_nan=False)
     custom_meal_id: int | None = Field(default=None, gt=0)
+    custom_plan_item_id: int | None = Field(default=None, gt=0)
     meal: CustomMealInput | None = None
 
     @model_validator(mode="after")
     def one_source(self) -> "CustomMealLogInput":
-        if (self.custom_meal_id is None) == (self.meal is None):
-            raise ValueError("send exactly one of custom_meal_id or meal")
+        if sum(value is not None for value in (
+            self.custom_meal_id, self.custom_plan_item_id, self.meal
+        )) != 1:
+            raise ValueError("send exactly one of custom_meal_id, custom_plan_item_id or meal")
         return self

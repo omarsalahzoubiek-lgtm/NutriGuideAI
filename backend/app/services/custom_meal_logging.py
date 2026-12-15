@@ -12,7 +12,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.schemas.custom_meals import CustomMealInput, CustomMealLogInput
-from app.db.models import ConsumptionLog, CustomMeal, FoodNutrient, Ingredient, Nutrient
+from app.db.models import (
+    ConsumptionLog, CustomMeal, CustomPlanDay, CustomPlanItem, FoodNutrient, Ingredient, Nutrient,
+)
 from app.services.common import InputRejectedError, measure, round_half_up, to_decimal
 from app.services.consumption import (
     SNAPSHOT_NUTRIENTS_KEY,
@@ -21,9 +23,12 @@ from app.services.consumption import (
     LogNotFoundError,
     LogResult,
     LogStatus,
+    PlanItemAlreadyLoggedError,
+    PlanItemNotFoundError,
     checked_slot,
     local_date,
 )
+from app.services.custom_plan_selection import lock_plan_selection
 from app.services.dish_logging import IngredientNotFoundError
 
 MANUAL_CODES: Final = {
@@ -154,7 +159,34 @@ def log_custom_meal(
     if duplicate is not None:
         return duplicate
 
-    if body.custom_meal_id is not None:
+    planned = None
+    base: dict[str, Decimal] | None = None
+    if body.custom_plan_item_id is not None:
+        lock_plan_selection(session, user_id)
+        duplicate = _duplicate(session, user_id, body.client_uuid, request)
+        if duplicate is not None:
+            return duplicate
+        match = session.execute(select(CustomPlanItem, CustomPlanDay).join(
+            CustomPlanDay, CustomPlanDay.id == CustomPlanItem.day_id,
+        ).where(CustomPlanItem.id == body.custom_plan_item_id,
+                CustomPlanDay.user_id == user_id, CustomPlanDay.active.is_(True),
+                CustomPlanItem.removed.is_(False))).one_or_none()
+        if match is None:
+            raise PlanItemNotFoundError("Custom plan item not found or inactive")
+        planned, day = match
+        if day.day != local_date(session, user_id, consumed_at):
+            raise InputRejectedError("Plan item must be logged on its assigned date")
+        if slot is not None and slot != planned.slot:
+            raise InputRejectedError("Plan item slot cannot be changed")
+        slot = planned.slot
+        if session.scalar(select(ConsumptionLog.id).where(
+            ConsumptionLog.custom_plan_item_id == planned.id,
+            ConsumptionLog.deleted_at.is_(None),
+        ).limit(1)) is not None:
+            raise PlanItemAlreadyLoggedError("Custom plan item already logged")
+        meal = CustomMealInput.model_validate(planned.recipe)
+        base = {code: Decimal(value) for code, value in planned.per_serving.items()}
+    elif body.custom_meal_id is not None:
         saved = session.scalar(select(CustomMeal).where(
             CustomMeal.id == body.custom_meal_id, CustomMeal.user_id == user_id,
         ))
@@ -176,12 +208,15 @@ def log_custom_meal(
         meal_id=None,
         food_id=None,
         plan_item_id=None,
+        custom_plan_item_id=None if planned is None else planned.id,
         entry_label=meal.name,
         entry_group=body.client_uuid,
         client_uuid=body.client_uuid,
         created_at=now,
         is_custom=True,
-        nutrients_snapshot=snapshot(meal, per_serving(session, meal), amount, request),
+        nutrients_snapshot=snapshot(
+            meal, per_serving(session, meal) if base is None else base, amount, request,
+        ),
     )
     return _insert(session, row, request)
 
@@ -207,6 +242,10 @@ def correct_custom_meal(
     amount = _servings(old.servings_consumed if servings_consumed is None else servings_consumed)
     when = (old.consumed_at if consumed_at is None else consumed_at).astimezone(UTC)
     new_slot = old.slot if slot is None else checked_slot(slot)
+    if old.custom_plan_item_id is not None and (
+        local_date(session, user_id, when) != old.log_date or new_slot != old.slot
+    ):
+        raise InputRejectedError("Custom plan log must keep its assigned date and slot")
     request = {"operation": "correct", "old_log_id": log_id, "servings": str(amount.normalize()),
                "consumed_at": when.isoformat(), "slot": new_slot}
     duplicate = _duplicate(session, user_id, new_client_uuid, request)
@@ -223,6 +262,7 @@ def correct_custom_meal(
         user_id=user_id, consumed_at=when, log_date=local_date(session, user_id, when),
         slot=new_slot, servings_consumed=float(amount), grams_consumed=None,
         meal_id=None, food_id=None, plan_item_id=None, entry_label=old.entry_label,
+        custom_plan_item_id=old.custom_plan_item_id,
         entry_group=new_client_uuid, client_uuid=new_client_uuid, created_at=now,
         is_custom=True, nutrients_snapshot=snapshot(meal, base, amount, request),
     )

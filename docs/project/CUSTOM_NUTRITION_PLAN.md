@@ -25,3 +25,11 @@ Approved remaining scope:
 Implementation status: phase 1 and standalone custom meal logging backend;
 no release or merge to main. OpenAPI regeneration and full CI verification
 are still required.
+
+## Daily plan selection (0014)
+Private templates can be activated over a bounded period (1–92 days), with explicit
+repetition, warnings, daily copies, custom meal additions/replacements, and return
+to system plans. Active custom dates suppress system-plan views and generation.
+Planned custom intake links to immutable item snapshots; existing adherence counts
+these items while app targets remain unchanged. Template edits do not rewrite history.
+The health checks are partial warnings, not validation by a clinician.

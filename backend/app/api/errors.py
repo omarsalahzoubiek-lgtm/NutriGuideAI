@@ -39,6 +39,7 @@ from app.services.consumption import (
     PlanItemAlreadyLoggedError,
     PlanItemNotFoundError,
 )
+from app.services.custom_plan_selection import CustomPlanActiveError
 from app.services.dish_logging import IngredientNotFoundError
 from app.services.health_readings import ReadingNotFoundError
 from app.services.lessons import LessonNotFoundError
@@ -82,6 +83,7 @@ SERVICE_ERRORS: Mapping[type[Exception], tuple[int, str]] = {
     UnknownCodeError: (422, "UNKNOWN_CODE"),
     EmptySearchError: (422, "VALIDATION_ERROR"),
     PlanDateOutOfRangeError: (422, "VALIDATION_ERROR"),
+    CustomPlanActiveError: (409, "CUSTOM_PLAN_ACTIVE"),
     InputRejectedError: (422, "VALIDATION_ERROR"),
     EmailTakenError: (409, "EMAIL_TAKEN"),
     InvalidCredentialsError: (401, "INVALID_CREDENTIALS"),

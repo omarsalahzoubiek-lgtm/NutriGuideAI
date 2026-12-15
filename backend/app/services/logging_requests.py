@@ -53,6 +53,7 @@ from app.services.consumption import (
     log_plan_item,
 )
 from app.services.custom_meal_logging import correct_custom_meal
+from app.services.custom_plan_selection import lock_plan_selection
 from app.services.dish_logging import DishItemInput, items_of, log_dish
 from app.services.weight import CLOCK_SKEW_TOLERANCE, ClockSkewError
 
@@ -340,6 +341,7 @@ def create_log(
     """Log one plan item, catalog meal, single food, or off-catalog dish (label + items)."""
     eaten = ensure_log_instant(session, user_id, consumed_at, now)
     if kind == "PLAN_ITEM":
+        lock_plan_selection(session, user_id)
         assert plan_item_id is not None and servings_consumed is not None
         item, plan = _require_plan_date(session, user_id, plan_item_id, eaten)
         result = log_plan_item(

@@ -1,0 +1,94 @@
+"""Custom plan templates; activation is a separate explicit action."""
+from datetime import date
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.api.schemas.common import NutrientTotals
+from app.api.schemas.custom_meals import CustomMealInput, Name
+from app.db.models.user import MealSlot
+
+Clock = Annotated[str, StringConstraints(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
+Portion = Annotated[float, Field(ge=0.001, le=10, allow_inf_nan=False)]
+Source = Literal["USER", "NUTRITIONIST"]
+
+
+class PlannedMeal(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    meal: CustomMealInput
+    slot: MealSlot
+    clock_time: Clock | None = None
+    servings: Portion = 1
+
+
+class TemplateDay(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[PlannedMeal] = Field(min_length=1, max_length=20)
+
+
+class CustomPlanInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name
+    source: Source
+    target_kcal: float | None = Field(default=None, gt=0, le=10000, allow_inf_nan=False)
+    days: list[TemplateDay] = Field(min_length=1, max_length=31)
+
+
+class CustomPlanOut(CustomPlanInput):
+    id: int
+
+
+class Activation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_date: date
+    duration_days: int = Field(ge=1, le=92)
+    repeat: bool = False
+    acknowledge_warnings: bool = False
+
+
+class PlanWarnings(BaseModel):
+    warnings: list[str]
+
+
+class PlannedMealOut(PlannedMeal):
+    id: int
+    nutrients: NutrientTotals
+    log_id: int | None = None
+    consumed_servings: float | None = None
+
+
+class CustomDayOut(BaseModel):
+    id: int
+    plan_id: int
+    date: date
+    name: str
+    source: Source
+    target_kcal: float | None = None
+    items: list[PlannedMealOut]
+    completed: int
+    total: int
+    totals: NutrientTotals
+
+
+class ReturnToSystem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_date: date
+
+
+class DayMealChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    item: PlannedMeal
+    replace_item_id: int | None = Field(default=None, gt=0)
+    acknowledge_warnings: bool = False
+
+
+class ImportText(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=12000)

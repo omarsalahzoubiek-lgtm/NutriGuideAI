@@ -10,6 +10,7 @@ from app.db.models.catalog import (
     MealTranslation,
 )
 from app.db.models.custom_meal import CustomMeal
+from app.db.models.custom_plan import CustomPlan, CustomPlanDay, CustomPlanItem
 from app.db.models.reference import (
     Allergen,
     Category,
@@ -66,6 +67,9 @@ __all__ = [
     "ConsumptionLog",
     "ConsumptionLogItem",
     "CustomMeal",
+    "CustomPlan",
+    "CustomPlanDay",
+    "CustomPlanItem",
     "Cuisine",
     "DailyActivity",
     "DietaryTag",

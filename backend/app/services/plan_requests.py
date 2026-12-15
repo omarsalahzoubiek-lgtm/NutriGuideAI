@@ -37,6 +37,9 @@ from app.services.condition_limits import (
     resolve_condition_limits,
 )
 from app.services.consumption import PlanItemNotFoundError, has_active_log
+from app.services.custom_plan_selection import (
+    CustomPlanActiveError, active_custom_day, custom_dates, lock_plan_selection,
+)
 from app.services.food_groups import food_group_code
 from app.services.meal_catalog import MealSummaryData, summaries_for
 from app.services.meal_filter import load_meal_facts, load_user_preferences
@@ -127,12 +130,13 @@ def _current_plans(
             .order_by(MealPlan.created_at.desc(), MealPlan.plan_id.desc())
         ).all()
     )
+    private_days = custom_dates(session, user_id, date_from, date_to)
     chosen: dict[date, MealPlan] = {}
     for plan in plans:
         day = max(plan.date_from, date_from)
         last = min(plan.date_to, date_to)
         while day <= last:
-            if day not in chosen:
+            if day not in chosen and day not in private_days:
                 chosen[day] = plan
             day += timedelta(days=1)
     return [(day, chosen[day]) for day in sorted(chosen)]
@@ -155,6 +159,9 @@ def generate_day(
     latest = today + timedelta(days=_FUTURE_DAYS)
     if plan_date < earliest or plan_date > latest:
         raise PlanDateOutOfRangeError(plan_date, earliest, latest)
+    lock_plan_selection(session, user_id)
+    if active_custom_day(session, user_id, plan_date) is not None:
+        raise CustomPlanActiveError("An active custom plan already covers this day")
     plan = create_day_plan(session, user_id, plan_date, now)
     solver = plan.target_snapshot.get("solver")
     solver = solver if isinstance(solver, dict) else {}
@@ -184,7 +191,8 @@ def list_plans(
 def read_day(session: Session, user_id: int, day: date, lang: str) -> DayViewData:
     """Home screen for one local date (#193, #196)."""
     profile = _profile(session, user_id)
-    plan_id = current_plan_id(session, user_id, day)
+    plan_id = (None if active_custom_day(session, user_id, day) is not None
+               else current_plan_id(session, user_id, day))
     plan = None if plan_id is None else session.get(MealPlan, plan_id)
     total_ml, goal, logs = water_day(session, user_id, day)
     return DayViewData(

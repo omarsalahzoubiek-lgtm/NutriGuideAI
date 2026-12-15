@@ -24,7 +24,9 @@ from typing import Final
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import ConsumptionLog, MealPlan, MealPlanItem, Nutrient, UserProfile, UserTarget
+from app.db.models import (
+    ConsumptionLog, CustomPlanItem, MealPlan, MealPlanItem, Nutrient, UserProfile, UserTarget,
+)
 from app.services.common import InputRejectedError, round_half_up, to_decimal, zone
 from app.services.condition_limits import (
     ENERGY_NUTRIENT,
@@ -32,6 +34,7 @@ from app.services.condition_limits import (
     resolve_condition_limits,
 )
 from app.services.consumption import SNAPSHOT_NUTRIENTS_KEY, active_logs
+from app.services.custom_plan_selection import active_custom_day
 from app.services.planner import KCAL_TOLERANCE, UnmetMinimum, current_plan_id, unmet_minimums
 from app.services.screening import ProfileNotFoundError
 from app.services.targets import fiber_target_g
@@ -142,6 +145,18 @@ def target_on(session: Session, user_id: int, day: date, timezone: str) -> UserT
 
 def _completion(session: Session, user_id: int, day: date) -> tuple[int | None, int, int]:
     """(plan_id, items, consumed items) of the current plan covering `day` (§11.7 #72)."""
+    custom_day = active_custom_day(session, user_id, day)
+    if custom_day is not None:
+        consumed = select(ConsumptionLog.id).where(
+            ConsumptionLog.custom_plan_item_id == CustomPlanItem.id,
+            ConsumptionLog.user_id == user_id, ConsumptionLog.deleted_at.is_(None),
+        ).exists()
+        total, eaten = session.execute(
+            select(func.count(), func.count().filter(consumed)).select_from(CustomPlanItem)
+            .where(CustomPlanItem.day_id == custom_day.id, CustomPlanItem.removed.is_(False))
+        ).one()
+        # No invented system-plan id. The custom-day endpoint carries the actual custom id.
+        return None, int(total), int(eaten)
     plan_id = current_plan_id(session, user_id, day)
     if plan_id is None:
         return None, 0, 0

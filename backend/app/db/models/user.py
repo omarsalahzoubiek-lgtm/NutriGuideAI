@@ -333,6 +333,9 @@ class ConsumptionLog(Base):
             " AND grams_consumed IS NULL)",
             name="custom_meal_fields",
         ),
+        CheckConstraint("custom_plan_item_id IS NULL OR is_custom", name="custom_item_needs_custom"),
+        Index("uq_consumption_logs_custom_item_active", "custom_plan_item_id", unique=True,
+              postgresql_where=text("custom_plan_item_id IS NOT NULL AND deleted_at IS NULL")),
         CheckConstraint("plan_item_id IS NULL OR meal_id IS NOT NULL", name="plan_item_needs_meal"),
         CheckConstraint("entry_group IS NULL OR meal_id IS NULL", name="entry_group_not_meal"),
         CheckConstraint(
@@ -363,6 +366,9 @@ class ConsumptionLog(Base):
     entry_label: Mapped[str | None] = mapped_column(Text, nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     client_uuid: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, unique=True)
+    custom_plan_item_id: Mapped[int | None] = fk_column(
+        "custom_plan_items.id", ondelete="SET NULL", nullable=True, index=True
+    )
     is_custom: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     nutrients_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
 
