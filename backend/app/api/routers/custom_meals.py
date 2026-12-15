@@ -1,11 +1,22 @@
 """Authenticated private meal library. Does not change the system planner."""
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import select
 
-from app.api.deps import CurrentUser, DbSession, get_current_user
+from app.api.deps import CurrentUser, DbSession, Lang, Now, get_current_user
 from app.api.errors import PROBLEM_RESPONSES, ApiError
-from app.api.schemas.custom_meals import CustomMealInput, CustomMealOut
-from app.db.models import CustomMeal, Ingredient
+from app.api.limiting import DEFAULT_RATE_LIMIT, limiter, plan_generation_key
+from app.api.routers.consumption import _out
+from app.api.schemas.common import NutrientTotals
+from app.api.schemas.consumption import ConsumptionLogOut
+from app.api.schemas.custom_meals import (
+    CustomMealInput, CustomMealLogInput, CustomMealOut, CustomMealPreview,
+)
+from app.db.models import CustomMeal, Ingredient, Nutrient
+from app.services.consumption import LogStatus
+from app.services.custom_meal_logging import (
+    CustomMealNotFoundError, MANUAL_CODES, log_custom_meal, per_serving,
+)
+from app.services.logging_requests import _one, ensure_log_instant
 
 router = APIRouter(tags=["custom-meals"], dependencies=[Depends(get_current_user)])
 
@@ -80,3 +91,42 @@ def update_custom_meal(
 def delete_custom_meal(meal_id: int, session: DbSession, user_id: CurrentUser) -> None:
     session.delete(_owned(session, user_id, meal_id))
     session.commit()
+
+
+@router.post("/custom-meals/preview", response_model=CustomMealPreview,
+             responses=PROBLEM_RESPONSES)
+@limiter.limit(DEFAULT_RATE_LIMIT, key_func=plan_generation_key)
+def preview_custom_meal(
+    request: Request, body: CustomMealInput, session: DbSession, user_id: CurrentUser,
+) -> CustomMealPreview:
+    del request, user_id
+    base = per_serving(session, body)
+    required = set(session.scalars(select(Nutrient.code).where(Nutrient.is_mandatory)))
+    return CustomMealPreview(
+        nutrients=NutrientTotals(**{
+            field: None if code not in base else float(base[code])
+            for field, code in MANUAL_CODES.items()
+        }),
+        complete=bool(required) and required.issubset(base),
+    )
+
+
+@router.post("/custom-meal-logs", status_code=201, response_model=ConsumptionLogOut,
+             responses=PROBLEM_RESPONSES)
+@limiter.limit(DEFAULT_RATE_LIMIT, key_func=plan_generation_key)
+def create_custom_meal_log(
+    request: Request, response: Response, body: CustomMealLogInput,
+    session: DbSession, user_id: CurrentUser, now: Now, lang: Lang,
+) -> ConsumptionLogOut:
+    del request
+    # Apply the existing clock-skew and local-day rules.
+    ensure_log_instant(session, user_id, body.consumed_at, now)
+    try:
+        result = log_custom_meal(session, user_id, body, now)
+    except CustomMealNotFoundError:
+        raise ApiError(404, "CUSTOM_MEAL_NOT_FOUND", "Custom meal not found") from None
+    view = _out(_one(session, result, lang))
+    session.commit()
+    if result.status is LogStatus.DUPLICATE:
+        response.status_code = 200
+    return view

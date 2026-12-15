@@ -52,6 +52,7 @@ from app.services.consumption import (
     log_meal,
     log_plan_item,
 )
+from app.services.custom_meal_logging import correct_custom_meal
 from app.services.dish_logging import DishItemInput, items_of, log_dish
 from app.services.weight import CLOCK_SKEW_TOLERANCE, ClockSkewError
 
@@ -60,7 +61,7 @@ logger = logging.getLogger("nutriguide.api")
 LOG_HISTORY_DAYS: Final = 30
 RATIO_PLACES: Final = 3
 
-LogKind = Literal["PLAN_ITEM", "MEAL", "FOOD", "DISH"]
+LogKind = Literal["PLAN_ITEM", "MEAL", "FOOD", "DISH", "CUSTOM"]
 
 # Response fields and the snapshot codes they read. A code absent from the snapshot is None.
 _NUTRIENT_FIELDS: Final = (
@@ -153,6 +154,8 @@ def _require_plan_date(
 
 
 def _kind(log: ConsumptionLog) -> LogKind:
+    if log.is_custom:
+        return "CUSTOM"
     if log.plan_item_id is not None:
         return "PLAN_ITEM"
     if log.meal_id is not None:
@@ -237,7 +240,8 @@ def _views(
     meals = _meal_names(session, meal_ids, lang)
     foods = _food_names(session, food_ids, lang)
     dish_items = items_of(
-        session, [log.id for log in logs if log.meal_id is None and log.food_id is None]
+        session, [log.id for log in logs
+                  if not log.is_custom and log.meal_id is None and log.food_id is None]
     )
     views: list[LoggedConsumption] = []
     for log in logs:
@@ -251,10 +255,11 @@ def _views(
         else:
             assert log.entry_label is not None  # one_target_or_dish
             name = log.entry_label
-            items = tuple(
-                DishItemView(item.label, item.grams, item.ingredient_id, item.product_barcode)
-                for item in dish_items.get(log.id, [])
-            )
+            if not log.is_custom:
+                items = tuple(
+                    DishItemView(item.label, item.grams, item.ingredient_id, item.product_barcode)
+                    for item in dish_items.get(log.id, [])
+                )
         views.append(
             LoggedConsumption(
                 log_id=log.id,
@@ -391,6 +396,15 @@ def correct(
         eaten = ensure_log_instant(session, user_id, consumed_at, now)
         if old.plan_item_id is not None:
             _require_plan_date(session, user_id, old.plan_item_id, eaten)
+    if old.is_custom:
+        if grams_consumed is not None:
+            raise InputRejectedError("A custom meal is corrected in servings, not grams")
+        result = correct_custom_meal(
+            session, user_id, log_id, new_client_uuid=new_client_uuid, now=now,
+            servings_consumed=servings_consumed, consumed_at=consumed_at, slot=slot,
+        )
+        _write(user_id, _kind(result.log), result.status.value)
+        return _one(session, result, lang)
     result = correct_log(
         session,
         user_id,

@@ -20,7 +20,7 @@ class ExtrasSection extends ConsumerWidget {
     final logs =
         <LoggedMeal>[
           for (final log in ref.watch(todayLogsProvider))
-            if ((log.kind == 'MEAL' || log.kind == 'DISH') && !log.deleting)
+            if ((log.kind == 'MEAL' || log.kind == 'DISH' || log.kind == 'CUSTOM') && !log.deleting)
               log,
         ]..sort(
           (LoggedMeal a, LoggedMeal b) => a.consumedAt.compareTo(b.consumedAt),
@@ -49,7 +49,7 @@ class ExtrasSection extends ConsumerWidget {
             subtitle: Text(
               <String>[
                 if (log.slot != null) slotLabel(l10n, log.slot!),
-                if (log.kind == 'MEAL')
+                if (log.kind == 'MEAL' || log.kind == 'CUSTOM')
                   l10n.servingsCount(servingsLabel(log.servingsConsumed ?? 1)),
                 if (log.kcal != null)
                   l10n.mealKcal(formatWhole(context, log.kcal!)),

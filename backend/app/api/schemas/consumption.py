@@ -138,7 +138,7 @@ class DishItemOut(BaseModel):
 
 class ConsumptionLogOut(BaseModel):
     log_id: int
-    kind: Literal["PLAN_ITEM", "MEAL", "FOOD", "DISH"]
+    kind: Literal["PLAN_ITEM", "MEAL", "FOOD", "DISH", "CUSTOM"]
     log_date: date
     consumed_at: datetime
     slot: MealSlot | None = None

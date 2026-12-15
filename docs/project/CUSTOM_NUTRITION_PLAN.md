@@ -1,8 +1,10 @@
 # Custom nutrition plans: approved scope (2026-12-15)
 
 Phase 1 foundation: private meal library, name-only/ingredient/manual entry,
-authenticated CRUD and schema tests. Ingredient mode stores recipes only at
-this point; nutrition calculation, consumption and UI are not implemented yet.
+authenticated CRUD and schema tests. Phase 2 adds per-serving preview, one-time/saved meal consumption with immutable
+snapshots, idempotent retry and portion corrections in consumption_logs. Custom
+logs are returned as CUSTOM in the existing history and sync feed. Offline
+creation and the user-facing meal editor are not yet implemented.
 
 Approved remaining scope:
 - Optional saving, immediate consumption, planned addition or replacement.
@@ -20,4 +22,6 @@ Approved remaining scope:
 - Test migrations, ownership, cross-account isolation, historical snapshots,
   concurrency, sync, adherence, and regression before release.
 
-Implementation status: phase 1 foundation only; no release or merge to main.
+Implementation status: phase 1 and standalone custom meal logging backend;
+no release or merge to main. OpenAPI regeneration and full CI verification
+are still required.

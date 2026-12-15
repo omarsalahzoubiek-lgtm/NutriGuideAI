@@ -1,7 +1,11 @@
 """Input for a private meal, with unknown nutrients represented by null."""
 from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from app.api.schemas.common import NutrientTotals
+from app.db.models.user import MealSlot
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Amount = Annotated[float, Field(ge=0, le=100000, allow_inf_nan=False)]
@@ -51,3 +55,26 @@ class CustomMealInput(BaseModel):
 
 class CustomMealOut(CustomMealInput):
     id: int
+
+
+class CustomMealPreview(BaseModel):
+    nutrients: NutrientTotals
+    complete: bool
+    # This is a data-availability indication, not a safety/medical clearance.
+
+
+class CustomMealLogInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client_uuid: UUID
+    consumed_at: AwareDatetime
+    slot: MealSlot | None = None
+    servings: float = Field(default=1, ge=0.001, le=10, allow_inf_nan=False)
+    custom_meal_id: int | None = Field(default=None, gt=0)
+    meal: CustomMealInput | None = None
+
+    @model_validator(mode="after")
+    def one_source(self) -> "CustomMealLogInput":
+        if (self.custom_meal_id is None) == (self.meal is None):
+            raise ValueError("send exactly one of custom_meal_id or meal")
+        return self

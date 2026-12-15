@@ -312,7 +312,7 @@ class ConsumptionLog(Base):
             name="one_target_or_dish",
         ),
         CheckConstraint(
-            "meal_id IS NOT NULL OR food_id IS NOT NULL"
+            "is_custom OR meal_id IS NOT NULL OR food_id IS NOT NULL"
             " OR (grams_consumed IS NOT NULL AND grams_consumed > 0 AND servings_consumed IS NULL)",
             name="dish_requires_grams",
         ),
@@ -325,6 +325,13 @@ class ConsumptionLog(Base):
             "food_id IS NULL OR (grams_consumed IS NOT NULL AND grams_consumed > 0"
             " AND servings_consumed IS NULL)",
             name="food_requires_grams",
+        ),
+        CheckConstraint(
+            "NOT is_custom OR (meal_id IS NULL AND food_id IS NULL AND plan_item_id IS NULL"
+            " AND entry_label IS NOT NULL AND entry_group IS NOT NULL"
+            " AND servings_consumed IS NOT NULL AND servings_consumed > 0"
+            " AND grams_consumed IS NULL)",
+            name="custom_meal_fields",
         ),
         CheckConstraint("plan_item_id IS NULL OR meal_id IS NOT NULL", name="plan_item_needs_meal"),
         CheckConstraint("entry_group IS NULL OR meal_id IS NULL", name="entry_group_not_meal"),
@@ -356,6 +363,7 @@ class ConsumptionLog(Base):
     entry_label: Mapped[str | None] = mapped_column(Text, nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     client_uuid: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, unique=True)
+    is_custom: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     nutrients_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
 
 
