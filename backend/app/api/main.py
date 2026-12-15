@@ -20,6 +20,7 @@ from app.api.routers import (
     auth,
     catalog,
     consumption,
+    custom_meals,
     daily_activity,
     health,
     health_readings,

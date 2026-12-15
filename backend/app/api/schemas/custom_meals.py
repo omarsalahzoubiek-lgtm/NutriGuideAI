@@ -1,0 +1,53 @@
+"""Input for a private meal, with unknown nutrients represented by null."""
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+Amount = Annotated[float, Field(ge=0, le=100000, allow_inf_nan=False)]
+
+
+class ManualNutrients(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kcal: Amount | None = None
+    protein_g: Amount | None = None
+    carb_g: Amount | None = None
+    fat_g: Amount | None = None
+    fiber_g: Amount | None = None
+    sodium_mg: Amount | None = None
+    sugars_g: Amount | None = None
+    saturated_fat_g: Amount | None = None
+
+
+class CustomIngredient(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    label: Name
+    grams: float = Field(gt=0, le=3000, allow_inf_nan=False)
+    ingredient_id: int | None = Field(default=None, gt=0)
+
+
+class CustomMealInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Name
+    mode: Literal["NAME_ONLY", "INGREDIENTS", "MANUAL"]
+    items: list[CustomIngredient] = Field(default_factory=list, max_length=20)
+    nutrients: ManualNutrients | None = None
+
+    @model_validator(mode="after")
+    def check_mode(self) -> "CustomMealInput":
+        if self.mode == "NAME_ONLY" and (self.items or self.nutrients is not None):
+            raise ValueError("name-only meals cannot contain nutrition data")
+        if self.mode == "INGREDIENTS" and (not self.items or self.nutrients is not None):
+            raise ValueError("ingredient mode requires items and no manual totals")
+        if self.mode == "MANUAL" and (
+            self.nutrients is None or not self.nutrients.model_dump(exclude_none=True)
+        ):
+            raise ValueError("manual mode requires at least one nutrient")
+        return self
+
+
+class CustomMealOut(CustomMealInput):
+    id: int
