@@ -12,6 +12,7 @@ from app.api.schemas.common import NutrientTotals
 from app.api.schemas.consumption import (
     ConsumptionCreate,
     ConsumptionLogOut,
+    CustomMealLog,
     DishItemOut,
     DishLog,
     FoodLog,
@@ -19,6 +20,7 @@ from app.api.schemas.consumption import (
     MealLog,
     PlanItemLog,
 )
+from app.api.schemas.custom_meals import CustomMealLogInput
 from app.db.models.user import MealSlot
 from app.services.consumption import LogStatus
 from app.services.dish_logging import DishItemInput
@@ -33,6 +35,7 @@ _LOG_CODES = error_codes(
     "PROFILE_NOT_FOUND",
     "PLAN_ITEM_NOT_FOUND",
     "MEAL_NOT_FOUND",
+    "CUSTOM_MEAL_NOT_FOUND",
     "FOOD_NOT_FOUND",
     "INGREDIENT_NOT_FOUND",
     "PRODUCT_NOT_FOUND",
@@ -153,6 +156,12 @@ def create_consumption_log(
             meal_id=body.meal_id,
             servings_consumed=body.servings_consumed,
             slot=None if body.slot is None else body.slot.value,
+        )
+    elif isinstance(body, CustomMealLog):
+        view = create_log(
+            session, user_id, kind="CUSTOM", client_uuid=body.client_uuid,
+            consumed_at=body.consumed_at, now=now, lang=lang,
+            custom=CustomMealLogInput.model_validate(body.model_dump(exclude={"kind"})),
         )
     elif isinstance(body, DishLog):
         view = create_log(

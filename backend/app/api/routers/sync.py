@@ -11,7 +11,8 @@ from app.api.limiting import SYNC_RATE_LIMIT, limiter, plan_generation_key
 from app.api.routers.consumption import _out, dish_items
 from app.api.routers.health_readings import reading_input, reading_out
 from app.api.routers.plans import _plan
-from app.api.schemas.consumption import DishLog, FoodLog, MealLog, PlanItemLog
+from app.api.schemas.consumption import CustomMealLog, DishLog, FoodLog, MealLog, PlanItemLog
+from app.api.schemas.custom_meals import CustomMealLogInput
 from app.api.schemas.meal_prefs import MealPref
 from app.api.schemas.sync import (
     SyncActivityPut,
@@ -107,6 +108,8 @@ def _operation(op: SyncOperation) -> BatchOp:
             slot=None if slot is None else slot.value,
             label=log.label if isinstance(log, DishLog) else None,
             items=dish_items(log) if isinstance(log, DishLog) else None,
+            custom=(CustomMealLogInput.model_validate(log.model_dump(exclude={"kind"}))
+                    if isinstance(log, CustomMealLog) else None),
         )
     if isinstance(op, SyncReadingCreate):
         return ReadingCreateOp(op.op_id, op.reading.client_uuid, reading_input(op.reading))

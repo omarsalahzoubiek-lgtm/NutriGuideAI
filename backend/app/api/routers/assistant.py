@@ -7,6 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request
 from starlette.responses import StreamingResponse
 
+from app.ai.assistant.custom_plan_answers import custom_plan_answer
 from app.ai.assistant.pipeline import answer, decide, guarded, open_quota
 from app.ai.gateway import AiDisabled, AiGateway, MediaPart, generate_with_fallback, get_ai_gateway
 from app.api.deps import AppSettings, CurrentUser, DbSession, Now, get_current_user
@@ -89,6 +90,9 @@ def chat(
     text = body.messages[-1].text
     if decide(text).kind != "chat":
         return StreamingResponse(_sse(guarded(text)), media_type="text/event-stream")
+    private_answer = custom_plan_answer(session, user_id, now, body.locale, text)
+    if private_answer is not None:
+        return StreamingResponse(_sse(iter(private_answer)), media_type="text/event-stream")
     from app.services.ai_access import ai_enabled
 
     if not ai_enabled(settings):

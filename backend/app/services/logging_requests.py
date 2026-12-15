@@ -18,6 +18,7 @@ from uuid import UUID
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session, aliased
 
+from app.api.schemas.custom_meals import CustomMealLogInput
 from app.core.text import pick_name
 from app.db.models import (
     ConsumptionLog,
@@ -52,7 +53,7 @@ from app.services.consumption import (
     log_meal,
     log_plan_item,
 )
-from app.services.custom_meal_logging import correct_custom_meal
+from app.services.custom_meal_logging import correct_custom_meal, log_custom_meal
 from app.services.custom_plan_selection import lock_plan_selection
 from app.services.dish_logging import DishItemInput, items_of, log_dish
 from app.services.weight import CLOCK_SKEW_TOLERANCE, ClockSkewError
@@ -337,6 +338,7 @@ def create_log(
     slot: str | None = None,
     label: str | None = None,
     items: Sequence[DishItemInput] | None = None,
+    custom: CustomMealLogInput | None = None,
 ) -> LoggedConsumption:
     """Log one plan item, catalog meal, single food, or off-catalog dish (label + items)."""
     eaten = ensure_log_instant(session, user_id, consumed_at, now)
@@ -349,6 +351,10 @@ def create_log(
         )
         if result.status is LogStatus.CREATED:
             _accept(session, user_id, item, plan, servings_consumed, now)
+    elif kind == "CUSTOM":
+        if custom is None or custom.client_uuid != client_uuid or custom.consumed_at != consumed_at:
+            raise InputRejectedError("Missing or inconsistent custom meal data")
+        result = log_custom_meal(session, user_id, custom, now)
     elif kind == "MEAL":
         assert meal_id is not None and servings_consumed is not None
         active = session.execute(

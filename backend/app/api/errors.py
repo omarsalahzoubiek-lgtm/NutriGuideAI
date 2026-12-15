@@ -39,6 +39,7 @@ from app.services.consumption import (
     PlanItemAlreadyLoggedError,
     PlanItemNotFoundError,
 )
+from app.services.custom_meal_logging import CustomMealNotFoundError
 from app.services.custom_plan_selection import CustomPlanActiveError
 from app.services.dish_logging import IngredientNotFoundError
 from app.services.health_readings import ReadingNotFoundError
@@ -83,6 +84,7 @@ SERVICE_ERRORS: Mapping[type[Exception], tuple[int, str]] = {
     UnknownCodeError: (422, "UNKNOWN_CODE"),
     EmptySearchError: (422, "VALIDATION_ERROR"),
     PlanDateOutOfRangeError: (422, "VALIDATION_ERROR"),
+    CustomMealNotFoundError: (404, "CUSTOM_MEAL_NOT_FOUND"),
     CustomPlanActiveError: (409, "CUSTOM_PLAN_ACTIVE"),
     InputRejectedError: (422, "VALIDATION_ERROR"),
     EmailTakenError: (409, "EMAIL_TAKEN"),
@@ -175,6 +177,8 @@ PLANNED_ERROR_CODES: Final[tuple[str, ...]] = (
     "CLIENT_UUID_CONFLICT",
     "CLOCK_SKEW",
     "CONDITION_CONFLICT",
+    "CUSTOM_MEAL_NOT_FOUND",
+    "CUSTOM_PLAN_ACTIVE",
     "EMAIL_TAKEN",
     "FOOD_NOT_FOUND",
     "INCOMPLETE_NUTRITION",

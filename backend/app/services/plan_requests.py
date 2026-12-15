@@ -215,6 +215,8 @@ def _owned_item(session: Session, user_id: int, plan_item_id: int) -> tuple[Meal
     if row is None:
         raise PlanItemNotFoundError(f"plan item {plan_item_id} is not in a plan of user {user_id}")
     item, plan = row._tuple()
+    if active_custom_day(session, user_id, plan.date_from + timedelta(days=item.day_index)) is not None:
+        raise CustomPlanActiveError("A private plan is active on this date")
     return item, plan
 
 

@@ -14,6 +14,8 @@ from app.core.text import normalize_search_text
 from app.db.models import HealthReading, MealPlan, MealPlanItem, MealTranslation, UserProfile
 from app.services.common import zone
 from app.services.consumption import has_active_log, local_date
+from app.services.custom_plan_selection import active_custom_day
+from app.services.custom_plans import day_out
 from app.services.health_readings import classify
 from app.services.meal_filter import evaluate_meal, load_meal_facts, load_user_preferences
 from app.services.meal_catalog import summaries_for
@@ -90,6 +92,8 @@ class ToolContext:
 
 
 def _plan_on(session: Session, user_id: int, day: date) -> MealPlan | None:
+    if active_custom_day(session, user_id, day) is not None:
+        return None
     plan_id = current_plan_id(session, user_id, day)
     return None if plan_id is None else session.get(MealPlan, plan_id)
 
@@ -100,6 +104,11 @@ def get_today_summary(ctx: ToolContext, _args: dict[str, Any]) -> dict[str, Any]
     context = build_context(ctx.session, ctx.user_id, ctx.now)
     day = local_date(ctx.session, ctx.user_id, ctx.now)
     plan = _plan_on(ctx.session, ctx.user_id, day)
+    private = active_custom_day(ctx.session, ctx.user_id, day)
+    if private is not None:
+        view = day_out(ctx.session, private)
+        return {**context.to_prompt(), "has_plan": True, "source": view.source,
+                "completed": view.completed, "total": view.total}
     return {**context.to_prompt(), "has_plan": plan is not None}
 
 
@@ -110,6 +119,13 @@ def get_plan_day(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
         if isinstance(raw, str) and raw.strip()
         else local_date(ctx.session, ctx.user_id, ctx.now)
     )
+    private = active_custom_day(ctx.session, ctx.user_id, day)
+    if private is not None:
+        view = day_out(ctx.session, private)
+        # Free-text private recipe names are never sent through external AI tools.
+        return {"date": day.isoformat(), "has_plan": True, "items": [],
+                "source": view.source, "completed": view.completed, "total": view.total,
+                "private_details": "Open Today or ask for today's plan directly."}
     plan = _plan_on(ctx.session, ctx.user_id, day)
     if plan is None:
         return {"date": day.isoformat(), "has_plan": False, "items": []}

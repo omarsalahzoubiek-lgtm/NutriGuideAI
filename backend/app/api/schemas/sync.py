@@ -14,6 +14,7 @@ from app.api.schemas.common import with_example
 from app.api.schemas.consumption import (
     CONSUMPTION_LOG_EXAMPLE,
     ConsumptionLogOut,
+    CustomMealLog,
     DishLog,
     FoodLog,
     MealLog,
@@ -42,7 +43,7 @@ class SyncConsumptionCreate(BaseModel):
 
     op: Literal["CONSUMPTION_CREATE"]
     op_id: UUID
-    log: Annotated[PlanItemLog | MealLog | FoodLog | DishLog, Field(discriminator="kind")]
+    log: Annotated[PlanItemLog | MealLog | FoodLog | DishLog | CustomMealLog, Field(discriminator="kind")]
 
 
 class SyncConsumptionCorrect(BaseModel):

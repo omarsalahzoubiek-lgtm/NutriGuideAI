@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from app.api.schemas.common import NutrientTotals, with_example
+from app.api.schemas.custom_meals import CustomMealLogInput
 from app.db.models.user import MealSlot
 
 LOG_NUTRIENTS = {
@@ -122,8 +123,12 @@ class DishLog(BaseModel):
     slot: MealSlot | None = None
 
 
+class CustomMealLog(CustomMealLogInput):
+    kind: Literal["CUSTOM"]
+
+
 ConsumptionCreate = Annotated[
-    PlanItemLog | MealLog | FoodLog | DishLog, Field(discriminator="kind")
+    PlanItemLog | MealLog | FoodLog | DishLog | CustomMealLog, Field(discriminator="kind")
 ]
 
 

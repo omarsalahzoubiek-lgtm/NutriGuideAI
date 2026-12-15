@@ -13,6 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.api.schemas.custom_meals import CustomMealLogInput
 from app.db.models import ConsumptionLog, WaterLog
 from app.services.consumption import LogStatus
 from app.services.daily_activity import ActivityInput, ActivityStatus, upsert_activity
@@ -55,6 +56,7 @@ class ConsumptionCreateOp:
     slot: str | None = None
     label: str | None = None
     items: Sequence[DishItemInput] | None = None
+    custom: CustomMealLogInput | None = None
 
 
 @dataclass(frozen=True)
@@ -219,6 +221,7 @@ def _apply(
             slot=operation.slot,
             label=operation.label,
             items=operation.items,
+            custom=operation.custom,
         )
         return _done(operation.op_id, _log_status(view.status), view.log_id)
     if isinstance(operation, ReadingCreateOp | ReadingUpdateOp | ReadingDeleteOp):
