@@ -8,6 +8,7 @@ import '../../plan/data/plan_providers.dart';
 import '../../plan/data/plan_sync.dart';
 import '../../plan/domain/plan_dates.dart';
 import '../data/custom_nutrition_api.dart';
+import '../domain/plan_draft.dart';
 import 'custom_nutrition_sheet.dart';
 
 class CustomDayPanel extends ConsumerStatefulWidget {
@@ -80,7 +81,7 @@ class _CustomDayPanelState extends ConsumerState<CustomDayPanel> {
         context: context,
         builder: (context) => StatefulBuilder(
           builder: (context, setDialogState) {
-            final value = double.tryParse(controller.text);
+            final value = planNumber(controller.text);
             return AlertDialog(
               title: Text(AppLocalizations.of(context).customNutritionServings),
               content: TextField(
@@ -225,6 +226,7 @@ class _CustomDayPanelState extends ConsumerState<CustomDayPanel> {
                               date: date,
                               addToDay: true,
                               replaceId: item['id'] as int,
+                              initialItem: item,
                             );
                           },
                     child: Text(

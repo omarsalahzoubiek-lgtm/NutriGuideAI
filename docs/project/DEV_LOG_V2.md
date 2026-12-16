@@ -655,3 +655,31 @@ with a syntactically valid test DATABASE_URL (no connection). Flutter affected
 suite: 147 passed after fixing assistant transport layering and navigation
 visibility/timing; analyzer clean. The first run (126 passed, 3 failed)
 identified those defects and was not suppressed. No device build performed.
+
+## 2026-12-16 — structured custom plan editor
+Branch feature/custom-nutrition-plans, parent ab6c874. The free-form plan
+box required wire tokens, treated unclassified lines as snacks, and could
+activate only the first day by default. The root screen now separates day
+and meal entry from period review. It can open rich templates and saved
+meals, copy days and edit individual portions and times. Ambiguous imported
+slots require a choice. Activation defaults to the full template. Extra
+days require repeat. The server's activation warning challenge is shown
+in the app language before acknowledgment, and a cancelled challenge
+leaves the saved template inactive. No planner, target or server changes.
+
+Flutter 3.47.7 / Dart 3.13.5. flutter gen-l10n, flutter analyze --no-pub
+(clean), dart format --output=none --set-exit-if-changed (11 files unchanged).
+Two early widget cases timed out because the background loading bar kept
+animating behind dialogs. Hide it while the route is covered. Final command
+from mobile/ (45 passed, no failures):
+
+    flutter test --no-pub --concurrency=2 test/features/custom_nutrition test/app/smart_add_test.dart test/features/plan/shell_and_plan_screens_test.dart test/features/logging/logging_screens_test.dart test/architecture/layer_imports_test.dart
+
+Tests use fake APIs and cover AR/EN, dark/light at 320x640, repeat validation
+at 1.3 text scale, unclassified imports, draft/activation separation, rich
+template retention, cancellation, and copied days. Existing shell fixtures
+return HTTP 400 on unmocked day requests and the multi-theme test emits
+Drift instance warnings. No live backend, device, or external OCR validation.
+Actual widget renders at 383x802 with example data are in
+mobile/docs/screenshots/custom_plan/. Source contracts: backend/app/api/schemas/custom_plans.py,
+backend/app/api/schemas/custom_meals.py and backend/app/services/custom_plans.py.

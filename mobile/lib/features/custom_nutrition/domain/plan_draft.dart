@@ -19,44 +19,104 @@ Map<String, dynamic> privateMeal(
   };
 }
 
+/// Normalize digits in numeric fields only. Preserve the original meal names.
+String latinDigits(String input) => input.replaceAllMapped(
+  RegExp('[٠-٩۰-۹]'),
+  (match) => (match[0]!.codeUnitAt(0) & 15).toString(),
+);
+
+double? planNumber(String input) {
+  final value = latinDigits(input.trim()).replaceAll(RegExp('[٫,،]'), '.');
+  if (!RegExp(r'^(?:[0-9]+(?:\.[0-9]{0,3})?|\.[0-9]{1,3})$').hasMatch(value)) {
+    return null;
+  }
+  final parsed = double.tryParse(value);
+  return parsed != null && parsed.isFinite ? parsed : null;
+}
+
+const _slotNames = <String, String>{
+  'فطور': 'BREAKFAST',
+  'إفطار': 'BREAKFAST',
+  'افطار': 'BREAKFAST',
+  'الفطور': 'BREAKFAST',
+  'الإفطار': 'BREAKFAST',
+  'الافطار': 'BREAKFAST',
+  'غداء': 'LUNCH',
+  'الغداء': 'LUNCH',
+  'عشاء': 'DINNER',
+  'العشاء': 'DINNER',
+  'سناك': 'SNACK',
+  'وجبة خفيفة': 'SNACK',
+  'BREAKFAST': 'BREAKFAST',
+  'LUNCH': 'LUNCH',
+  'DINNER': 'DINNER',
+  'SNACK': 'SNACK',
+};
+
+/// An unlabelled line needs a choice in the editor before it can be submitted.
 List<Map<String, dynamic>> parsePlanDraft(String input) {
   if (input.length > 12000) throw const FormatException('length');
   final result = <Map<String, dynamic>>[];
   var items = <Map<String, dynamic>>[];
   void finishDay() {
     if (items.isEmpty) return;
-    if (items.length > 20) throw const FormatException('day_size');
     result.add({'items': items});
     items = [];
   }
 
-  for (final raw in input.split(RegExp(r'\r?\n'))) {
-    final line = raw.trim();
-    if (line.isEmpty) {
+  final clock = RegExp(r'^([0-9٠-٩۰-۹]{1,2}):([0-9٠-٩۰-۹]{2})(?:\s+|$)');
+  final heading = RegExp(
+    r'^(?:day\s+\d+|اليوم\s+(?:\d+|الأول|الاول|الثاني|الثالث|الرابع|الخامس|السادس|السابع))\s*:?$',
+    caseSensitive: false,
+  );
+  for (final (index, raw) in input.split(RegExp(r'\r?\n')).indexed) {
+    var line = raw.trim().replaceFirst(RegExp(r'^[-•*]\s+'), '');
+    if (line.isEmpty || heading.hasMatch(latinDigits(line))) {
       finishDay();
       continue;
     }
-    final fields = line.split('|').map((s) => s.trim()).toList();
-    if (fields.length != 1 && fields.length != 3) {
-      throw const FormatException('line_format');
+    Never invalid() => throw FormatException('line', input, index + 1);
+    if (items.length >= 20 || result.length >= 31) {
+      throw const FormatException('days');
     }
-    final slot = fields.length == 3 ? fields[1].toUpperCase() : 'SNACK';
-    final time = fields.length == 3 ? fields[0] : '';
-    if (!customSlots.contains(slot) ||
-        (time.isNotEmpty &&
-            !RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(time))) {
-      throw const FormatException('slot_time');
+    String? slot;
+    String? time;
+    if (line.contains('|')) {
+      final fields = line.split('|').map((s) => s.trim()).toList();
+      if (fields.length != 3) invalid();
+      time = fields.first.isEmpty ? null : fields.first;
+      slot = _slotNames[fields[1].toUpperCase()];
+      if (slot == null) invalid();
+      line = fields.last;
+    } else {
+      // Recognize explicit labels and times in either order.
+      for (var i = 0; i < 2; i++) {
+        final match = clock.firstMatch(line);
+        if (match != null && time == null) {
+          time = match[0]!.trim();
+          line = line.substring(match.end).trim();
+          continue;
+        }
+        final label = RegExp(r'^([^:：–—-]+?)\s*[:：–—-]\s*').firstMatch(line);
+        if (label != null && slot == null) {
+          slot = _slotNames[label[1]!.trim().toUpperCase()];
+          if (slot != null) line = line.substring(label.end).trim();
+        }
+      }
     }
+    if (time != null) {
+      time = latinDigits(time).padLeft(5, '0');
+      if (!RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(time)) invalid();
+    }
+    if (line.isEmpty || line.length > 120) invalid();
     items.add({
-      'meal': privateMeal(fields.last),
+      'meal': privateMeal(line),
       'slot': slot,
-      if (time.isNotEmpty) 'clock_time': time,
+      'clock_time': ?time,
       'servings': 1,
     });
   }
   finishDay();
-  if (result.isEmpty || result.length > 31) {
-    throw const FormatException('days');
-  }
+  if (result.isEmpty) throw const FormatException('days');
   return result;
 }

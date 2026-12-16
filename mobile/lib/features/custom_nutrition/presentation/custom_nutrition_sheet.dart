@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
 import '../../logging/data/logging_providers.dart';
 import '../../plan/data/plan_providers.dart';
@@ -13,38 +15,55 @@ import '../../plan/domain/plan_dates.dart';
 import '../data/custom_nutrition_api.dart';
 import '../domain/plan_draft.dart';
 
+part 'plan_editor.dart';
+
 Future<void> openCustomNutrition(
   BuildContext context, {
   required String date,
   bool plan = false,
   int? replaceId,
+  Json? initialItem,
   bool addToDay = false,
-}) => showAppSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  builder: (_) =>
-      _Editor(date: date, plan: plan, replaceId: replaceId, addToDay: addToDay),
-);
+}) async {
+  await Navigator.of(context, rootNavigator: true).push<void>(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => plan
+          ? _PlanEditor(date: date)
+          : _Editor(
+              date: date,
+              replaceId: replaceId,
+              initialItem: initialItem,
+              addToDay: addToDay,
+            ),
+    ),
+  );
+}
 
 class _Editor extends ConsumerStatefulWidget {
   const _Editor({
     required this.date,
-    required this.plan,
-    required this.addToDay,
+    this.addToDay = false,
+    this.inPlan = false,
+    this.initialItem,
     this.replaceId,
   });
   final String date;
-  final bool plan;
+  final bool inPlan;
   final bool addToDay;
+  final Json? initialItem;
   final int? replaceId;
-
   @override
   ConsumerState<_Editor> createState() => _EditorState();
 }
 
 class _EditorState extends ConsumerState<_Editor> {
+  final form = GlobalKey<FormState>();
+  final details = ExpansibleController();
+  bool get scheduled => widget.addToDay || widget.inPlan;
+  AppLocalizations get l => AppLocalizations.of(context);
   final name = TextEditingController();
-  final draft = TextEditingController();
+
   final kcal = TextEditingController();
   final protein = TextEditingController();
   final carb = TextEditingController();
@@ -58,26 +77,32 @@ class _EditorState extends ConsumerState<_Editor> {
   final ingredients = <Json>[];
   bool ingredientMode = false;
   Json? preview;
-  final target = TextEditingController();
-  final duration = TextEditingController(text: '1');
   final servings = TextEditingController(text: '1');
-  var source = 'USER';
-  var slot = 'SNACK';
-  var repeat = false;
+
+  String? slot;
+
   var busy = false;
   var save = false;
   var log = true;
   String? time;
   String? error;
   int? savedMealId;
-  int? savedPlanId;
-  late String start = widget.date;
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.initialItem;
+    if (item != null) {
+      slot = item['slot'] as String?;
+      time = item['clock_time'] as String?;
+      servings.text = displayAmount(item['servings']);
+      _fillMeal(jsonObject(item['meal']));
+    }
+  }
 
   @override
   void dispose() {
     for (final controller in [
       name,
-      draft,
       kcal,
       protein,
       carb,
@@ -88,18 +113,17 @@ class _EditorState extends ConsumerState<_Editor> {
       saturated,
       ingredient,
       grams,
-      target,
-      duration,
       servings,
     ]) {
       controller.dispose();
     }
+    details.dispose();
     super.dispose();
   }
 
   double? _number(TextEditingController c) {
     if (c.text.trim().isEmpty) return null;
-    final value = double.tryParse(c.text.trim());
+    final value = planNumber(c.text);
     if (value == null || !value.isFinite) {
       throw const FormatException('number');
     }
@@ -117,6 +141,9 @@ class _EditorState extends ConsumerState<_Editor> {
   Json _meal() {
     if (ingredientMode) {
       final label = privateMeal(name.text)['name'];
+      if (ingredient.text.trim().isNotEmpty || grams.text.trim().isNotEmpty) {
+        throw const FormatException('pending_ingredient');
+      }
       if (ingredients.isEmpty || ingredients.length > 20) {
         throw const FormatException('ingredients');
       }
@@ -145,7 +172,7 @@ class _EditorState extends ConsumerState<_Editor> {
     final label = ingredient.text.trim();
     final amount = _number(grams);
     if (label.isEmpty ||
-        label.length > 120 ||
+        label.length > (catalog ? 60 : 120) ||
         amount == null ||
         amount <= 0 ||
         amount > 3000 ||
@@ -203,12 +230,16 @@ class _EditorState extends ConsumerState<_Editor> {
     });
     try {
       await action();
-    } on FormatException {
+    } on FormatException catch (e) {
       if (mounted) {
         setState(
-          () =>
-              error = AppLocalizations.of(context)
-                  .customNutritionCheckTheNameNumbersAnd,
+          () => error = switch (e.message) {
+            'number' || 'nutrients' => l.planNumberError,
+            'ingredient' || 'ingredients' => l.planIngredientError,
+            'pending_ingredient' => l.planPendingIngredient,
+            'meal_name' => l.planNameError,
+            _ => l.customNutritionCheckTheNameNumbersAnd,
+          },
         );
       }
     } on Object {
@@ -258,165 +289,72 @@ class _EditorState extends ConsumerState<_Editor> {
     if (mounted) Navigator.pop(context);
   }
 
-  Future<void> _submitMeal() => _run(() async {
-    final meal = _meal();
-    final amount = _portion();
-    final api = ref.read(customNutritionApiProvider);
-    if (widget.addToDay) {
-      final change = <String, dynamic>{
-        'item': {
+  Future<void> _submitMeal() async {
+    if (!form.currentState!.validate() ||
+        ((scheduled || log) && slot == null)) {
+      setState(
+        () => error = (scheduled || log) && slot == null
+            ? l.planMissing
+            : name.text.trim().isEmpty || name.text.trim().length > 120
+            ? l.planNameError
+            : l.planPortionError,
+      );
+      return;
+    }
+    await _run(() async {
+      final meal = _meal();
+      final amount = _portion();
+      final api = ref.read(customNutritionApiProvider);
+      if (widget.inPlan) {
+        Navigator.pop(context, <String, dynamic>{
           'meal': meal,
           'slot': slot,
           'servings': amount,
           'clock_time': time,
-        },
-        'replace_item_id': widget.replaceId,
-        'acknowledge_warnings': false,
-      };
-      try {
-        await api.changeDay(widget.date, change);
-      } on Object catch (e) {
-        final warnings = customWarningCodes(e);
-        if (warnings.isEmpty) rethrow;
-        if (!mounted ||
-            !await _confirm(
-              AppLocalizations.of(context).customNutritionReviewWarnings,
-              warningText(context, warnings),
-            )) {
-          return;
-        }
-        change['acknowledge_warnings'] = true;
-        await api.changeDay(widget.date, change);
-      }
-      if (mounted) await _updated();
-      return;
-    }
-    if (save) {
-      final saved = await api.saveMeal(meal, id: savedMealId);
-      savedMealId = saved['id'] as int;
-    }
-    if (log) {
-      await ref
-          .read(loggingRepositoryProvider)
-          .logCustomMeal(meal: meal, servings: amount, slot: slot);
-    }
-    if (mounted) Navigator.pop(context);
-  });
-
-  Json _plan() {
-    final label = name.text.trim();
-    final goal = _number(target);
-    if (label.isEmpty ||
-        label.length > 120 ||
-        (goal != null && (goal <= 0 || goal > 10000))) {
-      throw const FormatException('plan');
-    }
-    return {
-      'name': label,
-      'source': source,
-      'target_kcal': goal,
-      'days': parsePlanDraft(draft.text),
-    };
-  }
-
-  Future<void> _savePlan({required bool activate}) => _run(() async {
-    final api = ref.read(customNutritionApiProvider);
-    final plan = _plan();
-    final days = int.tryParse(duration.text);
-    if (activate &&
-        (days == null ||
-            days < 1 ||
-            days > 92 ||
-            (!repeat && days > (plan['days'] as List).length))) {
-      throw const FormatException('duration');
-    }
-    if (activate) {
-      final warnings = await api.warnings(plan);
-      if (!mounted ||
-          !await _confirm(
-            AppLocalizations.of(context).customNutritionActivatePlan,
-            '$start · $days\n${warningText(context, warnings)}',
-          )) {
+        });
         return;
       }
-    }
-    final saved = await api.savePlan(plan, id: savedPlanId);
-    savedPlanId = saved['id'] as int;
-    if (activate) {
-      final activation = {
-        'start_date': start,
-        'duration_days': days,
-        'repeat': repeat,
-        // Always obtain the server's final warnings if they changed.
-        'acknowledge_warnings': false,
-      };
-      try {
-        await api.activate(savedPlanId!, activation);
-      } on Object catch (e) {
-        final codes = customWarningCodes(e);
-        if (codes.isEmpty) rethrow;
-        if (!mounted ||
-            !await _confirm(
-              AppLocalizations.of(context).customNutritionConfirmWarnings,
-              warningText(context, codes),
-            )) {
-          return;
+      if (widget.addToDay) {
+        final change = <String, dynamic>{
+          'item': {
+            'meal': meal,
+            'slot': slot,
+            'servings': amount,
+            'clock_time': time,
+          },
+          'replace_item_id': widget.replaceId,
+          'acknowledge_warnings': false,
+        };
+        try {
+          await api.changeDay(widget.date, change);
+        } on Object catch (e) {
+          final warnings = customWarningCodes(e);
+          if (warnings.isEmpty) rethrow;
+          if (!mounted ||
+              !await _confirm(
+                AppLocalizations.of(context).customNutritionReviewWarnings,
+                warningText(context, warnings),
+              )) {
+            return;
+          }
+          change['acknowledge_warnings'] = true;
+          await api.changeDay(widget.date, change);
         }
-        activation['acknowledge_warnings'] = true;
-        await api.activate(savedPlanId!, activation);
+        if (mounted) await _updated();
+        return;
       }
-    }
-    if (mounted) await _updated();
-  });
-
-  Future<void> _pickImage() => _run(() async {
-    if (!await _confirm(
-      AppLocalizations.of(context).customNutritionImportPhoto,
-      AppLocalizations.of(context).customNutritionThePhotoWillBeSent,
-    )) {
-      return;
-    }
-    final image = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-      maxHeight: 1600,
-      imageQuality: 85,
-    );
-    if (image == null || !mounted) return;
-    final bytes = await image.readAsBytes();
-    if (bytes.length > 2 * 1024 * 1024) throw const FormatException('image');
-    final label = image.name.toLowerCase();
-    final mime =
-        image.mimeType ??
-        (label.endsWith('.png')
-            ? 'image/png'
-            : label.endsWith('.webp')
-            ? 'image/webp'
-            : 'image/jpeg');
-    final text = await ref
-        .read(customNutritionApiProvider)
-        .imageDraft(bytes, mime);
-    if (mounted) setState(() => draft.text = text);
-  });
-
-  Future<void> _pickPdf() => _run(() async {
-    if (!await _confirm(
-      AppLocalizations.of(context).customNutritionImportPdf,
-      AppLocalizations.of(context).customNutritionUpTo5PagesAnd,
-    )) {
-      return;
-    }
-    final pages = await const MethodChannel('nutriguide/plan_pdf')
-        .invokeListMethod<Uint8List>('pickPages');
-    if (pages == null || pages.isEmpty || !mounted) return;
-    final api = ref.read(customNutritionApiProvider);
-    final parts = <String>[];
-    for (final page in pages) {
-      parts.add(await api.imageDraft(page, 'image/jpeg'));
-      if (!mounted) return;
-    }
-    setState(() => draft.text = parts.join('\n\n'));
-  });
+      if (save) {
+        final saved = await api.saveMeal(meal, id: savedMealId);
+        savedMealId = saved['id'] as int;
+      }
+      if (log) {
+        await ref
+            .read(loggingRepositoryProvider)
+            .logCustomMeal(meal: meal, servings: amount, slot: slot!);
+      }
+      if (mounted) Navigator.pop(context);
+    });
+  }
 
   Future<void> _loadMeal() => _run(() async {
     final meals = await ref.read(customNutritionApiProvider).meals();
@@ -437,69 +375,31 @@ class _EditorState extends ConsumerState<_Editor> {
       ),
     );
     if (selected == null || !mounted) return;
-    final nutrition = selected['nutrients'] as Map?;
-    setState(() {
-      ingredientMode = selected['mode'] == 'INGREDIENTS';
-      ingredients
-        ..clear()
-        ..addAll((selected['items'] as List? ?? []).map(jsonObject));
-      preview = null;
-      savedMealId = selected['id'] as int;
-      name.text = selected['name'] as String;
-      kcal.text = nutrition?['kcal']?.toString() ?? '';
-      protein.text = nutrition?['protein_g']?.toString() ?? '';
-      carb.text = nutrition?['carb_g']?.toString() ?? '';
-      fat.text = nutrition?['fat_g']?.toString() ?? '';
-      fiber.text = nutrition?['fiber_g']?.toString() ?? '';
-      sodium.text = nutrition?['sodium_mg']?.toString() ?? '';
-      sugars.text = nutrition?['sugars_g']?.toString() ?? '';
-      saturated.text = nutrition?['saturated_fat_g']?.toString() ?? '';
-    });
+    setState(() => _fillMeal(selected));
+    if (selected['mode'] != 'NAME_ONLY') details.expand();
   });
 
-  Future<void> _loadPlan() => _run(() async {
-    final plans = await ref.read(customNutritionApiProvider).plans();
-    if (!mounted) return;
-    final chosen = await showDialog<Json>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(AppLocalizations.of(context).customNutritionSavedPlans),
-        children: [
-          if (plans.isEmpty)
-            Text(AppLocalizations.of(context).customNutritionNoSavedPlans),
-          for (final plan in plans)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, plan),
-              child: Text(plan['name'] as String),
-            ),
-        ],
-      ),
-    );
-    if (chosen == null || !mounted) return;
-    final parts = <String>[];
-    for (final day in chosen['days'] as List) {
-      final lines = <String>[];
-      for (final item in day['items'] as List) {
-        final meal = item['meal'] as Map;
-        final label = meal['name'] as String;
-        if (meal['mode'] != 'NAME_ONLY' ||
-            item['servings'] != 1 ||
-            label.contains('|') ||
-            label.contains('\n')) {
-          throw const FormatException('complex_template');
-        }
-        lines.add('${item['clock_time'] ?? ''} | ${item['slot']} | $label');
-      }
-      parts.add(lines.join('\n'));
-    }
-    setState(() {
-      savedPlanId = chosen['id'] as int;
-      name.text = chosen['name'] as String;
-      source = chosen['source'] as String;
-      target.text = chosen['target_kcal']?.toString() ?? '';
-      draft.text = parts.join('\n\n');
-    });
-  });
+  void _fillMeal(Json selected) {
+    final nutrition = selected['nutrients'] as Map?;
+    ingredient.clear();
+    grams.clear();
+
+    ingredientMode = selected['mode'] == 'INGREDIENTS';
+    ingredients
+      ..clear()
+      ..addAll((selected['items'] as List? ?? []).map(jsonObject));
+    preview = null;
+    savedMealId = scheduled ? null : selected['id'] as int?;
+    name.text = selected['name'] as String;
+    kcal.text = nutrition?['kcal']?.toString() ?? '';
+    protein.text = nutrition?['protein_g']?.toString() ?? '';
+    carb.text = nutrition?['carb_g']?.toString() ?? '';
+    fat.text = nutrition?['fat_g']?.toString() ?? '';
+    fiber.text = nutrition?['fiber_g']?.toString() ?? '';
+    sodium.text = nutrition?['sodium_mg']?.toString() ?? '';
+    sugars.text = nutrition?['sugars_g']?.toString() ?? '';
+    saturated.text = nutrition?['saturated_fat_g']?.toString() ?? '';
+  }
 
   Widget field(
     TextEditingController controller,
@@ -512,7 +412,9 @@ class _EditorState extends ConsumerState<_Editor> {
       enabled: !busy,
       controller: controller,
       onChanged: (_) {
-        if (preview != null) setState(() => preview = null);
+        if (controller == kcal || preview != null) {
+          setState(() => preview = null);
+        }
       },
       maxLines: lines,
       keyboardType: numeric
@@ -524,249 +426,283 @@ class _EditorState extends ConsumerState<_Editor> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
+    final colors = context.appColors;
+    return Scaffold(
+      backgroundColor: colors.bg,
+      appBar: AppBar(
+        title: Text(
+          widget.inPlan
+              ? (widget.initialItem == null
+                    ? l.planAddMore
+                    : l.customNutritionEditReplace)
+              : l.customNutritionCustomMeal,
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                widget.plan
-                    ? AppLocalizations.of(context).customNutritionCustomPlan
-                    : AppLocalizations.of(context).customNutritionCustomMeal,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              if (!widget.addToDay)
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : widget.plan
-                      ? _loadPlan
-                      : _loadMeal,
-                  child: Text(
-                    AppLocalizations.of(context).customNutritionOpenSavedItems,
-                  ),
-                ),
-              field(name, AppLocalizations.of(context).customNutritionName),
-              if (widget.plan) ...[
-                DropdownButtonFormField<String>(
-                  initialValue: source,
-                  items: [
-                    DropdownMenuItem(
-                      value: 'USER',
-                      child: Text(
-                        AppLocalizations.of(context).customNutritionPersonal,
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: 'NUTRITIONIST',
-                      child: Text(
-                        AppLocalizations.of(context)
-                            .customNutritionDietitianUserEntered,
-                      ),
-                    ),
-                  ],
-                  onChanged: busy ? null : (v) => setState(() => source = v!),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  AppLocalizations.of(context)
-                      .customNutritionOneMealPerLineBlank,
-                ),
-                TextButton.icon(
-                  onPressed: busy ? null : _pickImage,
-                  icon: const Icon(Icons.image_outlined),
-                  label: Text(
-                    AppLocalizations.of(context)
-                        .customNutritionExtractTextFromPhoto,
-                  ),
-                ),
-                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
-                  TextButton.icon(
-                    onPressed: busy ? null : _pickPdf,
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
-                    label: Text(
-                      AppLocalizations.of(context).customNutritionImportPdf,
-                    ),
-                  ),
-                field(
-                  draft,
-                  AppLocalizations.of(context).customNutritionMealsToReview,
-                  lines: 6,
-                ),
-                field(
-                  target,
-                  AppLocalizations.of(context)
-                      .customNutritionSeparatePlanTargetOptional,
-                  numeric: true,
-                ),
-                OutlinedButton(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final today = dateOnly(ref.read(planClockProvider)());
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: dateFromIso(start).isBefore(today)
-                                ? today
-                                : dateFromIso(start),
-                            firstDate: today,
-                            lastDate: today.add(const Duration(days: 365)),
-                          );
-                          if (picked != null && mounted) {
-                            setState(() => start = isoDate(picked));
-                          }
+      ),
+      body: SafeArea(
+        child: Form(
+          key: form,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppCard(
+                  flat: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        key: const Key('meal-name'),
+                        controller: name,
+                        enabled: !busy,
+                        decoration: InputDecoration(
+                          labelText: l.planMealName,
+                          hintText: l.planMealHint,
+                          errorMaxLines: 3,
+                        ),
+                        onChanged: (_) {
+                          if (preview != null) setState(() => preview = null);
                         },
-                  child: Text(
-                    '${AppLocalizations.of(context).customNutritionStartDate}: $start',
+                        validator: (s) =>
+                            s == null ||
+                                s.trim().isEmpty ||
+                                s.trim().length > 120
+                            ? l.planNameError
+                            : null,
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: busy ? null : _loadMeal,
+                          icon: const Icon(Icons.bookmark_border),
+                          label: Text(l.customNutritionSavedMeals),
+                        ),
+                      ),
+                      Text(
+                        l.planSlot,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final v in customSlots)
+                            ChoiceChip(
+                              key: Key('slot-$v'),
+                              label: Text(slotText(context, v)),
+                              selected: slot == v,
+                              onSelected: busy
+                                  ? null
+                                  : (_) => setState(() {
+                                      slot = v;
+                                      error = null;
+                                    }),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('servings'),
+                        enabled: !busy,
+                        controller: servings,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: l.customNutritionServings,
+                          errorMaxLines: 4,
+                        ),
+                        validator: (s) {
+                          final v = planNumber(s ?? '');
+                          return v == null || v < 0.001 || v > 10
+                              ? l.planPortionError
+                              : null;
+                        },
+                      ),
+                      if (scheduled)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextButton.icon(
+                                icon: const Icon(Icons.schedule),
+                                label: Text(
+                                  time ?? l.customNutritionOptionalTime,
+                                ),
+                                onPressed: busy
+                                    ? null
+                                    : () async {
+                                        final t = time;
+                                        final picked = await showTimePicker(
+                                          context: context,
+                                          initialTime: t == null
+                                              ? TimeOfDay.now()
+                                              : TimeOfDay(
+                                                  hour: int.parse(
+                                                    t.substring(0, 2),
+                                                  ),
+                                                  minute: int.parse(
+                                                    t.substring(3),
+                                                  ),
+                                                ),
+                                        );
+                                        if (picked != null && mounted) {
+                                          setState(
+                                            () => time =
+                                                '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}',
+                                          );
+                                        }
+                                      },
+                              ),
+                            ),
+                            if (time != null)
+                              IconButton(
+                                tooltip: l.planTimeClear,
+                                onPressed: busy
+                                    ? null
+                                    : () => setState(() => time = null),
+                                icon: const Icon(Icons.close),
+                              ),
+                          ],
+                        ),
+                    ],
                   ),
                 ),
-                field(
-                  duration,
-                  AppLocalizations.of(context).customNutritionDays192,
-                  numeric: true,
-                ),
-                SwitchListTile(
-                  value: repeat,
-                  onChanged: busy ? null : (v) => setState(() => repeat = v),
-                  title: Text(
-                    AppLocalizations.of(context).customNutritionRepeatSchedule,
-                  ),
-                ),
-              ] else ...[
-                Text(
-                  AppLocalizations.of(context)
-                      .customNutritionLeaveUnknownValuesBlankValues,
-                ),
-                SwitchListTile(
-                  value: ingredientMode,
-                  onChanged: busy
-                      ? null
-                      : (v) => setState(() {
-                          ingredientMode = v;
-                          preview = null;
-                        }),
-                  title: Text(
-                    AppLocalizations.of(context)
-                        .customNutritionEnterIngredients,
-                  ),
-                ),
-                if (ingredientMode) ...[
-                  for (final (index, part) in ingredients.indexed)
-                    ListTile(
-                      title: Text(part['label'] as String),
-                      subtitle: Text("${part['grams']} g"),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.remove_circle_outline),
-                        onPressed: busy
+                const SizedBox(height: 12),
+                AppCard(
+                  flat: true,
+                  child: ExpansionTile(
+                    controller: details,
+                    initiallyExpanded:
+                        widget.initialItem != null &&
+                        jsonObject(widget.initialItem!['meal'])['mode'] !=
+                            'NAME_ONLY',
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: EdgeInsets.zero,
+                    shape: const Border(),
+                    title: Text(l.planNutrition),
+                    children: [
+                      Text(l.customNutritionLeaveUnknownValuesBlankValues),
+                      SwitchListTile(
+                        value: ingredientMode,
+                        onChanged: busy
                             ? null
-                            : () => setState(() {
-                                ingredients.removeAt(index);
+                            : (v) => setState(() {
+                                ingredientMode = v;
                                 preview = null;
                               }),
+                        title: Text(
+                          AppLocalizations.of(context)
+                              .customNutritionEnterIngredients,
+                        ),
                       ),
-                    ),
-                  field(
-                    ingredient,
-                    AppLocalizations.of(context).customNutritionIngredientName,
-                  ),
-                  field(
-                    grams,
-                    AppLocalizations.of(context).customNutritionGrams,
-                    numeric: true,
-                  ),
-                  OutlinedButton(
-                    onPressed: busy
-                        ? null
-                        : () => _addIngredient(catalog: true),
-                    child: Text(
-                      AppLocalizations.of(context)
-                          .customNutritionSearchCatalogAndAdd,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => _addIngredient(catalog: false),
-                    child: Text(
-                      AppLocalizations.of(context)
-                          .customNutritionAddUnmatchedIngredient,
-                    ),
-                  ),
-                ] else ...[
-                  field(
-                    kcal,
-                    AppLocalizations.of(context).customNutritionEnergyKcal,
-                    numeric: true,
-                  ),
-                  field(
-                    protein,
-                    AppLocalizations.of(context).customNutritionProteinG,
-                    numeric: true,
-                  ),
-                  field(
-                    carb,
-                    AppLocalizations.of(context).customNutritionCarbsG,
-                    numeric: true,
-                  ),
-                  field(
-                    fat,
-                    AppLocalizations.of(context).customNutritionFatG,
-                    numeric: true,
-                  ),
-                  field(
-                    fiber,
-                    AppLocalizations.of(context).customNutritionFiberG,
-                    numeric: true,
-                  ),
-                  field(
-                    sodium,
-                    AppLocalizations.of(context).customNutritionSodiumMg,
-                    numeric: true,
-                  ),
-                  field(
-                    sugars,
-                    AppLocalizations.of(context).customNutritionSugarsG,
-                    numeric: true,
-                  ),
-                  field(
-                    saturated,
-                    AppLocalizations.of(context).customNutritionSaturatedFatG,
-                    numeric: true,
-                  ),
-                ],
-                OutlinedButton(
-                  onPressed: busy ? null : _preview,
-                  child: Text(
-                    AppLocalizations.of(context)
-                        .customNutritionPreviewPerServingValues,
-                  ),
-                ),
-                if (preview != null)
-                  Text(
-                    "${AppLocalizations.of(context).customNutritionEnergyPerServing}: ${jsonObject(preview!['nutrients'])['kcal'] ?? '—'} kcal · ${preview!['complete'] == true ? AppLocalizations.of(context).customNutritionCompleteData : AppLocalizations.of(context).customNutritionIncompleteData}",
-                  ),
-                field(
-                  servings,
-                  AppLocalizations.of(context).customNutritionServings,
-                  numeric: true,
-                ),
-                DropdownButtonFormField<String>(
-                  initialValue: slot,
-                  items: [
-                    for (final value in customSlots)
-                      DropdownMenuItem(
-                        value: value,
-                        child: Text(slotText(context, value)),
+                      if (ingredientMode) ...[
+                        for (final (index, part) in ingredients.indexed)
+                          ListTile(
+                            title: Text(part['label'] as String),
+                            subtitle: Text("${part['grams']} g"),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.remove_circle_outline),
+                              onPressed: busy
+                                  ? null
+                                  : () => setState(() {
+                                      ingredients.removeAt(index);
+                                      preview = null;
+                                    }),
+                            ),
+                          ),
+                        field(
+                          ingredient,
+                          AppLocalizations.of(context)
+                              .customNutritionIngredientName,
+                        ),
+                        field(
+                          grams,
+                          AppLocalizations.of(context).customNutritionGrams,
+                          numeric: true,
+                        ),
+                        OutlinedButton(
+                          onPressed: busy
+                              ? null
+                              : () => _addIngredient(catalog: true),
+                          child: Text(
+                            AppLocalizations.of(context)
+                                .customNutritionSearchCatalogAndAdd,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () => _addIngredient(catalog: false),
+                          child: Text(
+                            AppLocalizations.of(context)
+                                .customNutritionAddUnmatchedIngredient,
+                          ),
+                        ),
+                      ] else ...[
+                        field(
+                          kcal,
+                          AppLocalizations.of(context)
+                              .customNutritionEnergyKcal,
+                          numeric: true,
+                        ),
+                        field(
+                          protein,
+                          AppLocalizations.of(context).customNutritionProteinG,
+                          numeric: true,
+                        ),
+                        field(
+                          carb,
+                          AppLocalizations.of(context).customNutritionCarbsG,
+                          numeric: true,
+                        ),
+                        field(
+                          fat,
+                          AppLocalizations.of(context).customNutritionFatG,
+                          numeric: true,
+                        ),
+                        field(
+                          fiber,
+                          AppLocalizations.of(context).customNutritionFiberG,
+                          numeric: true,
+                        ),
+                        field(
+                          sodium,
+                          AppLocalizations.of(context).customNutritionSodiumMg,
+                          numeric: true,
+                        ),
+                        field(
+                          sugars,
+                          AppLocalizations.of(context).customNutritionSugarsG,
+                          numeric: true,
+                        ),
+                        field(
+                          saturated,
+                          AppLocalizations.of(context)
+                              .customNutritionSaturatedFatG,
+                          numeric: true,
+                        ),
+                      ],
+                      OutlinedButton(
+                        onPressed: busy ? null : _preview,
+                        child: Text(
+                          AppLocalizations.of(context)
+                              .customNutritionPreviewPerServingValues,
+                        ),
                       ),
-                  ],
-                  onChanged: busy ? null : (v) => setState(() => slot = v!),
+                      if (preview != null)
+                        Text(
+                          "${AppLocalizations.of(context).customNutritionEnergyPerServing}: ${jsonObject(preview!['nutrients'])['kcal'] ?? '—'} kcal · ${preview!['complete'] == true ? AppLocalizations.of(context).customNutritionCompleteData : AppLocalizations.of(context).customNutritionIncompleteData}",
+                        ),
+                    ],
+                  ),
                 ),
+                if (!ingredientMode && kcal.text.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      l.planNoEstimate,
+                      style: TextStyle(color: colors.fg2),
+                    ),
+                  ),
                 if (savedMealId != null && !widget.addToDay)
                   TextButton(
                     onPressed: busy
@@ -790,29 +726,7 @@ class _EditorState extends ConsumerState<_Editor> {
                           .customNutritionDeleteFromLibrary,
                     ),
                   ),
-                if (widget.addToDay)
-                  OutlinedButton(
-                    onPressed: busy
-                        ? null
-                        : () async {
-                            final picked = await showTimePicker(
-                              context: context,
-                              initialTime: TimeOfDay.now(),
-                            );
-                            if (picked != null && mounted) {
-                              setState(
-                                () => time =
-                                    '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}',
-                              );
-                            }
-                          },
-                    child: Text(
-                      time ??
-                          AppLocalizations.of(context)
-                              .customNutritionOptionalTime,
-                    ),
-                  )
-                else ...[
+                if (!scheduled) ...[
                   SwitchListTile(
                     value: save,
                     onChanged: busy ? null : (v) => setState(() => save = v),
@@ -830,35 +744,31 @@ class _EditorState extends ConsumerState<_Editor> {
                   ),
                 ],
               ],
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               if (error != null)
-                Text(
-                  error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                Text(error!, style: TextStyle(color: colors.danger)),
+              if (busy && ModalRoute.isCurrentOf(context) == true)
+                const LinearProgressIndicator(),
+              FilledButton(
+                key: const Key('meal-done'),
+                onPressed: busy || (!scheduled && !save && !log)
+                    ? null
+                    : _submitMeal,
+                child: Text(
+                  widget.inPlan ? l.planSaveMeal : l.customNutritionConfirmMeal,
                 ),
-              if (busy) const LinearProgressIndicator(),
-              if (widget.plan) ...[
-                OutlinedButton(
-                  onPressed: busy ? null : () => _savePlan(activate: false),
-                  child: Text(
-                    AppLocalizations.of(context).customNutritionSaveDraftOnly,
-                  ),
-                ),
-                FilledButton(
-                  onPressed: busy ? null : () => _savePlan(activate: true),
-                  child: Text(
-                    AppLocalizations.of(context)
-                        .customNutritionSaveAndActivateAfterReview,
-                  ),
-                ),
-              ] else
-                FilledButton(
-                  onPressed: busy || (!widget.addToDay && !save && !log)
-                      ? null
-                      : _submitMeal,
-                  child: Text(
-                    AppLocalizations.of(context).customNutritionConfirmMeal,
-                  ),
-                ),
+              ),
             ],
           ),
         ),
@@ -866,6 +776,9 @@ class _EditorState extends ConsumerState<_Editor> {
     );
   }
 }
+
+String displayAmount(Object? value) =>
+    value.toString().replaceFirst(RegExp(r'\.0$'), '');
 
 String slotText(BuildContext context, String slot) => switch (slot) {
   'BREAKFAST' => AppLocalizations.of(context).customNutritionBreakfast,
@@ -875,6 +788,37 @@ String slotText(BuildContext context, String slot) => switch (slot) {
 };
 
 String warningText(BuildContext context, List<String> codes) {
-  final intro = AppLocalizations.of(context).customNutritionThisIsAUserEntered;
-  return [intro, ...codes].join('\n');
+  final l = AppLocalizations.of(context);
+  final labels = {
+    'ALLERGEN': l.planWarnAllergen,
+    'INGREDIENT_SAFETY_UNVERIFIED': l.planWarnMissing,
+    'EXCLUDED_INGREDIENT': l.planWarnExcluded,
+    'CONDITION_TAG': l.planWarnCondition,
+    'HEALTH_LIMITS_UNVERIFIED': l.planWarnLimits,
+    'NUTRITION_INCOMPLETE': l.planWarnEnergy,
+    'HEALTH_NUTRIENT_UNKNOWN': l.planWarnNutrient,
+    'HEALTH_MEAL_LIMIT': l.planWarnMeal,
+    'HEALTH_DAY_LIMIT': l.planWarnDay,
+  };
+  final nutrients = {
+    'energy_kcal': l.customNutritionEnergy,
+    'protein': l.customNutritionProtein,
+    'total_fat': l.customNutritionFat,
+    'carbohydrate': l.customNutritionCarbs,
+    'sodium': l.customNutritionSodiumMg,
+    'sugars': l.customNutritionSugarsG,
+    'saturated_fat': l.customNutritionSaturatedFatG,
+    'fiber': l.customNutritionFiberG,
+  };
+  final lines = [l.customNutritionThisIsAUserEntered];
+  for (final code in codes) {
+    final key = code.split(':').first;
+    final detail = code.contains(':') ? code.substring(key.length + 1) : '';
+    final label = labels[key] ?? key;
+    final value = key.startsWith('HEALTH_')
+        ? nutrients[detail] ?? detail
+        : detail;
+    lines.add(value.isEmpty ? '• $label' : '• $label — $value');
+  }
+  return lines.join('\n');
 }

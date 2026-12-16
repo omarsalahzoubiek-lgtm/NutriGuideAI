@@ -7253,6 +7253,426 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'ما هي وجبات اليوم'**
   String get customNutritionWhatIsMyPlanToday;
+
+  /// No description provided for @planTitleField.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم الخطة'**
+  String get planTitleField;
+
+  /// No description provided for @planTitleHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال، خطة الأسبوع'**
+  String get planTitleHint;
+
+  /// No description provided for @planSource.
+  ///
+  /// In ar, this message translates to:
+  /// **'من أعدّ الخطة؟'**
+  String get planSource;
+
+  /// No description provided for @planSelf.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا'**
+  String get planSelf;
+
+  /// No description provided for @planExpert.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخصائي تغذية'**
+  String get planExpert;
+
+  /// No description provided for @planMenu.
+  ///
+  /// In ar, this message translates to:
+  /// **'جدول الوجبات'**
+  String get planMenu;
+
+  /// No description provided for @planDayLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم'**
+  String get planDayLabel;
+
+  /// No description provided for @planAddDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوم جديد'**
+  String get planAddDay;
+
+  /// No description provided for @planCopyDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ اليوم'**
+  String get planCopyDay;
+
+  /// No description provided for @planRemoveDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف اليوم'**
+  String get planRemoveDay;
+
+  /// No description provided for @planRemoveMeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الوجبة'**
+  String get planRemoveMeal;
+
+  /// No description provided for @planImport.
+  ///
+  /// In ar, this message translates to:
+  /// **'استيراد'**
+  String get planImport;
+
+  /// No description provided for @planPaste.
+  ///
+  /// In ar, this message translates to:
+  /// **'لصق نص'**
+  String get planPaste;
+
+  /// No description provided for @planPhoto.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة'**
+  String get planPhoto;
+
+  /// No description provided for @planParse.
+  ///
+  /// In ar, this message translates to:
+  /// **'مراجعة الوجبات'**
+  String get planParse;
+
+  /// No description provided for @planImportHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب وجبة في كل سطر، وافصل الأيام بسطر فارغ. راجع النوع والوقت بعد الاستيراد.'**
+  String get planImportHelp;
+
+  /// No description provided for @planExample.
+  ///
+  /// In ar, this message translates to:
+  /// **'٨:٠٠ فطور: بيض وخبز\nغداء: أرز ودجاج'**
+  String get planExample;
+
+  /// No description provided for @planImportLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'راجع اسم الوجبة والوقت في السطر'**
+  String get planImportLine;
+
+  /// No description provided for @planImportLimit.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل من يوم إلى ٣١ يومًا، وبحد أقصى ٢٠ وجبة يوميًا و١٢٠٠٠ حرف للنص.'**
+  String get planImportLimit;
+
+  /// No description provided for @planImportFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر استخراج النص. تحقق من الملف واتصالك وتفعيل خدمة الصور، أو الصق النص يدويًا.'**
+  String get planImportFailed;
+
+  /// No description provided for @planAppend.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة الأيام المستوردة إلى نهاية الجدول'**
+  String get planAppend;
+
+  /// No description provided for @planReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'مراجعة الخطة'**
+  String get planReview;
+
+  /// No description provided for @planContinue.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة للمراجعة'**
+  String get planContinue;
+
+  /// No description provided for @planEmptyDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف وجبة واحدة على الأقل لهذا اليوم.'**
+  String get planEmptyDay;
+
+  /// No description provided for @planMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر نوع الوجبة'**
+  String get planMissing;
+
+  /// No description provided for @planNameError.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل اسمًا من ١ إلى ١٢٠ حرفًا.'**
+  String get planNameError;
+
+  /// No description provided for @planSlot.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الوجبة'**
+  String get planSlot;
+
+  /// No description provided for @planMealName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم الوجبة'**
+  String get planMealName;
+
+  /// No description provided for @planMealHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال، بيض وخبز'**
+  String get planMealHint;
+
+  /// No description provided for @planPortionError.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل عدد الحصص من ٠٫٠٠١ إلى ١٠، بثلاث منازل عشرية كحد أقصى.'**
+  String get planPortionError;
+
+  /// No description provided for @planSaveMeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ الوجبة في الجدول'**
+  String get planSaveMeal;
+
+  /// No description provided for @planNutrition.
+  ///
+  /// In ar, this message translates to:
+  /// **'المكونات والقيم الغذائية'**
+  String get planNutrition;
+
+  /// No description provided for @planUnknown.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعرات غير معروفة'**
+  String get planUnknown;
+
+  /// No description provided for @planNoEstimate.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم وحده لا يكفي لحساب السعرات. أضف مكونات من الدليل أو أدخل القيم لكل حصة.'**
+  String get planNoEstimate;
+
+  /// No description provided for @planTimeClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة الوقت'**
+  String get planTimeClear;
+
+  /// No description provided for @planEdit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل'**
+  String get planEdit;
+
+  /// No description provided for @planDates.
+  ///
+  /// In ar, this message translates to:
+  /// **'موعد التطبيق'**
+  String get planDates;
+
+  /// No description provided for @planEnd.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر يوم'**
+  String get planEnd;
+
+  /// No description provided for @planTarget.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعرات اليومية للخطة (اختياري)'**
+  String get planTarget;
+
+  /// No description provided for @planTargetHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعرة حرارية يوميًا. لن يتغير هدف التطبيق.'**
+  String get planTargetHelp;
+
+  /// No description provided for @planTargetError.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل قيمة أكبر من صفر وحتى ١٠٠٠٠، أو اترك الحقل فارغًا.'**
+  String get planTargetError;
+
+  /// No description provided for @planDuration.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي أيام التطبيق'**
+  String get planDuration;
+
+  /// No description provided for @planDurationError.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر مدة أطول من الجدول وحتى ٩٢ يومًا، أو أوقف التكرار.'**
+  String get planDurationError;
+
+  /// No description provided for @planCycle.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتكرر الجدول بالترتيب حتى آخر يوم.'**
+  String get planCycle;
+
+  /// No description provided for @planDayCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد أيام الجدول'**
+  String get planDayCount;
+
+  /// No description provided for @planMealCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الوجبات'**
+  String get planMealCount;
+
+  /// No description provided for @planConfirmPeriod.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيحل هذا الجدول محل خطة الأيام المحددة. تبقى تسجيلاتك السابقة محفوظة.'**
+  String get planConfirmPeriod;
+
+  /// No description provided for @planDraftDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظت الخطة في المحفوظات دون تفعيل.'**
+  String get planDraftDone;
+
+  /// No description provided for @planActiveDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم تفعيل الخطة للفترة المحددة.'**
+  String get planActiveDone;
+
+  /// No description provided for @planDraftPending.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ الخطة ولم تُفعّل. راجعها أو حاول التفعيل مجددًا.'**
+  String get planDraftPending;
+
+  /// No description provided for @planConflict.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظت الخطة دون تفعيل. توجد وجبة مسجّلة ضمن الفترة، اختر تاريخًا لاحقًا.'**
+  String get planConflict;
+
+  /// No description provided for @planDiscard.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجاهل التعديلات غير المحفوظة؟'**
+  String get planDiscard;
+
+  /// No description provided for @planSavedUpdate.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيتم تحديث الخطة المحفوظة عند الحفظ.'**
+  String get planSavedUpdate;
+
+  /// No description provided for @planWarnAllergen.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتعارض مع حساسية مسجّلة'**
+  String get planWarnAllergen;
+
+  /// No description provided for @planWarnMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نتمكن من التحقق من مكونات الوجبة'**
+  String get planWarnMissing;
+
+  /// No description provided for @planWarnExcluded.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحتوي الوجبة على مكوّن مستبعد'**
+  String get planWarnExcluded;
+
+  /// No description provided for @planWarnCondition.
+  ///
+  /// In ar, this message translates to:
+  /// **'راجع هذا المكوّن مع الأخصائي'**
+  String get planWarnCondition;
+
+  /// No description provided for @planWarnLimits.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر التحقق من الحدود الصحية'**
+  String get planWarnLimits;
+
+  /// No description provided for @planWarnEnergy.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعرات غير مكتملة للوجبة'**
+  String get planWarnEnergy;
+
+  /// No description provided for @planWarnNutrient.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيمة غذائية غير معروفة'**
+  String get planWarnNutrient;
+
+  /// No description provided for @planWarnMeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجاوز حد الوجبة'**
+  String get planWarnMeal;
+
+  /// No description provided for @planWarnDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجاوز الحد اليومي'**
+  String get planWarnDay;
+
+  /// No description provided for @planAddMore.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة وجبة'**
+  String get planAddMore;
+
+  /// No description provided for @planNumberError.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدم رقمًا موجبًا أو صفرًا وبحد أقصى ٣ منازل عشرية.'**
+  String get planNumberError;
+
+  /// No description provided for @planLimit.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت إلى الحد الأقصى للجدول.'**
+  String get planLimit;
+
+  /// No description provided for @planSelectSource.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر طريقة الاستيراد'**
+  String get planSelectSource;
+
+  /// No description provided for @planByIngredients.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسب المكونات'**
+  String get planByIngredients;
+
+  /// No description provided for @planCheckActivation.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظت الخطة. تعذّر تأكيد التفعيل، تحقّق من الجدول قبل المحاولة مجددًا.'**
+  String get planCheckActivation;
+
+  /// No description provided for @planIngredientError.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر مكوّنًا وأدخل وزنه بالجرام من ٠٫٠٠١ إلى ٣٠٠٠. الحد الأقصى ٢٠ مكوّنًا.'**
+  String get planIngredientError;
+
+  /// No description provided for @planPendingIngredient.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف المكوّن المكتوب إلى القائمة أو امسح حقليه قبل الحفظ.'**
+  String get planPendingIngredient;
 }
 
 class _AppLocalizationsDelegate

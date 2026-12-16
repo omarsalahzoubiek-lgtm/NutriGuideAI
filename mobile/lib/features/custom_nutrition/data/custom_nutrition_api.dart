@@ -211,3 +211,8 @@ Future<Json?> _cachedDay(
 final customPendingProvider = StreamProvider.autoDispose<Map<int, String>>(
   (ref) => ref.watch(outboxStoreProvider).watchCustomPlanCreates(),
 );
+
+bool isPlanConflict(Object error) =>
+    error is DioException &&
+    error.response?.data is Map &&
+    jsonObject(error.response?.data)['code'] == 'CUSTOM_PLAN_CONFLICT';

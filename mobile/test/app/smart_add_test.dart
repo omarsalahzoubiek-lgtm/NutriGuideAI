@@ -22,7 +22,23 @@ void main() {
     );
   }
 
-  testNutriguide('the sheet lists five ways and opens chat and voice', (
+  testNutriguide('the custom plan opens as a dedicated editor', (tester) async {
+    await pumpScreen(tester, host(), logicalSize: const Size(320, 640));
+    await tester.tap(find.byKey(const Key('smart-add')));
+    await tester.pumpAndSettle();
+    final plan = find.byKey(const Key('smart-custom-plan'));
+    await tester.ensureVisible(plan);
+    await tester.pumpAndSettle();
+    await tester.tap(plan);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plan-name')), findsOneWidget);
+    expect(find.byKey(const Key('review-plan')).hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('smart-add-sheet')), findsNothing);
+    expect(find.textContaining('BREAKFAST'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testNutriguide('the sheet lists logging and assistant actions', (
     tester,
   ) async {
     await pumpScreen(tester, host());

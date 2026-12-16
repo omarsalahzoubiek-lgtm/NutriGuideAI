@@ -4115,4 +4115,229 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customNutritionWhatIsMyPlanToday => 'What is my plan today';
+
+  @override
+  String get planTitleField => 'Plan name';
+
+  @override
+  String get planTitleHint => 'e.g. My weekly plan';
+
+  @override
+  String get planSource => 'Who created this plan?';
+
+  @override
+  String get planSelf => 'Me';
+
+  @override
+  String get planExpert => 'Dietitian';
+
+  @override
+  String get planMenu => 'Meal schedule';
+
+  @override
+  String get planDayLabel => 'Day';
+
+  @override
+  String get planAddDay => 'New day';
+
+  @override
+  String get planCopyDay => 'Copy day';
+
+  @override
+  String get planRemoveDay => 'Delete day';
+
+  @override
+  String get planRemoveMeal => 'Delete meal';
+
+  @override
+  String get planImport => 'Import';
+
+  @override
+  String get planPaste => 'Paste text';
+
+  @override
+  String get planPhoto => 'Photo';
+
+  @override
+  String get planParse => 'Review meals';
+
+  @override
+  String get planImportHelp =>
+      'One meal per line. Leave a blank line between days. Check types and times after importing.';
+
+  @override
+  String get planExample =>
+      '08:00 Breakfast: Eggs and toast\nLunch: Rice and chicken';
+
+  @override
+  String get planImportLine => 'Check meal name and time on line';
+
+  @override
+  String get planImportLimit =>
+      'Enter 1–31 days, up to 20 meals per day and 12,000 characters in total.';
+
+  @override
+  String get planImportFailed =>
+      'Could not extract text. Check the file, connection and vision service, or paste the text.';
+
+  @override
+  String get planAppend => 'Append imported days to your schedule';
+
+  @override
+  String get planReview => 'Review plan';
+
+  @override
+  String get planContinue => 'Continue to review';
+
+  @override
+  String get planEmptyDay => 'Add at least one meal for this day.';
+
+  @override
+  String get planMissing => 'Choose a meal type';
+
+  @override
+  String get planNameError => 'Enter a name of 1–120 characters.';
+
+  @override
+  String get planSlot => 'Meal type';
+
+  @override
+  String get planMealName => 'Meal name';
+
+  @override
+  String get planMealHint => 'e.g. Eggs and toast';
+
+  @override
+  String get planPortionError =>
+      'Enter 0.001–10 servings, with up to three decimal places.';
+
+  @override
+  String get planSaveMeal => 'Save meal to schedule';
+
+  @override
+  String get planNutrition => 'Ingredients and nutrients';
+
+  @override
+  String get planUnknown => 'Calories unknown';
+
+  @override
+  String get planNoEstimate =>
+      'A name alone cannot determine calories. Choose catalogue ingredients or enter per-serving values.';
+
+  @override
+  String get planTimeClear => 'Clear time';
+
+  @override
+  String get planEdit => 'Edit';
+
+  @override
+  String get planDates => 'Schedule dates';
+
+  @override
+  String get planEnd => 'Last day';
+
+  @override
+  String get planTarget => 'Daily plan target (optional)';
+
+  @override
+  String get planTargetHelp => 'kcal per day. Your app target stays the same.';
+
+  @override
+  String get planTargetError =>
+      'Enter a value above 0 and up to 10,000, or leave blank.';
+
+  @override
+  String get planDuration => 'Total active days';
+
+  @override
+  String get planDurationError =>
+      'Enter more days than the schedule length, up to 92, or turn off repeat.';
+
+  @override
+  String get planCycle => 'The schedule repeats in order through the last day.';
+
+  @override
+  String get planDayCount => 'Days in schedule';
+
+  @override
+  String get planMealCount => 'Meals';
+
+  @override
+  String get planConfirmPeriod =>
+      'This schedule will replace the plan for the selected dates. Past logs are preserved.';
+
+  @override
+  String get planDraftDone => 'Saved to your plans without activating.';
+
+  @override
+  String get planActiveDone => 'Plan activated for the selected dates.';
+
+  @override
+  String get planDraftPending =>
+      'Saved but not activated. Review the plan or retry activation.';
+
+  @override
+  String get planConflict =>
+      'Plan saved but not activated. A planned meal was logged in this period. Choose a later start.';
+
+  @override
+  String get planDiscard => 'Discard unsaved changes?';
+
+  @override
+  String get planSavedUpdate => 'Saving will update the selected plan.';
+
+  @override
+  String get planWarnAllergen => 'Matches a recorded allergy';
+
+  @override
+  String get planWarnMissing => 'Ingredients could not be verified';
+
+  @override
+  String get planWarnExcluded => 'Contains an excluded ingredient';
+
+  @override
+  String get planWarnCondition => 'Review this dietary tag with a dietitian';
+
+  @override
+  String get planWarnLimits => 'Health limits could not be verified';
+
+  @override
+  String get planWarnEnergy => 'Incomplete energy data';
+
+  @override
+  String get planWarnNutrient => 'Unknown nutrient';
+
+  @override
+  String get planWarnMeal => 'Meal limit exceeded';
+
+  @override
+  String get planWarnDay => 'Daily limit exceeded';
+
+  @override
+  String get planAddMore => 'Add meal';
+
+  @override
+  String get planNumberError =>
+      'Use a non-negative number with up to three decimal places.';
+
+  @override
+  String get planLimit => 'Schedule limit reached.';
+
+  @override
+  String get planSelectSource => 'Choose an import method';
+
+  @override
+  String get planByIngredients => 'From ingredients';
+
+  @override
+  String get planCheckActivation =>
+      'Saved. Activation could not be confirmed. Check your schedule before retrying.';
+
+  @override
+  String get planIngredientError =>
+      'Choose an ingredient and enter 0.001–3,000 grams. Up to 20 ingredients.';
+
+  @override
+  String get planPendingIngredient =>
+      'Add the pending ingredient to the list or clear its fields before saving.';
 }

@@ -46,3 +46,13 @@ cannot be edited through the text-only editor without losing data and are
 therefore not loaded into that editor. The planner and target algorithms
 remain unchanged. See CUSTOM_NUTRITION_VERIFICATION_AR.md for verification
 and remaining device/database checks.
+
+## Structured editor update (after ab6c874)
+The previous text-editor restriction is superseded. Saved templates with
+portions, ingredients and manual nutrients open directly in the editor.
+Text, photo and PDF imports are reviewed separately and append days to an
+existing schedule. Missing meal types must be selected before review.
+[Arabic editor](../../mobile/docs/screenshots/custom_plan/newplan.png) ·
+[Meal entry](../../mobile/docs/screenshots/custom_plan/newmeal.png) ·
+[Populated day](../../mobile/docs/screenshots/custom_plan/mealadded.png) ·
+[Review](../../mobile/docs/screenshots/custom_plan/newreview.png).

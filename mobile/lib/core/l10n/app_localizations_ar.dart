@@ -4080,4 +4080,228 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get customNutritionWhatIsMyPlanToday => 'ما هي وجبات اليوم';
+
+  @override
+  String get planTitleField => 'اسم الخطة';
+
+  @override
+  String get planTitleHint => 'مثال، خطة الأسبوع';
+
+  @override
+  String get planSource => 'من أعدّ الخطة؟';
+
+  @override
+  String get planSelf => 'أنا';
+
+  @override
+  String get planExpert => 'أخصائي تغذية';
+
+  @override
+  String get planMenu => 'جدول الوجبات';
+
+  @override
+  String get planDayLabel => 'اليوم';
+
+  @override
+  String get planAddDay => 'يوم جديد';
+
+  @override
+  String get planCopyDay => 'نسخ اليوم';
+
+  @override
+  String get planRemoveDay => 'حذف اليوم';
+
+  @override
+  String get planRemoveMeal => 'حذف الوجبة';
+
+  @override
+  String get planImport => 'استيراد';
+
+  @override
+  String get planPaste => 'لصق نص';
+
+  @override
+  String get planPhoto => 'صورة';
+
+  @override
+  String get planParse => 'مراجعة الوجبات';
+
+  @override
+  String get planImportHelp =>
+      'اكتب وجبة في كل سطر، وافصل الأيام بسطر فارغ. راجع النوع والوقت بعد الاستيراد.';
+
+  @override
+  String get planExample => '٨:٠٠ فطور: بيض وخبز\nغداء: أرز ودجاج';
+
+  @override
+  String get planImportLine => 'راجع اسم الوجبة والوقت في السطر';
+
+  @override
+  String get planImportLimit =>
+      'أدخل من يوم إلى ٣١ يومًا، وبحد أقصى ٢٠ وجبة يوميًا و١٢٠٠٠ حرف للنص.';
+
+  @override
+  String get planImportFailed =>
+      'تعذر استخراج النص. تحقق من الملف واتصالك وتفعيل خدمة الصور، أو الصق النص يدويًا.';
+
+  @override
+  String get planAppend => 'إضافة الأيام المستوردة إلى نهاية الجدول';
+
+  @override
+  String get planReview => 'مراجعة الخطة';
+
+  @override
+  String get planContinue => 'متابعة للمراجعة';
+
+  @override
+  String get planEmptyDay => 'أضف وجبة واحدة على الأقل لهذا اليوم.';
+
+  @override
+  String get planMissing => 'اختر نوع الوجبة';
+
+  @override
+  String get planNameError => 'أدخل اسمًا من ١ إلى ١٢٠ حرفًا.';
+
+  @override
+  String get planSlot => 'نوع الوجبة';
+
+  @override
+  String get planMealName => 'اسم الوجبة';
+
+  @override
+  String get planMealHint => 'مثال، بيض وخبز';
+
+  @override
+  String get planPortionError =>
+      'أدخل عدد الحصص من ٠٫٠٠١ إلى ١٠، بثلاث منازل عشرية كحد أقصى.';
+
+  @override
+  String get planSaveMeal => 'حفظ الوجبة في الجدول';
+
+  @override
+  String get planNutrition => 'المكونات والقيم الغذائية';
+
+  @override
+  String get planUnknown => 'السعرات غير معروفة';
+
+  @override
+  String get planNoEstimate =>
+      'الاسم وحده لا يكفي لحساب السعرات. أضف مكونات من الدليل أو أدخل القيم لكل حصة.';
+
+  @override
+  String get planTimeClear => 'إزالة الوقت';
+
+  @override
+  String get planEdit => 'تعديل';
+
+  @override
+  String get planDates => 'موعد التطبيق';
+
+  @override
+  String get planEnd => 'آخر يوم';
+
+  @override
+  String get planTarget => 'السعرات اليومية للخطة (اختياري)';
+
+  @override
+  String get planTargetHelp => 'سعرة حرارية يوميًا. لن يتغير هدف التطبيق.';
+
+  @override
+  String get planTargetError =>
+      'أدخل قيمة أكبر من صفر وحتى ١٠٠٠٠، أو اترك الحقل فارغًا.';
+
+  @override
+  String get planDuration => 'إجمالي أيام التطبيق';
+
+  @override
+  String get planDurationError =>
+      'اختر مدة أطول من الجدول وحتى ٩٢ يومًا، أو أوقف التكرار.';
+
+  @override
+  String get planCycle => 'يتكرر الجدول بالترتيب حتى آخر يوم.';
+
+  @override
+  String get planDayCount => 'عدد أيام الجدول';
+
+  @override
+  String get planMealCount => 'عدد الوجبات';
+
+  @override
+  String get planConfirmPeriod =>
+      'سيحل هذا الجدول محل خطة الأيام المحددة. تبقى تسجيلاتك السابقة محفوظة.';
+
+  @override
+  String get planDraftDone => 'حُفظت الخطة في المحفوظات دون تفعيل.';
+
+  @override
+  String get planActiveDone => 'تم تفعيل الخطة للفترة المحددة.';
+
+  @override
+  String get planDraftPending =>
+      'تم حفظ الخطة ولم تُفعّل. راجعها أو حاول التفعيل مجددًا.';
+
+  @override
+  String get planConflict =>
+      'حُفظت الخطة دون تفعيل. توجد وجبة مسجّلة ضمن الفترة، اختر تاريخًا لاحقًا.';
+
+  @override
+  String get planDiscard => 'تجاهل التعديلات غير المحفوظة؟';
+
+  @override
+  String get planSavedUpdate => 'سيتم تحديث الخطة المحفوظة عند الحفظ.';
+
+  @override
+  String get planWarnAllergen => 'يتعارض مع حساسية مسجّلة';
+
+  @override
+  String get planWarnMissing => 'لم نتمكن من التحقق من مكونات الوجبة';
+
+  @override
+  String get planWarnExcluded => 'تحتوي الوجبة على مكوّن مستبعد';
+
+  @override
+  String get planWarnCondition => 'راجع هذا المكوّن مع الأخصائي';
+
+  @override
+  String get planWarnLimits => 'تعذّر التحقق من الحدود الصحية';
+
+  @override
+  String get planWarnEnergy => 'السعرات غير مكتملة للوجبة';
+
+  @override
+  String get planWarnNutrient => 'قيمة غذائية غير معروفة';
+
+  @override
+  String get planWarnMeal => 'تجاوز حد الوجبة';
+
+  @override
+  String get planWarnDay => 'تجاوز الحد اليومي';
+
+  @override
+  String get planAddMore => 'إضافة وجبة';
+
+  @override
+  String get planNumberError =>
+      'استخدم رقمًا موجبًا أو صفرًا وبحد أقصى ٣ منازل عشرية.';
+
+  @override
+  String get planLimit => 'وصلت إلى الحد الأقصى للجدول.';
+
+  @override
+  String get planSelectSource => 'اختر طريقة الاستيراد';
+
+  @override
+  String get planByIngredients => 'حسب المكونات';
+
+  @override
+  String get planCheckActivation =>
+      'حُفظت الخطة. تعذّر تأكيد التفعيل، تحقّق من الجدول قبل المحاولة مجددًا.';
+
+  @override
+  String get planIngredientError =>
+      'اختر مكوّنًا وأدخل وزنه بالجرام من ٠٫٠٠١ إلى ٣٠٠٠. الحد الأقصى ٢٠ مكوّنًا.';
+
+  @override
+  String get planPendingIngredient =>
+      'أضف المكوّن المكتوب إلى القائمة أو امسح حقليه قبل الحفظ.';
 }
