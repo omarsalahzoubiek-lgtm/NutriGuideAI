@@ -202,10 +202,14 @@ def test_fk_invalid_reference_rejected(
 ) -> None:
     fks = {(fk.table, fk.column): fk for fk in pg_foreign_keys(integrity_conn)}
     fk = fks[(table_name, column)]
+    overrides = {column: BAD_ID}
+    if (table_name, column) == ("custom_plan_days", "user_id"):
+        # Give the parent a valid owner so only the day FK is under test.
+        overrides["plan_id"] = maker("custom_plans")(integrity_conn)
     assert_rejects(
         integrity_conn,
         fk.name,
-        lambda: insert_invalid(integrity_conn, table_name, **{column: BAD_ID}),
+        lambda: insert_invalid(integrity_conn, table_name, **overrides),
     )
 
 

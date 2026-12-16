@@ -77,10 +77,7 @@ class AssistantTodayCard extends StatelessWidget {
             Text(
               meal,
               key: const Key('today-assistant-meal'),
-              style: TextStyle(
-                color: colors.fg,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: colors.fg, fontWeight: FontWeight.w600),
             ),
           Text(
             hint,

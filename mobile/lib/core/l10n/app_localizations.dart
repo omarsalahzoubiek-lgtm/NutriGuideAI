@@ -6762,6 +6762,18 @@ abstract class AppLocalizations {
   /// **'هدف الخطة المنفصل'**
   String get customNutritionSeparatePlanTarget;
 
+  /// No description provided for @customNutritionPlannedPortion.
+  ///
+  /// In ar, this message translates to:
+  /// **'المخطط'**
+  String get customNutritionPlannedPortion;
+
+  /// No description provided for @customNutritionRecordedPortion.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكمية التي تناولتها'**
+  String get customNutritionRecordedPortion;
+
   /// No description provided for @customNutritionServings2.
   ///
   /// In ar, this message translates to:

@@ -1244,6 +1244,40 @@
         "type": "object"
       },
       "CustomDayOut": {
+        "example": {
+          "completed": 0,
+          "date": "2026-10-12",
+          "id": 6,
+          "items": [
+            {
+              "clock_time": "13:00",
+              "id": 7,
+              "meal": {
+                "items": [],
+                "mode": "MANUAL",
+                "name": "Example meal",
+                "nutrients": {
+                  "fat_g": 0,
+                  "kcal": 200
+                }
+              },
+              "nutrients": {
+                "fat_g": 0,
+                "kcal": 200
+              },
+              "servings": 1,
+              "slot": "LUNCH"
+            }
+          ],
+          "name": "My schedule",
+          "plan_id": 4,
+          "source": "USER",
+          "total": 1,
+          "totals": {
+            "fat_g": 0,
+            "kcal": 200
+          }
+        },
         "properties": {
           "completed": {
             "title": "Completed",
@@ -1316,6 +1350,10 @@
       },
       "CustomIngredient": {
         "additionalProperties": false,
+        "example": {
+          "grams": 100,
+          "label": "Rice"
+        },
         "properties": {
           "grams": {
             "exclusiveMinimum": 0.0,
@@ -1351,6 +1389,15 @@
       },
       "CustomMealInput": {
         "additionalProperties": false,
+        "example": {
+          "items": [],
+          "mode": "MANUAL",
+          "name": "Example meal",
+          "nutrients": {
+            "fat_g": 0,
+            "kcal": 200
+          }
+        },
         "properties": {
           "items": {
             "items": {
@@ -1545,6 +1592,16 @@
       },
       "CustomMealOut": {
         "additionalProperties": false,
+        "example": {
+          "id": 3,
+          "items": [],
+          "mode": "MANUAL",
+          "name": "Example meal",
+          "nutrients": {
+            "fat_g": 0,
+            "kcal": 200
+          }
+        },
         "properties": {
           "id": {
             "title": "Id",
@@ -1593,6 +1650,13 @@
         "type": "object"
       },
       "CustomMealPreview": {
+        "example": {
+          "complete": false,
+          "nutrients": {
+            "fat_g": 0,
+            "kcal": 200
+          }
+        },
         "properties": {
           "complete": {
             "title": "Complete",
@@ -1611,6 +1675,30 @@
       },
       "CustomPlanInput": {
         "additionalProperties": false,
+        "example": {
+          "days": [
+            {
+              "items": [
+                {
+                  "clock_time": "13:00",
+                  "meal": {
+                    "items": [],
+                    "mode": "MANUAL",
+                    "name": "Example meal",
+                    "nutrients": {
+                      "fat_g": 0,
+                      "kcal": 200
+                    }
+                  },
+                  "servings": 1,
+                  "slot": "LUNCH"
+                }
+              ]
+            }
+          ],
+          "name": "My schedule",
+          "source": "USER"
+        },
         "properties": {
           "days": {
             "items": {
@@ -1659,6 +1747,31 @@
       },
       "CustomPlanOut": {
         "additionalProperties": false,
+        "example": {
+          "days": [
+            {
+              "items": [
+                {
+                  "clock_time": "13:00",
+                  "meal": {
+                    "items": [],
+                    "mode": "MANUAL",
+                    "name": "Example meal",
+                    "nutrients": {
+                      "fat_g": 0,
+                      "kcal": 200
+                    }
+                  },
+                  "servings": 1,
+                  "slot": "LUNCH"
+                }
+              ]
+            }
+          ],
+          "id": 4,
+          "name": "My schedule",
+          "source": "USER"
+        },
         "properties": {
           "days": {
             "items": {
@@ -3358,6 +3471,9 @@
       },
       "ImportText": {
         "additionalProperties": false,
+        "example": {
+          "text": "13:00 Lunch: Example meal"
+        },
         "properties": {
           "text": {
             "maxLength": 12000,
@@ -4179,6 +4295,10 @@
       },
       "ManualNutrients": {
         "additionalProperties": false,
+        "example": {
+          "fat_g": 0,
+          "kcal": 200
+        },
         "properties": {
           "carb_g": {
             "anyOf": [
@@ -5763,6 +5883,11 @@
         "type": "object"
       },
       "PlanWarnings": {
+        "example": {
+          "warnings": [
+            "HEALTH_LIMITS_UNVERIFIED"
+          ]
+        },
         "properties": {
           "warnings": {
             "items": {
@@ -5780,6 +5905,20 @@
       },
       "PlannedMeal": {
         "additionalProperties": false,
+        "example": {
+          "clock_time": "13:00",
+          "meal": {
+            "items": [],
+            "mode": "MANUAL",
+            "name": "Example meal",
+            "nutrients": {
+              "fat_g": 0,
+              "kcal": 200
+            }
+          },
+          "servings": 1,
+          "slot": "LUNCH"
+        },
         "properties": {
           "clock_time": {
             "anyOf": [
@@ -5816,6 +5955,25 @@
       },
       "PlannedMealOut": {
         "additionalProperties": false,
+        "example": {
+          "clock_time": "13:00",
+          "id": 7,
+          "meal": {
+            "items": [],
+            "mode": "MANUAL",
+            "name": "Example meal",
+            "nutrients": {
+              "fat_g": 0,
+              "kcal": 200
+            }
+          },
+          "nutrients": {
+            "fat_g": 0,
+            "kcal": 200
+          },
+          "servings": 1,
+          "slot": "LUNCH"
+        },
         "properties": {
           "clock_time": {
             "anyOf": [
@@ -8677,6 +8835,24 @@
       },
       "TemplateDay": {
         "additionalProperties": false,
+        "example": {
+          "items": [
+            {
+              "clock_time": "13:00",
+              "meal": {
+                "items": [],
+                "mode": "MANUAL",
+                "name": "Example meal",
+                "nutrients": {
+                  "fat_g": 0,
+                  "kcal": 200
+                }
+              },
+              "servings": 1,
+              "slot": "LUNCH"
+            }
+          ]
+        },
         "properties": {
           "items": {
             "items": {
@@ -10305,6 +10481,7 @@
     },
     "/api/v1/custom-meal-logs": {
       "post": {
+        "description": "Log a private meal using a stable client UUID.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, RATE_LIMITED, PROFILE_NOT_FOUND, CLOCK_SKEW, CLIENT_UUID_CONFLICT, PLAN_ITEM_NOT_FOUND, PLAN_ITEM_ALREADY_LOGGED, CUSTOM_MEAL_NOT_FOUND, INGREDIENT_NOT_FOUND",
         "operationId": "create_custom_meal_log",
         "requestBody": {
           "content": {
@@ -10361,6 +10538,7 @@
     },
     "/api/v1/custom-meals": {
       "get": {
+        "description": "List saved recipes for the authenticated user.\nError codes: UNAUTHORIZED, VALIDATION_ERROR",
         "operationId": "list_custom_meals",
         "parameters": [
           {
@@ -10434,6 +10612,7 @@
         ]
       },
       "post": {
+        "description": "Save a private recipe without recording consumption.\nError codes: UNAUTHORIZED, VALIDATION_ERROR",
         "operationId": "create_custom_meal",
         "requestBody": {
           "content": {
@@ -10490,6 +10669,7 @@
     },
     "/api/v1/custom-meals/preview": {
       "post": {
+        "description": "Preview one serving. Unknown nutrient values remain null.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, INGREDIENT_NOT_FOUND, RATE_LIMITED",
         "operationId": "preview_custom_meal",
         "requestBody": {
           "content": {
@@ -10546,6 +10726,7 @@
     },
     "/api/v1/custom-meals/{meal_id}": {
       "delete": {
+        "description": "Remove a saved recipe. Past logs retain their snapshots.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, CUSTOM_MEAL_NOT_FOUND",
         "operationId": "delete_custom_meal",
         "parameters": [
           {
@@ -10594,6 +10775,7 @@
         ]
       },
       "put": {
+        "description": "Replace a saved recipe without rewriting earlier logs.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, CUSTOM_MEAL_NOT_FOUND",
         "operationId": "update_custom_meal",
         "parameters": [
           {
@@ -10661,6 +10843,7 @@
     },
     "/api/v1/custom-plan-days/{day}": {
       "get": {
+        "description": "Return the active private plan for this day, or null.\nError codes: UNAUTHORIZED, VALIDATION_ERROR",
         "operationId": "get_custom_plan_day",
         "parameters": [
           {
@@ -10727,6 +10910,7 @@
     },
     "/api/v1/custom-plan-days/{day}/meals": {
       "post": {
+        "description": "Add or replace an unlogged item on the selected private day.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, CUSTOM_PLAN_NOT_FOUND, CUSTOM_PLAN_WARNINGS, CUSTOM_PLAN_CONFLICT, PROFILE_NOT_FOUND, INGREDIENT_NOT_FOUND",
         "operationId": "change_custom_plan_day",
         "parameters": [
           {
@@ -10795,6 +10979,7 @@
     },
     "/api/v1/custom-plans": {
       "get": {
+        "description": "List private plan templates, newest first.\nError codes: UNAUTHORIZED, VALIDATION_ERROR",
         "operationId": "list_custom_plans",
         "parameters": [
           {
@@ -10857,6 +11042,7 @@
         ]
       },
       "post": {
+        "description": "Save a plan template without activating it.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, INGREDIENT_NOT_FOUND",
         "operationId": "create_custom_plan",
         "requestBody": {
           "content": {
@@ -10913,6 +11099,7 @@
     },
     "/api/v1/custom-plans/return-to-system": {
       "post": {
+        "description": "Deactivate private plans from the selected local day onwards.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, CUSTOM_PLAN_CONFLICT, PROFILE_NOT_FOUND",
         "operationId": "restore_system_plan",
         "requestBody": {
           "content": {
@@ -10962,6 +11149,7 @@
     },
     "/api/v1/custom-plans/warnings": {
       "post": {
+        "description": "Check a template for warnings without changing assignments.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, PROFILE_NOT_FOUND, INGREDIENT_NOT_FOUND",
         "operationId": "preview_custom_plan_warnings",
         "requestBody": {
           "content": {
@@ -11018,6 +11206,7 @@
     },
     "/api/v1/custom-plans/{plan_id}": {
       "put": {
+        "description": "Replace a private template without changing assigned days.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, CUSTOM_PLAN_NOT_FOUND, INGREDIENT_NOT_FOUND",
         "operationId": "update_custom_plan",
         "parameters": [
           {
@@ -11085,6 +11274,7 @@
     },
     "/api/v1/custom-plans/{plan_id}/activate": {
       "post": {
+        "description": "Assign the template to local dates. Review warning reasons before acknowledging.\nError codes: UNAUTHORIZED, VALIDATION_ERROR, CUSTOM_PLAN_NOT_FOUND, CUSTOM_PLAN_WARNINGS, CUSTOM_PLAN_CONFLICT, PROFILE_NOT_FOUND, INGREDIENT_NOT_FOUND",
         "operationId": "activate_custom_plan",
         "parameters": [
           {
@@ -13330,7 +13520,7 @@
     },
     "/api/v1/vision/custom-plan": {
       "post": {
-        "description": "Transcribe a plan photo for explicit review. Does not save or activate it.",
+        "description": "Transcribe a plan photo for explicit review. Does not save or activate it.\nError codes: UNAUTHORIZED, PROFILE_NOT_FOUND, VALIDATION_ERROR, AI_DISABLED, AI_CONSENT_REQUIRED, AI_AGE_RESTRICTED, AI_QUOTA_EXCEEDED, AI_BUSY, AI_UNAVAILABLE, AI_BLOCKED",
         "operationId": "transcribe_plan_photo",
         "responses": {
           "200": {

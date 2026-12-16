@@ -122,6 +122,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         .watch(customDayProvider(isoDate(today)))
         .asData
         ?.value;
+    final plannedItems = (privateDay?['items'] as List? ?? const []).map(
+      jsonObject,
+    );
+    final pendingItems = privateDay == null
+        ? null
+        : ref.watch(customPendingProvider).asData?.value;
     final user = ref.watch(userContextProvider);
     final general = user != null && !user.eligible;
     final plans =
@@ -301,7 +307,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                       const SizedBox(height: 14),
                       TodayWaterCard(water: water),
                       ...latestReading,
-                      const ExtrasSection(),
+                      ExtrasSection(
+                        plannedLogIds: {
+                          for (final item in plannedItems)
+                            if (item['log_id'] case final int id) id,
+                        },
+                        plannedClientIds: {
+                          for (final item in plannedItems)
+                            if (pendingItems?[item['id']]
+                                case final String uuid)
+                              uuid,
+                        },
+                      ),
                     ] else if (general) ...<Widget>[
                       _GeneralCard(body: l10n.generalBody),
                       const SizedBox(height: 14),

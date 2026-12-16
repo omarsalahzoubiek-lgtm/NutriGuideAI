@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutriguide/features/auth/data/auth_repository_impl.dart';
 import 'package:nutriguide/features/profile/data/profile_photo.dart';
 
+import '../../support/fake_auth_repository.dart';
 import '../../support/memory_secure.dart';
 
 Future<Uint8List> _png(int width, int height) async {
@@ -69,6 +71,7 @@ void main() {
       final picker = _FakePicker(await _png(640, 480));
       final container = ProviderContainer(
         overrides: [
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           photoPickerProvider.overrideWithValue(picker),
           photoFolderProvider.overrideWithValue(_TempFolder(dir)),
           profilePhotoStoreProvider.overrideWithValue(store),
@@ -118,12 +121,20 @@ void main() {
         final store = MemorySecure();
         await store.write(profilePhotoKey, stored);
         final container = ProviderContainer(
-          overrides: [profilePhotoStoreProvider.overrideWithValue(store)],
+          overrides: [
+            authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+            profilePhotoStoreProvider.overrideWithValue(store),
+          ],
         );
-        addTearDown(container.dispose);
-        container.read(profilePhotoProvider);
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        return container.read(profilePhotoProvider);
+        final String? path;
+        try {
+          container.read(profilePhotoProvider);
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          path = container.read(profilePhotoProvider);
+        } finally {
+          container.dispose();
+        }
+        return path;
       }
 
       expect(await loaded(file.path), file.path);

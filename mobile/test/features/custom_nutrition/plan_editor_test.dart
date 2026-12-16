@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutriguide/core/l10n/app_localizations.dart';
@@ -23,6 +24,15 @@ class _Api extends CustomNutritionApi {
   int? id;
   final activations = <Json>[];
   bool warn = false;
+  final sentPages = <int>[];
+
+  @override
+  Future<String> imageDraft(Uint8List bytes, String mime) async {
+    expect(mime, 'image/jpeg');
+    sentPages.add(bytes.first);
+    return bytes.first == 1 ? '08:00 فطور: بيض' : '13:00 غداء: أرز';
+  }
+
   @override
   Future<Json> savePlan(Json plan, {int? id}) async {
     saved = plan;
@@ -211,6 +221,54 @@ void main() {
       );
     }
   }
+
+  testWidgets(
+    'PDF requires confirmation and returns ordered pages for review only',
+    (t) async {
+      const channel = MethodChannel('nutriguide/plan_pdf');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var opened = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'pickPages');
+        opened++;
+        return [
+          Uint8List.fromList([1]),
+          Uint8List.fromList([2]),
+        ];
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final api = await _open(t);
+      for (final confirm in [false, true]) {
+        await tap(t, 'import-plan');
+        await t.tap(find.text('استيراد PDF'));
+        await t.pumpAndSettle();
+        expect(opened, 0);
+        expect(api.sentPages, isEmpty);
+        await t.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: confirm
+                ? find.byType(FilledButton)
+                : find.byType(TextButton),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+      expect(opened, 1);
+      expect(api.sentPages, [1, 2]);
+      expect(
+        t.widget<TextField>(key('plan-import-text')).controller!.text,
+        '08:00 فطور: بيض\n\n13:00 غداء: أرز',
+      );
+      expect(api.saved, isNull);
+      expect(api.activations, isEmpty);
+      await tap(t, 'parse-plan');
+      expect(api.saved, isNull);
+      expect(api.activations, isEmpty);
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets('saved manual nutrients and ingredients survive editing', (
     t,

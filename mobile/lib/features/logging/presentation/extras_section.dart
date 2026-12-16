@@ -13,15 +13,30 @@ import 'other_meal_screen.dart';
 /// «إضافات اليوم»: catalog meals and scanned products logged outside the
 /// plan, with «تراجع».
 class ExtrasSection extends ConsumerWidget {
-  const ExtrasSection({super.key});
+  const ExtrasSection({
+    super.key,
+    this.plannedLogIds = const {},
+    this.plannedClientIds = const {},
+  });
+
+  final Set<int> plannedLogIds;
+  final Set<String> plannedClientIds;
+
+  bool _isExtra(LoggedMeal log) {
+    if (log.deleting) return false;
+    if (log.kind == 'MEAL' || log.kind == 'DISH') return true;
+    if (log.kind != 'CUSTOM') return false;
+    // Only the current day's planned entries have their own undo control.
+    return !plannedLogIds.contains(log.serverLogId) &&
+        !plannedClientIds.contains(log.clientUuid);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final logs =
         <LoggedMeal>[
           for (final log in ref.watch(todayLogsProvider))
-            if ((log.kind == 'MEAL' || log.kind == 'DISH' || log.kind == 'CUSTOM') && !log.deleting)
-              log,
+            if (_isExtra(log)) log,
         ]..sort(
           (LoggedMeal a, LoggedMeal b) => a.consumedAt.compareTo(b.consumedAt),
         );

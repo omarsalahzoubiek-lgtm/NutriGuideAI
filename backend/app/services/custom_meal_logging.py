@@ -61,6 +61,21 @@ def intersect_totals(parts: Sequence[Mapping[str, Decimal]]) -> dict[str, Decima
     return {code: sum((part[code] for part in parts), Decimal(0)) for code in known}
 
 
+def validate_recipe_items(session: Session, body: CustomMealInput) -> None:
+    """Keep the saved recipe usable by the preview and the ledger."""
+    for item in body.items:
+        measure(item.grams, "grams")
+    ids = {item.ingredient_id for item in body.items if item.ingredient_id is not None}
+    if ids:
+        found = set(
+            session.scalars(
+                select(Ingredient.ingredient_id).where(Ingredient.ingredient_id.in_(ids))
+            )
+        )
+        if ids != found:
+            raise InputRejectedError("Unknown ingredient")
+
+
 def per_serving(session: Session, meal: CustomMealInput) -> dict[str, Decimal]:
     if meal.mode == "NAME_ONLY":
         return {}

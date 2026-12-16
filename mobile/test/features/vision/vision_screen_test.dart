@@ -182,10 +182,7 @@ void hintTests() {
         ),
       ),
     );
-    expect(
-      find.text('الصور والصوت والأسئلة تعالجها Google Gemini.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('GroqCloud أو Google Gemini'), findsOneWidget);
     await tester.tap(find.byKey(const Key('ai-consent-later')));
     expect(left, isTrue);
     expect(accepted, isFalse);

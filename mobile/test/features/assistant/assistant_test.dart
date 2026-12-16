@@ -42,10 +42,7 @@ void main() {
     expect(message('AI_AGE_RESTRICTED'), contains('18'));
     expect(message('PROFILE_NOT_FOUND'), l10n.failureProfileNotFound);
     expect(
-      assistantConsentFailureMessage(
-        l10n,
-        const failure.NetworkUnavailable(),
-      ),
+      assistantConsentFailureMessage(l10n, const failure.NetworkUnavailable()),
       l10n.assistantNetworkError,
     );
     expect(
@@ -239,9 +236,7 @@ void main() {
     expect(find.text('أقل من 2 غرام'), findsOneWidget);
     // Pop the visible source sheet, not the barrier's obscured centre:
     // its centre can be covered by the sheet on a narrow viewport.
-    Navigator.of(
-      tester.element(find.byKey(const Key('source-title'))),
-    ).pop();
+    Navigator.of(tester.element(find.byKey(const Key('source-title')))).pop();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('source-title')), findsNothing);
     expect(find.text('اتصال بالإسعاف 191'), findsOneWidget);
@@ -311,25 +306,26 @@ void main() {
     voice.dispose();
   });
 
-  testWidgets('failed transcription is handled and temporary audio is removed', (
-    WidgetTester tester,
-  ) async {
-    final file = File('${Directory.systemTemp.path}/ng-voice-error.bin');
-    file.writeAsBytesSync(<int>[1, 2, 3]);
-    final voice = _voice(
-      clip: VoiceClip(file.path, 2),
-      onText: (_) async => throw StateError('network'),
-    );
-    addTearDown(voice.dispose);
-    await _pumpVoice(tester, voice);
-    await tester.tap(find.byKey(const Key('assistant-mic')));
-    await tester.pump();
-    await voice.tap();
-    await tester.pump();
-    expect(find.byKey(const Key('assistant-voice-error')), findsOneWidget);
-    expect(file.existsSync(), isFalse);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'failed transcription is handled and temporary audio is removed',
+    (WidgetTester tester) async {
+      final file = File('${Directory.systemTemp.path}/ng-voice-error.bin');
+      file.writeAsBytesSync(<int>[1, 2, 3]);
+      final voice = _voice(
+        clip: VoiceClip(file.path, 2),
+        onText: (_) async => throw StateError('network'),
+      );
+      addTearDown(voice.dispose);
+      await _pumpVoice(tester, voice);
+      await tester.tap(find.byKey(const Key('assistant-mic')));
+      await tester.pump();
+      await voice.tap();
+      await tester.pump();
+      expect(find.byKey(const Key('assistant-voice-error')), findsOneWidget);
+      expect(file.existsSync(), isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('speech actions are available for a completed answer', (
     WidgetTester tester,

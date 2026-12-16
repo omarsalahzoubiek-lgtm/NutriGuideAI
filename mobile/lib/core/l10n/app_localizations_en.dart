@@ -3855,6 +3855,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customNutritionSeparatePlanTarget => 'Separate plan target';
 
   @override
+  String get customNutritionPlannedPortion => 'Planned';
+
+  @override
+  String get customNutritionRecordedPortion => 'Amount eaten';
+
+  @override
   String get customNutritionServings2 => 'servings';
 
   @override

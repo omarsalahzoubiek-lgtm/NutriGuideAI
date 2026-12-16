@@ -90,32 +90,33 @@ void main() {
     expect(find.byKey(const Key('camera-rationale')), findsOneWidget);
   });
 
-  testNutriguide('the sheet fits a small phone in both languages and themes', (
-    tester,
-  ) async {
-    for (final locale in const <Locale>[Locale('ar'), Locale('en')]) {
-      for (final theme in <ThemeData>[AppTheme.light(), AppTheme.dark()]) {
-        await pumpScreen(
-          tester,
-          host(),
-          locale: locale,
-          theme: theme,
-          logicalSize: const Size(320, 640),
-        );
-        await tester.tap(find.byKey(const Key('smart-add')));
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.byKey(const Key('smart-reading')),
-          200,
-          scrollable: find
-              .descendant(
-                of: find.byKey(const Key('smart-add-sheet')),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        expect(tester.takeException(), isNull);
-      }
+  for (final locale in const <Locale>[Locale('ar'), Locale('en')]) {
+    for (final dark in [false, true]) {
+      testNutriguide(
+        'the sheet fits a small phone (${locale.languageCode}, dark=$dark)',
+        (tester) async {
+          await pumpScreen(
+            tester,
+            host(),
+            locale: locale,
+            theme: dark ? AppTheme.dark() : AppTheme.light(),
+            logicalSize: const Size(320, 640),
+          );
+          await tester.tap(find.byKey(const Key('smart-add')));
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('smart-reading')),
+            200,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const Key('smart-add-sheet')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
-  });
+  }
 }

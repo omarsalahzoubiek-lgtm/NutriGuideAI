@@ -10,7 +10,7 @@ are taken before the Gemini call and released if Gemini fails.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Final
 
@@ -135,8 +135,9 @@ def ai_status(session: Session, user_id: int, now: datetime, settings: Settings)
     return AiStatus(
         enabled=ai_enabled(settings),
         consent_at=(
-            profile.ai_consent_at
-            if (profile.ai_consent_provider or "gemini") == settings.AI_PROVIDER
+            profile.ai_consent_at.astimezone(UTC)
+            if profile.ai_consent_at is not None
+            and (profile.ai_consent_provider or "gemini") == settings.AI_PROVIDER
             else None
         ),
         age_ok=age_in_years(profile.birth_date, day) >= ADULT_AGE_YEARS,
@@ -159,7 +160,7 @@ def give_consent(
         profile.ai_consent_provider = provider
         session.flush()
     assert profile.ai_consent_at is not None
-    return profile.ai_consent_at
+    return profile.ai_consent_at.astimezone(UTC)
 
 
 def withdraw_consent(session: Session, user_id: int) -> None:

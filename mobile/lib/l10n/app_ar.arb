@@ -1253,6 +1253,8 @@
   "customNutritionPlannedEnergy": "السعرات المخططة",
   "customNutritionIncomplete": "غير مكتملة",
   "customNutritionSeparatePlanTarget": "هدف الخطة المنفصل",
+  "customNutritionPlannedPortion": "المخطط",
+  "customNutritionRecordedPortion": "الكمية التي تناولتها",
   "customNutritionServings2": "حصة",
   "customNutritionAwaitingSyncOrReview": "بانتظار المزامنة أو المراجعة",
   "customNutritionUndo": "تراجع",

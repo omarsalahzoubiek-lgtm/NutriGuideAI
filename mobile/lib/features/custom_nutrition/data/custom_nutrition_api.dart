@@ -15,13 +15,119 @@ typedef Json = Map<String, dynamic>;
 
 Json jsonObject(Object? value) => Map<String, dynamic>.from(value as Map);
 
+/// A single account session. Never let a late response refill a cleared cache.
+class _DayCache {
+  _DayCache(this.store, this.prefs, this.owner, this.generation);
+  final PersonalDataStore store;
+  final SharedPreferences prefs;
+  final String owner;
+  final int generation;
+  String get prefix => 'ng.custom.day.$owner.';
+
+  static Future<_DayCache?> open(PersonalDataStore? store) async {
+    if (store == null) return null;
+    final generation = store.generation;
+    final prefs = await SharedPreferences.getInstance();
+    final owner = prefs.getString(accountOwnerPreferenceKey);
+    if (owner == null || generation != store.generation) return null;
+    return _DayCache(store, prefs, owner, generation);
+  }
+
+  bool get current =>
+      store.generation == generation &&
+      prefs.getString(accountOwnerPreferenceKey) == owner;
+
+  Json? read(String date) {
+    if (!current) return null;
+    final saved = prefs.getString('$prefix$date');
+    if (saved == null) return null;
+    try {
+      final decoded = jsonDecode(saved);
+      return decoded is Json && decoded['date'] == date ? decoded : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> save(String date, Json? day) async {
+    if (!current) return;
+    final key = '$prefix$date';
+    if (day == null) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setString(key, jsonEncode(day));
+    }
+  }
+
+  Future<void> removeFrom(String start) async {
+    for (final key in prefs.getKeys()) {
+      if (!current) return;
+      if (key.startsWith(prefix) &&
+          key.substring(prefix.length).compareTo(start) >= 0) {
+        await prefs.remove(key);
+      }
+    }
+  }
+}
+
 class CustomNutritionApi {
-  CustomNutritionApi(this._dio);
+  CustomNutritionApi(this._dio, [this._personal]);
   final Dio _dio;
+  final PersonalDataStore? _personal;
+  int _revision = 0;
 
   Future<Json?> day(String date) async {
-    final result = await _dio.get<Object?>('/api/v1/custom-plan-days/$date');
-    return result.data == null ? null : jsonObject(result.data);
+    final generation = _personal?.generation;
+    final cache = await _DayCache.open(_personal);
+    final revision = _revision;
+    try {
+      final result = await _dio.get<Object?>('/api/v1/custom-plan-days/$date');
+      if (generation != _personal?.generation || cache?.current == false) {
+        return null;
+      }
+      // A mutation completed while this older GET was in flight.
+      if (revision != _revision) return cache?.read(date);
+      final day = result.data == null ? null : jsonObject(result.data);
+      try {
+        await cache?.save(date, day);
+      } on Exception {
+        // A cache failure must not hide the server response.
+      }
+      return generation == _personal?.generation ? day : null;
+    } on DioException catch (e) {
+      const offline = {
+        DioExceptionType.connectionError,
+        DioExceptionType.connectionTimeout,
+        DioExceptionType.receiveTimeout,
+        DioExceptionType.sendTimeout,
+      };
+      if (!offline.contains(e.type)) rethrow;
+      final saved = cache?.read(date);
+      if (saved == null) rethrow;
+      return saved;
+    }
+  }
+
+  Future<void> _updateDays(String path, Json body, {String? removeFrom}) async {
+    final cache = await _DayCache.open(_personal);
+    final result = await _dio.post<Object?>(path, data: body);
+    _revision++;
+    if (cache == null || !cache.current) return;
+    try {
+      if (removeFrom != null) {
+        await cache.removeFrom(removeFrom);
+        return;
+      }
+      final data = result.data;
+      final days = data is List ? data : [data];
+      for (final day in days) {
+        if (day is Json && day['date'] is String) {
+          await cache.save(day['date'] as String, day);
+        }
+      }
+    } on Exception {
+      // The server already committed. Do not make the user repeat a write.
+    }
   }
 
   Future<List<Json>> plans() async {
@@ -78,26 +184,17 @@ class CustomNutritionApi {
     return List<String>.from(jsonObject(result.data)['warnings'] as List);
   }
 
-  Future<void> activate(int id, Json activation) async {
-    await _dio.post<Object?>(
-      '/api/v1/custom-plans/$id/activate',
-      data: activation,
-    );
-  }
+  Future<void> activate(int id, Json activation) =>
+      _updateDays('/api/v1/custom-plans/$id/activate', activation);
 
-  Future<void> returnToSystem(String date) async {
-    await _dio.post<Object?>(
-      '/api/v1/custom-plans/return-to-system',
-      data: {'start_date': date},
-    );
-  }
+  Future<void> returnToSystem(String date) => _updateDays(
+    '/api/v1/custom-plans/return-to-system',
+    {'start_date': date},
+    removeFrom: date,
+  );
 
-  Future<void> changeDay(String date, Json change) async {
-    await _dio.post<Object?>(
-      '/api/v1/custom-plan-days/$date/meals',
-      data: change,
-    );
-  }
+  Future<void> changeDay(String date, Json change) =>
+      _updateDays('/api/v1/custom-plan-days/$date/meals', change);
 
   Future<void> eat(
     int itemId,
@@ -157,7 +254,10 @@ List<String> customWarningCodes(Object error) {
 }
 
 final customNutritionApiProvider = Provider<CustomNutritionApi>((ref) {
-  return CustomNutritionApi(ref.watch(dioProvider));
+  return CustomNutritionApi(
+    ref.watch(dioProvider),
+    ref.watch(personalDataStoreProvider),
+  );
 });
 
 final customDayProvider = FutureProvider.autoDispose.family<Json?, String>((
@@ -166,47 +266,8 @@ final customDayProvider = FutureProvider.autoDispose.family<Json?, String>((
 ) {
   ref.watch(planOfflineProvider);
   ref.watch(outboxCountsProvider);
-  final api = ref.watch(customNutritionApiProvider);
-  final personal = ref.watch(personalDataStoreProvider);
-  return _cachedDay(api, personal, date);
+  return ref.watch(customNutritionApiProvider).day(date);
 });
-
-Future<Json?> _cachedDay(
-  CustomNutritionApi api,
-  PersonalDataStore personal,
-  String date,
-) async {
-  final seen = personal.generation;
-  final prefs = await SharedPreferences.getInstance();
-  final owner = prefs.getString(accountOwnerPreferenceKey);
-  final key = 'ng.custom.day.$owner.$date';
-  bool sameAccount() =>
-      owner != null &&
-      seen == personal.generation &&
-      prefs.getString(accountOwnerPreferenceKey) == owner;
-  try {
-    final day = await api.day(date);
-    if (sameAccount()) {
-      if (day == null) {
-        await prefs.remove(key);
-      } else {
-        await prefs.setString(key, jsonEncode(day));
-      }
-    }
-    return seen == personal.generation ? day : null;
-  } on DioException catch (e) {
-    final offline = [
-      DioExceptionType.connectionError,
-      DioExceptionType.connectionTimeout,
-      DioExceptionType.receiveTimeout,
-      DioExceptionType.sendTimeout,
-    ].contains(e.type);
-    if (!offline || !sameAccount()) rethrow;
-    final saved = prefs.getString(key);
-    if (saved == null) rethrow;
-    return jsonObject(jsonDecode(saved));
-  }
-}
 
 final customPendingProvider = StreamProvider.autoDispose<Map<int, String>>(
   (ref) => ref.watch(outboxStoreProvider).watchCustomPlanCreates(),

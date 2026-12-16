@@ -3822,6 +3822,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get customNutritionSeparatePlanTarget => 'هدف الخطة المنفصل';
 
   @override
+  String get customNutritionPlannedPortion => 'المخطط';
+
+  @override
+  String get customNutritionRecordedPortion => 'الكمية التي تناولتها';
+
+  @override
   String get customNutritionServings2 => 'حصة';
 
   @override

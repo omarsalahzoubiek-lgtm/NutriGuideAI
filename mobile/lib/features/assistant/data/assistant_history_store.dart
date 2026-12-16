@@ -179,7 +179,8 @@ ChatMessageView _decode(AssistantMessage row) {
             found: card['found'] as bool?,
             grade: card['grade'] as String?,
             reasons: <String>[
-              for (final reason in (card['reasons'] as List?) ?? const <Object>[])
+              for (final reason
+                  in (card['reasons'] as List?) ?? const <Object>[])
                 reason.toString(),
             ],
             days: card['days'] as int?,

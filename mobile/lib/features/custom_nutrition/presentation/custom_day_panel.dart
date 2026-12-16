@@ -74,54 +74,84 @@ class _CustomDayPanelState extends ConsumerState<CustomDayPanel> {
       ) ??
       false;
 
-  Future<double?> portion(double previous) async {
-    final controller = TextEditingController(text: previous.toString());
-    try {
-      return await showDialog<double>(
-        context: context,
-        builder: (context) => StatefulBuilder(
-          builder: (context, setDialogState) {
-            final value = planNumber(controller.text);
-            return AlertDialog(
-              title: Text(AppLocalizations.of(context).customNutritionServings),
-              content: TextField(
-                controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onChanged: (_) => setDialogState(() {}),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(
-                    AppLocalizations.of(context).customNutritionCancel,
-                  ),
-                ),
-                FilledButton(
-                  onPressed:
-                      value != null &&
-                          value.isFinite &&
-                          value >= 0.001 &&
-                          value <= 10
-                      ? () => Navigator.pop(context, value)
-                      : null,
-                  child: Text(
-                    AppLocalizations.of(context).customNutritionConfirm,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      );
-    } finally {
-      controller.dispose();
+  Future<void> confirmAndRun(
+    String message,
+    Future<void> Function() action,
+  ) async {
+    final selectedDate = date;
+    if (await confirm(message) && mounted && date == selectedDate) {
+      await run(action);
     }
+  }
+
+  Future<void> editPortion(Json item) async {
+    final id = item['log_id'] as int;
+    final pending = _corrections[id];
+    final previous =
+        (item['consumed_servings'] as num? ?? item['servings'] as num)
+            .toDouble();
+    final amount = await portion(pending?.servings ?? previous);
+    if (amount == null || !mounted) return;
+    if (!(widget.day['items'] as List)
+        .map(jsonObject)
+        .any((entry) => entry['log_id'] == id)) {
+      return;
+    }
+    await run(() async {
+      // Retry the same write with the same UUID. A changed amount is a new request.
+      final uuid = pending != null && pending.servings == amount
+          ? pending.uuid
+          : customOperationId();
+      _corrections[id] = (uuid: uuid, servings: amount);
+      await ref.read(customNutritionApiProvider).correct(id, amount, uuid);
+      _corrections.remove(id);
+    });
+  }
+
+  Future<double?> portion(double previous) async {
+    double? amount = previous;
+    return showDialog<double>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final value = amount;
+          return AlertDialog(
+            title: Text(AppLocalizations.of(context).customNutritionServings),
+            content: TextFormField(
+              initialValue: previous.toString(),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (input) =>
+                  setDialogState(() => amount = planNumber(input)),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(AppLocalizations.of(context).customNutritionCancel),
+              ),
+              FilledButton(
+                onPressed:
+                    value != null &&
+                        value.isFinite &&
+                        value >= 0.001 &&
+                        value <= 10
+                    ? () => Navigator.pop(context, value)
+                    : null,
+                child: Text(
+                  AppLocalizations.of(context).customNutritionConfirm,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final day = widget.day;
     final items = (day['items'] as List).map(jsonObject);
     final totals = jsonObject(day['totals']);
@@ -167,10 +197,16 @@ class _CustomDayPanelState extends ConsumerState<CustomDayPanel> {
               [
                 slotText(context, item['slot'] as String),
                 if (item['clock_time'] != null) item['clock_time'],
-                "${item['servings']} ${AppLocalizations.of(context).customNutritionServings2}",
+                "${l10n.customNutritionPlannedPortion} ${item['servings']} ${l10n.customNutritionServings2}",
                 "${jsonObject(item['nutrients'])['kcal'] ?? '—'} kcal",
               ].join(' · '),
             ),
+            if (item['log_id'] != null && item['consumed_servings'] != null)
+              Text(
+                "${l10n.customNutritionRecordedPortion} ${item['consumed_servings']} ${l10n.customNutritionServings2}",
+                key: ValueKey("consumed-${item['id']}"),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             Wrap(
               spacing: 8,
               children: [
@@ -235,31 +271,7 @@ class _CustomDayPanelState extends ConsumerState<CustomDayPanel> {
                   ),
                 if (item['log_id'] != null) ...[
                   TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => run(() async {
-                            final id = item['log_id'] as int;
-                            final pending = _corrections[id];
-                            final amount =
-                                pending?.servings ??
-                                await portion(
-                                  (item['consumed_servings'] as num? ??
-                                          item['servings'] as num)
-                                      .toDouble(),
-                                );
-                            if (amount == null || !mounted) return;
-                            final request = _corrections.putIfAbsent(
-                              id,
-                              () =>
-                                  (uuid: customOperationId(), servings: amount),
-                            );
-                            await api.correct(
-                              id,
-                              request.servings,
-                              request.uuid,
-                            );
-                            _corrections.remove(id);
-                          }),
+                    onPressed: busy ? null : () => editPortion(item),
                     child: Text(
                       AppLocalizations.of(context)
                           .customNutritionCorrectPortion,
@@ -268,14 +280,10 @@ class _CustomDayPanelState extends ConsumerState<CustomDayPanel> {
                   TextButton(
                     onPressed: busy
                         ? null
-                        : () => run(() async {
-                            if (await confirm(
-                              AppLocalizations.of(context)
-                                  .customNutritionUndoThisMealLog,
-                            )) {
-                              await api.undo(item['log_id'] as int);
-                            }
-                          }),
+                        : () => confirmAndRun(
+                            l10n.customNutritionUndoThisMealLog,
+                            () => api.undo(item['log_id'] as int),
+                          ),
                     child: Text(
                       AppLocalizations.of(context).customNutritionUndo,
                     ),
@@ -307,14 +315,10 @@ class _CustomDayPanelState extends ConsumerState<CustomDayPanel> {
             TextButton(
               onPressed: busy
                   ? null
-                  : () => run(() async {
-                      if (await confirm(
-                        AppLocalizations.of(context)
-                            .customNutritionReturnToSystemPlansFrom,
-                      )) {
-                        await api.returnToSystem(date);
-                      }
-                    }),
+                  : () => confirmAndRun(
+                      l10n.customNutritionReturnToSystemPlansFrom,
+                      () => api.returnToSystem(date),
+                    ),
               child: Text(
                 AppLocalizations.of(context).customNutritionReturnToSystemPlan,
               ),

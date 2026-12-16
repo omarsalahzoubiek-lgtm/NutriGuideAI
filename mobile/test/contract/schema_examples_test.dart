@@ -23,6 +23,13 @@ import 'package:nutriguide/core/api/generated/models/consumption_log_out.dart';
 import 'package:nutriguide/core/api/generated/models/cook_with_match_out.dart';
 import 'package:nutriguide/core/api/generated/models/cook_with_out.dart';
 import 'package:nutriguide/core/api/generated/models/cook_with_request.dart';
+import 'package:nutriguide/core/api/generated/models/custom_day_out.dart';
+import 'package:nutriguide/core/api/generated/models/custom_ingredient.dart';
+import 'package:nutriguide/core/api/generated/models/custom_meal_input.dart';
+import 'package:nutriguide/core/api/generated/models/custom_meal_out.dart';
+import 'package:nutriguide/core/api/generated/models/custom_meal_preview.dart';
+import 'package:nutriguide/core/api/generated/models/custom_plan_input.dart';
+import 'package:nutriguide/core/api/generated/models/custom_plan_out.dart';
 import 'package:nutriguide/core/api/generated/models/day_adherence_out.dart';
 import 'package:nutriguide/core/api/generated/models/day_plan_out.dart';
 import 'package:nutriguide/core/api/generated/models/day_view.dart';
@@ -34,6 +41,7 @@ import 'package:nutriguide/core/api/generated/models/feedback_out.dart';
 import 'package:nutriguide/core/api/generated/models/group_mean_out.dart';
 import 'package:nutriguide/core/api/generated/models/health_reading_out.dart';
 import 'package:nutriguide/core/api/generated/models/health_response.dart';
+import 'package:nutriguide/core/api/generated/models/import_text.dart';
 import 'package:nutriguide/core/api/generated/models/ingredient_alternative.dart';
 import 'package:nutriguide/core/api/generated/models/ingredient_choice.dart';
 import 'package:nutriguide/core/api/generated/models/ingredient_hit.dart';
@@ -47,6 +55,7 @@ import 'package:nutriguide/core/api/generated/models/lesson_quiz_view.dart';
 import 'package:nutriguide/core/api/generated/models/lesson_task_view.dart';
 import 'package:nutriguide/core/api/generated/models/lesson_today.dart';
 import 'package:nutriguide/core/api/generated/models/lesson_view.dart';
+import 'package:nutriguide/core/api/generated/models/manual_nutrients.dart';
 import 'package:nutriguide/core/api/generated/models/meal_detail.dart';
 import 'package:nutriguide/core/api/generated/models/meal_ingredient_out.dart';
 import 'package:nutriguide/core/api/generated/models/meal_page.dart';
@@ -62,6 +71,9 @@ import 'package:nutriguide/core/api/generated/models/per100.dart';
 import 'package:nutriguide/core/api/generated/models/plan_item_out.dart';
 import 'package:nutriguide/core/api/generated/models/plan_stats.dart';
 import 'package:nutriguide/core/api/generated/models/plan_target_out.dart';
+import 'package:nutriguide/core/api/generated/models/plan_warnings.dart';
+import 'package:nutriguide/core/api/generated/models/planned_meal.dart';
+import 'package:nutriguide/core/api/generated/models/planned_meal_out.dart';
 import 'package:nutriguide/core/api/generated/models/product_evaluation.dart';
 import 'package:nutriguide/core/api/generated/models/product_out.dart';
 import 'package:nutriguide/core/api/generated/models/profile.dart';
@@ -80,6 +92,7 @@ import 'package:nutriguide/core/api/generated/models/sync_op_result.dart';
 import 'package:nutriguide/core/api/generated/models/sync_result.dart';
 import 'package:nutriguide/core/api/generated/models/target.dart';
 import 'package:nutriguide/core/api/generated/models/targets_view.dart';
+import 'package:nutriguide/core/api/generated/models/template_day.dart';
 import 'package:nutriguide/core/api/generated/models/token_pair.dart';
 import 'package:nutriguide/core/api/generated/models/traffic_light_basis.dart';
 import 'package:nutriguide/core/api/generated/models/traffic_lights.dart';
@@ -613,6 +626,189 @@ void main() {
 }
 ''');
       final model = CookWithRequest.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('CustomDayOut example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "completed": 0,
+  "date": "2026-10-12",
+  "id": 6,
+  "items": [
+    {
+      "clock_time": "13:00",
+      "id": 7,
+      "meal": {
+        "items": [],
+        "mode": "MANUAL",
+        "name": "Example meal",
+        "nutrients": {
+          "fat_g": 0,
+          "kcal": 200
+        }
+      },
+      "nutrients": {
+        "fat_g": 0,
+        "kcal": 200
+      },
+      "servings": 1,
+      "slot": "LUNCH"
+    }
+  ],
+  "name": "My schedule",
+  "plan_id": 4,
+  "source": "USER",
+  "total": 1,
+  "totals": {
+    "fat_g": 0,
+    "kcal": 200
+  }
+}
+''');
+      final model = CustomDayOut.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('CustomIngredient example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "grams": 100,
+  "label": "Rice"
+}
+''');
+      final model = CustomIngredient.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('CustomMealInput example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "items": [],
+  "mode": "MANUAL",
+  "name": "Example meal",
+  "nutrients": {
+    "fat_g": 0,
+    "kcal": 200
+  }
+}
+''');
+      final model = CustomMealInput.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('CustomMealOut example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "id": 3,
+  "items": [],
+  "mode": "MANUAL",
+  "name": "Example meal",
+  "nutrients": {
+    "fat_g": 0,
+    "kcal": 200
+  }
+}
+''');
+      final model = CustomMealOut.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('CustomMealPreview example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "complete": false,
+  "nutrients": {
+    "fat_g": 0,
+    "kcal": 200
+  }
+}
+''');
+      final model = CustomMealPreview.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('CustomPlanInput example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "days": [
+    {
+      "items": [
+        {
+          "clock_time": "13:00",
+          "meal": {
+            "items": [],
+            "mode": "MANUAL",
+            "name": "Example meal",
+            "nutrients": {
+              "fat_g": 0,
+              "kcal": 200
+            }
+          },
+          "servings": 1,
+          "slot": "LUNCH"
+        }
+      ]
+    }
+  ],
+  "name": "My schedule",
+  "source": "USER"
+}
+''');
+      final model = CustomPlanInput.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('CustomPlanOut example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "days": [
+    {
+      "items": [
+        {
+          "clock_time": "13:00",
+          "meal": {
+            "items": [],
+            "mode": "MANUAL",
+            "name": "Example meal",
+            "nutrients": {
+              "fat_g": 0,
+              "kcal": 200
+            }
+          },
+          "servings": 1,
+          "slot": "LUNCH"
+        }
+      ]
+    }
+  ],
+  "id": 4,
+  "name": "My schedule",
+  "source": "USER"
+}
+''');
+      final model = CustomPlanOut.fromJson(
         Map<String, Object?>.from(example as Map<String, dynamic>),
       );
       final back = model.toJson();
@@ -1221,6 +1417,19 @@ void main() {
       expect(canonicalize(back), canonicalize(example));
     });
 
+    test('ImportText example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "text": "13:00 Lunch: Example meal"
+}
+''');
+      final model = ImportText.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
     test('IngredientAlternative example round-trips', () {
       final example = jsonDecode(r'''
 {
@@ -1487,6 +1696,20 @@ void main() {
 }
 ''');
       final model = LessonView.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('ManualNutrients example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "fat_g": 0,
+  "kcal": 200
+}
+''');
+      final model = ManualNutrients.fromJson(
         Map<String, Object?>.from(example as Map<String, dynamic>),
       );
       final back = model.toJson();
@@ -1939,6 +2162,74 @@ void main() {
 }
 ''');
       final model = PlanTargetOut.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('PlanWarnings example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "warnings": [
+    "HEALTH_LIMITS_UNVERIFIED"
+  ]
+}
+''');
+      final model = PlanWarnings.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('PlannedMeal example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "clock_time": "13:00",
+  "meal": {
+    "items": [],
+    "mode": "MANUAL",
+    "name": "Example meal",
+    "nutrients": {
+      "fat_g": 0,
+      "kcal": 200
+    }
+  },
+  "servings": 1,
+  "slot": "LUNCH"
+}
+''');
+      final model = PlannedMeal.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('PlannedMealOut example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "clock_time": "13:00",
+  "id": 7,
+  "meal": {
+    "items": [],
+    "mode": "MANUAL",
+    "name": "Example meal",
+    "nutrients": {
+      "fat_g": 0,
+      "kcal": 200
+    }
+  },
+  "nutrients": {
+    "fat_g": 0,
+    "kcal": 200
+  },
+  "servings": 1,
+  "slot": "LUNCH"
+}
+''');
+      final model = PlannedMealOut.fromJson(
         Map<String, Object?>.from(example as Map<String, dynamic>),
       );
       final back = model.toJson();
@@ -2889,6 +3180,34 @@ void main() {
 }
 ''');
       final model = TargetsView.fromJson(
+        Map<String, Object?>.from(example as Map<String, dynamic>),
+      );
+      final back = model.toJson();
+      expect(canonicalize(back), canonicalize(example));
+    });
+
+    test('TemplateDay example round-trips', () {
+      final example = jsonDecode(r'''
+{
+  "items": [
+    {
+      "clock_time": "13:00",
+      "meal": {
+        "items": [],
+        "mode": "MANUAL",
+        "name": "Example meal",
+        "nutrients": {
+          "fat_g": 0,
+          "kcal": 200
+        }
+      },
+      "servings": 1,
+      "slot": "LUNCH"
+    }
+  ]
+}
+''');
+      final model = TemplateDay.fromJson(
         Map<String, Object?>.from(example as Map<String, dynamic>),
       );
       final back = model.toJson();

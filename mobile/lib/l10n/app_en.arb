@@ -1115,6 +1115,8 @@
   "customNutritionPlannedEnergy": "Planned energy",
   "customNutritionIncomplete": "Incomplete",
   "customNutritionSeparatePlanTarget": "Separate plan target",
+  "customNutritionPlannedPortion": "Planned",
+  "customNutritionRecordedPortion": "Amount eaten",
   "customNutritionServings2": "servings",
   "customNutritionAwaitingSyncOrReview": "Awaiting sync or review",
   "customNutritionUndo": "Undo",

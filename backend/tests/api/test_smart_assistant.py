@@ -395,7 +395,9 @@ def test_ai_status_and_consent(client: TestClient, app_: FastAPI, user: dict[str
     assert first.status_code == 200, first.text
     assert first.json() == {"consent_at": "2026-10-12T09:00:00Z"}
     assert client.post("/api/v1/ai/consent", headers=user).json() == first.json()
-    assert client.get("/api/v1/ai/status", headers=user).json()["enabled"] is True
+    after = client.get("/api/v1/ai/status", headers=user).json()
+    assert after["enabled"] is True
+    assert after["consent_at"] == first.json()["consent_at"]
 
     assert client.delete("/api/v1/ai/consent", headers=user).status_code == 204
     assert client.get("/api/v1/ai/status", headers=user).json()["consent_at"] is None

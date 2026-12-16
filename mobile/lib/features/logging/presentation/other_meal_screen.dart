@@ -254,9 +254,9 @@ String _servingsLabel(double servings) {
   return switch (servings) {
     0.5 => '½',
     1.5 => '1½',
-    _ => servings.toStringAsFixed(0),
+    _ => servings.toString().replaceFirst(RegExp(r'\.0$'), ''),
   };
 }
 
-/// ½, 1, 1½ or 2 as shown in lists.
+/// Keep fractional custom quantities, including those outside the presets.
 String servingsLabel(double servings) => _servingsLabel(servings);

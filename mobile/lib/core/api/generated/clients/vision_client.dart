@@ -18,6 +18,7 @@ abstract class VisionClient {
   /// Transcribe Plan Photo.
   ///
   /// Transcribe a plan photo for explicit review. Does not save or activate it.
+  /// Error codes: UNAUTHORIZED, PROFILE_NOT_FOUND, VALIDATION_ERROR, AI_DISABLED, AI_CONSENT_REQUIRED, AI_AGE_RESTRICTED, AI_QUOTA_EXCEEDED, AI_BUSY, AI_UNAVAILABLE, AI_BLOCKED.
   @POST('/api/v1/vision/custom-plan')
   Future<ImportText> transcribePlanPhoto();
 

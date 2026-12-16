@@ -20,6 +20,7 @@ import 'package:nutriguide/features/auth/data/auth_repository_impl.dart';
 import 'package:nutriguide/features/auth/data/token_store.dart';
 import 'package:nutriguide/features/auth/domain/auth_repository.dart';
 import 'package:nutriguide/features/catalog/data/catalog_sync.dart';
+import 'package:nutriguide/features/custom_nutrition/data/custom_nutrition_api.dart';
 import 'package:nutriguide/features/lessons/data/lessons_api.dart';
 import 'package:nutriguide/features/lessons/domain/lesson.dart';
 import 'package:nutriguide/features/logging/data/logging_providers.dart';
@@ -99,6 +100,7 @@ Future<void> pumpNutriguide(
   String? storedLocale,
   AppDatabase? database,
   PlanApi? planApi,
+  CustomNutritionApi? customApi,
   SyncApi? syncApi,
   WaterApi? waterApi,
   WeightApi? weightApi,
@@ -151,6 +153,9 @@ Future<void> pumpNutriguide(
         appDatabaseProvider.overrideWithValue(db),
         planSyncProvider.overrideWithValue(const NoopPlanSync()),
         planApiProvider.overrideWithValue(planApi ?? SilentPlanApi()),
+        customNutritionApiProvider.overrideWithValue(
+          customApi ?? _NoPrivatePlan(),
+        ),
         syncLifecycleProvider.overrideWithValue(null),
         serverWarmUpProvider.overrideWithValue(null),
         weekBuildMarkerProvider.overrideWithValue(
@@ -241,6 +246,14 @@ class OfflineWeightApi extends WeightApi {
   }) async {
     throw const WeightException('NETWORK');
   }
+}
+
+/// A valid empty response for an account using the system plan.
+class _NoPrivatePlan extends CustomNutritionApi {
+  _NoPrivatePlan() : super(Dio());
+
+  @override
+  Future<Json?> day(String date) async => null;
 }
 
 /// Plan calls from widget tests fail closed instead of touching the network.

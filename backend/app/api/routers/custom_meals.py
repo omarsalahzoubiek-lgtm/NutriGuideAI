@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DbSession, Lang, Now, get_current_user
-from app.api.errors import PROBLEM_RESPONSES, ApiError
+from app.api.errors import PROBLEM_RESPONSES, ApiError, error_codes
 from app.api.limiting import DEFAULT_RATE_LIMIT, limiter, plan_generation_key
 from app.api.routers.consumption import _out as consumption_out
 from app.api.schemas.common import NutrientTotals
@@ -15,13 +15,14 @@ from app.api.schemas.custom_meals import (
     CustomMealOut,
     CustomMealPreview,
 )
-from app.db.models import CustomMeal, Ingredient, Nutrient
+from app.db.models import CustomMeal, Nutrient
 from app.services.consumption import LogStatus
 from app.services.custom_meal_logging import (
     MANUAL_CODES,
     CustomMealNotFoundError,
     log_custom_meal,
     per_serving,
+    validate_recipe_items,
 )
 from app.services.logging_requests import _one, ensure_log_instant
 
@@ -37,23 +38,19 @@ def _owned(session: DbSession, user_id: int, meal_id: int) -> CustomMeal:
     return row
 
 
-def _validate_items(session: DbSession, body: CustomMealInput) -> None:
-    ids = {item.ingredient_id for item in body.items if item.ingredient_id is not None}
-    if ids:
-        found = set(
-            session.scalars(
-                select(Ingredient.ingredient_id).where(Ingredient.ingredient_id.in_(ids))
-            )
-        )
-        if ids != found:
-            raise ApiError(422, "VALIDATION_ERROR", "Unknown ingredient")
-
-
 def _out(row: CustomMeal) -> CustomMealOut:
     return CustomMealOut.model_validate({**row.recipe, "id": row.id, "name": row.name})
 
 
-@router.get("/custom-meals", response_model=list[CustomMealOut], responses=PROBLEM_RESPONSES)
+@router.get(
+    "/custom-meals",
+    response_model=list[CustomMealOut],
+    responses=PROBLEM_RESPONSES,
+    description=(
+        "List saved recipes for the authenticated user.\n"
+        + error_codes("UNAUTHORIZED", "VALIDATION_ERROR")
+    ),
+)
 def list_custom_meals(
     session: DbSession,
     user_id: CurrentUser,
@@ -71,12 +68,19 @@ def list_custom_meals(
 
 
 @router.post(
-    "/custom-meals", status_code=201, response_model=CustomMealOut, responses=PROBLEM_RESPONSES
+    "/custom-meals",
+    status_code=201,
+    response_model=CustomMealOut,
+    responses=PROBLEM_RESPONSES,
+    description=(
+        "Save a private recipe without recording consumption.\n"
+        + error_codes("UNAUTHORIZED", "VALIDATION_ERROR")
+    ),
 )
 def create_custom_meal(
     body: CustomMealInput, session: DbSession, user_id: CurrentUser
 ) -> CustomMealOut:
-    _validate_items(session, body)
+    validate_recipe_items(session, body)
     row = CustomMeal(
         user_id=user_id, name=body.name, recipe=body.model_dump(mode="json", exclude={"name"})
     )
@@ -87,12 +91,20 @@ def create_custom_meal(
     return result
 
 
-@router.put("/custom-meals/{meal_id}", response_model=CustomMealOut, responses=PROBLEM_RESPONSES)
+@router.put(
+    "/custom-meals/{meal_id}",
+    response_model=CustomMealOut,
+    responses=PROBLEM_RESPONSES,
+    description=(
+        "Replace a saved recipe without rewriting earlier logs.\n"
+        + error_codes("UNAUTHORIZED", "VALIDATION_ERROR", "CUSTOM_MEAL_NOT_FOUND")
+    ),
+)
 def update_custom_meal(
     meal_id: int, body: CustomMealInput, session: DbSession, user_id: CurrentUser
 ) -> CustomMealOut:
     row = _owned(session, user_id, meal_id)
-    _validate_items(session, body)
+    validate_recipe_items(session, body)
     row.name = body.name
     row.recipe = body.model_dump(mode="json", exclude={"name"})
     result = _out(row)
@@ -101,14 +113,29 @@ def update_custom_meal(
 
 
 @router.delete(
-    "/custom-meals/{meal_id}", status_code=204, response_model=None, responses=PROBLEM_RESPONSES
+    "/custom-meals/{meal_id}",
+    status_code=204,
+    response_model=None,
+    responses=PROBLEM_RESPONSES,
+    description=(
+        "Remove a saved recipe. Past logs retain their snapshots.\n"
+        + error_codes("UNAUTHORIZED", "VALIDATION_ERROR", "CUSTOM_MEAL_NOT_FOUND")
+    ),
 )
 def delete_custom_meal(meal_id: int, session: DbSession, user_id: CurrentUser) -> None:
     session.delete(_owned(session, user_id, meal_id))
     session.commit()
 
 
-@router.post("/custom-meals/preview", response_model=CustomMealPreview, responses=PROBLEM_RESPONSES)
+@router.post(
+    "/custom-meals/preview",
+    response_model=CustomMealPreview,
+    responses=PROBLEM_RESPONSES,
+    description=(
+        "Preview one serving. Unknown nutrient values remain null.\n"
+        + error_codes("UNAUTHORIZED", "VALIDATION_ERROR", "INGREDIENT_NOT_FOUND", "RATE_LIMITED")
+    ),
+)
 @limiter.limit(DEFAULT_RATE_LIMIT, key_func=plan_generation_key)
 def preview_custom_meal(
     request: Request,
@@ -135,6 +162,21 @@ def preview_custom_meal(
     status_code=201,
     response_model=ConsumptionLogOut,
     responses=PROBLEM_RESPONSES,
+    description=(
+        "Log a private meal using a stable client UUID.\n"
+        + error_codes(
+            "UNAUTHORIZED",
+            "VALIDATION_ERROR",
+            "RATE_LIMITED",
+            "PROFILE_NOT_FOUND",
+            "CLOCK_SKEW",
+            "CLIENT_UUID_CONFLICT",
+            "PLAN_ITEM_NOT_FOUND",
+            "PLAN_ITEM_ALREADY_LOGGED",
+            "CUSTOM_MEAL_NOT_FOUND",
+            "INGREDIENT_NOT_FOUND",
+        )
+    ),
 )
 @limiter.limit(DEFAULT_RATE_LIMIT, key_func=plan_generation_key)
 def create_custom_meal_log(

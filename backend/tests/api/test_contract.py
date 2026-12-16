@@ -50,8 +50,30 @@ _READING = {
     "diastolic": 82,
 }
 
+_CUSTOM_MEAL = {"name": "Lunch", "mode": "NAME_ONLY"}
+_CUSTOM_ITEM = {"meal": _CUSTOM_MEAL, "slot": "LUNCH"}
+_CUSTOM_PLAN = {"name": "Personal", "source": "USER", "days": [{"items": [_CUSTOM_ITEM]}]}
+
 # operationId -> (json body or None, query params or None)
 _CALLS: dict[str, tuple[dict[str, Any] | None, dict[str, str] | None]] = {
+    "list_custom_meals": (None, None),
+    "create_custom_meal": (_CUSTOM_MEAL, None),
+    "update_custom_meal": (_CUSTOM_MEAL, None),
+    "delete_custom_meal": (None, None),
+    "preview_custom_meal": (_CUSTOM_MEAL, None),
+    "create_custom_meal_log": (
+        {"meal": _CUSTOM_MEAL, "client_uuid": _UUID, "consumed_at": _AT},
+        None,
+    ),
+    "list_custom_plans": (None, None),
+    "create_custom_plan": (_CUSTOM_PLAN, None),
+    "update_custom_plan": (_CUSTOM_PLAN, None),
+    "preview_custom_plan_warnings": (_CUSTOM_PLAN, None),
+    "activate_custom_plan": ({"start_date": "2026-10-20", "duration_days": 1}, None),
+    "get_custom_plan_day": (None, None),
+    "change_custom_plan_day": ({"item": _CUSTOM_ITEM}, None),
+    "restore_system_plan": ({"start_date": "2026-10-20"}, None),
+    "transcribe_plan_photo": (None, None),
     "register": ({"email": "user@example.com", "password": "password1"}, None),
     "login": ({"email": "user@example.com", "password": "password1"}, None),
     "refresh_session": ({"refresh_token": "refresh-token"}, None),
@@ -146,6 +168,7 @@ _PUBLIC = {
 _PATH_VALUES = {
     "meal_id": "42",
     "plan_item_id": "5",
+    "plan_id": "4",
     "log_id": "21",
     "date": "2026-10-20",
     "measured_on": "2026-10-20",
@@ -167,6 +190,8 @@ _SCHEMA_MODULES = (
     "meals",
     "plans",
     "consumption",
+    "custom_meals",
+    "custom_plans",
     "weights",
     "daily_activity",
     "water",
@@ -181,6 +206,21 @@ _SCHEMA_MODULES = (
 )
 
 _LIVE = {
+    "list_custom_meals",
+    "create_custom_meal",
+    "update_custom_meal",
+    "delete_custom_meal",
+    "preview_custom_meal",
+    "create_custom_meal_log",
+    "list_custom_plans",
+    "create_custom_plan",
+    "update_custom_plan",
+    "preview_custom_plan_warnings",
+    "activate_custom_plan",
+    "get_custom_plan_day",
+    "change_custom_plan_day",
+    "restore_system_plan",
+    "transcribe_plan_photo",
     "register",
     "login",
     "refresh_session",
@@ -274,6 +314,21 @@ def api() -> Iterator[TestClient]:
 def test_paths_are_exactly_the_contract() -> None:
     found = {(method, path) for method, path, _operation in _operations()}
     expected = _PUBLIC | {
+        ("GET", "/api/v1/custom-meals"),
+        ("POST", "/api/v1/custom-meals"),
+        ("PUT", "/api/v1/custom-meals/{meal_id}"),
+        ("DELETE", "/api/v1/custom-meals/{meal_id}"),
+        ("POST", "/api/v1/custom-meals/preview"),
+        ("POST", "/api/v1/custom-meal-logs"),
+        ("GET", "/api/v1/custom-plans"),
+        ("POST", "/api/v1/custom-plans"),
+        ("PUT", "/api/v1/custom-plans/{plan_id}"),
+        ("POST", "/api/v1/custom-plans/warnings"),
+        ("POST", "/api/v1/custom-plans/{plan_id}/activate"),
+        ("GET", "/api/v1/custom-plan-days/{day}"),
+        ("POST", "/api/v1/custom-plan-days/{day}/meals"),
+        ("POST", "/api/v1/custom-plans/return-to-system"),
+        ("POST", "/api/v1/vision/custom-plan"),
         ("GET", "/api/v1/me"),
         ("DELETE", "/api/v1/me"),
         ("GET", "/api/v1/ingredients"),

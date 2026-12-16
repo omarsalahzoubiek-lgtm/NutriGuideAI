@@ -231,3 +231,26 @@ def test_request_budget_is_busy_and_releases_the_quota(client: TestClient) -> No
     assert first.json()["code"] == "AI_BUSY"
     assert second.status_code == 503
     assert second.json()["code"] == "AI_BUSY"
+
+
+def test_custom_schedule_image_is_consent_gated_and_review_only(client: TestClient) -> None:
+    payload: dict[str, object] = {"text": "  "}
+    _enable(client.app, payload, limit=1)
+    headers = _auth(client, "schedule-image@example.com")
+    _profile(client, headers)
+    path = "/api/v1/vision/custom-plan"
+    image = {"image": ("plan.jpg", _jpeg(), "image/jpeg")}
+    refused = client.post(path, files=image, headers=headers)
+    assert (refused.status_code, refused.json()["code"]) == (403, "AI_CONSENT_REQUIRED")
+    assert client.post("/api/v1/ai/consent", headers=headers).status_code == 200
+    empty = client.post(path, files=image, headers=headers)
+    assert (empty.status_code, empty.json()["code"]) == (422, "VALIDATION_ERROR")
+    # Empty output must release its quota slot. A successful read consumes exactly one.
+    payload["text"] = "  08:00 فطور: بيض  "
+    draft = client.post(path, files=image, headers=headers)
+    assert draft.status_code == 200, draft.text
+    assert draft.json() == {"text": "08:00 فطور: بيض"}
+    assert client.get("/api/v1/custom-plans", headers=headers).json() == []
+    assert client.get("/api/v1/custom-meals", headers=headers).json() == []
+    exhausted = client.post(path, files=image, headers=headers)
+    assert (exhausted.status_code, exhausted.json()["code"]) == (429, "AI_QUOTA_EXCEEDED")

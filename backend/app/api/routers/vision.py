@@ -181,7 +181,8 @@ async def recognize_label_photo(
     "/vision/custom-plan",
     response_model=ImportText,
     responses=PROBLEM_RESPONSES,
-    description="Transcribe a plan photo for explicit review. Does not save or activate it.",
+    description="Transcribe a plan photo for explicit review. Does not save or activate it.\n"
+    + _ERRORS,
 )
 @limiter.limit(DEFAULT_RATE_LIMIT, key_func=plan_generation_key)
 async def transcribe_plan_photo(
