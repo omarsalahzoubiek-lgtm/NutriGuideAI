@@ -1,4 +1,3 @@
-# ruff: noqa: RUF001
 """Regressions for the Arabic queries reported during the live Groq trial.
 
 No provider key, database, or network is required for these unit tests.
@@ -18,11 +17,14 @@ def _ctx() -> ToolContext:
     return ToolContext(None, 1, datetime(2026, 12, 14, 16, tzinfo=UTC), "ar")  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("question", [
-    "ما هي الوجبات المتاحه حاليا",
-    "وجبات تناسبني",
-    "ما هي الوجبات التي تناسب احتياجي",
-])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "ما هي الوجبات المتاحه حاليا",
+        "وجبات تناسبني",
+        "ما هي الوجبات التي تناسب احتياجي",
+    ],
+)
 def test_general_meal_queries_do_not_invent_filters(monkeypatch, question: str) -> None:
     calls = []
 
@@ -67,9 +69,13 @@ def test_swap_uses_real_plan_item_id(monkeypatch) -> None:
 
 def test_next_meal_uses_local_windows_and_skips_logged_items(monkeypatch) -> None:
     ctx = ToolContext(
-        SimpleNamespace(get=lambda *_args: SimpleNamespace(
-            timezone="Africa/Tripoli", wake_time=time(7), sleep_time=time(23),
-        )),
+        SimpleNamespace(
+            get=lambda *_args: SimpleNamespace(
+                timezone="Africa/Tripoli",
+                wake_time=time(7),
+                sleep_time=time(23),
+            )
+        ),
         1,
         datetime(2026, 12, 14, 15, 30, tzinfo=UTC),
         "ar",
@@ -78,10 +84,12 @@ def test_next_meal_uses_local_windows_and_skips_logged_items(monkeypatch) -> Non
     def fake_plan(_ctx, args):
         if args["date"] != "2026-12-14":
             return {"items": []}
-        return {"items": [
-            {"plan_item_id": 1, "slot": "SNACK", "logged": True},
-            {"plan_item_id": 2, "slot": "DINNER", "logged": False},
-        ]}
+        return {
+            "items": [
+                {"plan_item_id": 1, "slot": "SNACK", "logged": True},
+                {"plan_item_id": 2, "slot": "DINNER", "logged": False},
+            ]
+        }
 
     monkeypatch.setattr(tools, "get_plan_day", fake_plan)
     meal = tools.get_focus_meal(ctx, upcoming_only=True)

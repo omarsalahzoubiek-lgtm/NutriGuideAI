@@ -43,7 +43,9 @@ class SyncConsumptionCreate(BaseModel):
 
     op: Literal["CONSUMPTION_CREATE"]
     op_id: UUID
-    log: Annotated[PlanItemLog | MealLog | FoodLog | DishLog | CustomMealLog, Field(discriminator="kind")]
+    log: Annotated[
+        PlanItemLog | MealLog | FoodLog | DishLog | CustomMealLog, Field(discriminator="kind")
+    ]
 
 
 class SyncConsumptionCorrect(BaseModel):

@@ -1,4 +1,5 @@
 """Private meal nutrition and ledger writes. No recommendation or target changes."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -13,7 +14,13 @@ from sqlalchemy.orm import Session
 
 from app.api.schemas.custom_meals import CustomMealInput, CustomMealLogInput
 from app.db.models import (
-    ConsumptionLog, CustomMeal, CustomPlanDay, CustomPlanItem, FoodNutrient, Ingredient, Nutrient,
+    ConsumptionLog,
+    CustomMeal,
+    CustomPlanDay,
+    CustomPlanItem,
+    FoodNutrient,
+    Ingredient,
+    Nutrient,
 )
 from app.services.common import InputRejectedError, measure, round_half_up, to_decimal
 from app.services.consumption import (
@@ -96,14 +103,15 @@ def _servings(value: float) -> Decimal:
 
 
 def snapshot(
-    meal: CustomMealInput, base: Mapping[str, Decimal], servings: Decimal,
+    meal: CustomMealInput,
+    base: Mapping[str, Decimal],
+    servings: Decimal,
     request: dict[str, Any],
 ) -> dict[str, Any]:
     return {
         SNAPSHOT_VERSION_KEY: _VERSION,
         SNAPSHOT_NUTRIENTS_KEY: {
-            code: str(round_half_up(value * servings, 3))
-            for code, value in sorted(base.items())
+            code: str(round_half_up(value * servings, 3)) for code, value in sorted(base.items())
         },
         "custom_recipe": meal.model_dump(mode="json"),
         "custom_per_serving": {code: str(value) for code, value in sorted(base.items())},
@@ -112,19 +120,27 @@ def snapshot(
 
 
 def _duplicate(
-    session: Session, user_id: int, key: UUID, request: dict[str, Any],
+    session: Session,
+    user_id: int,
+    key: UUID,
+    request: dict[str, Any],
 ) -> LogResult | None:
     row = session.scalar(select(ConsumptionLog).where(ConsumptionLog.client_uuid == key))
     if row is None:
         return None
-    if (row.user_id != user_id or not row.is_custom
-            or row.nutrients_snapshot.get("custom_request") != request):
+    if (
+        row.user_id != user_id
+        or not row.is_custom
+        or row.nutrients_snapshot.get("custom_request") != request
+    ):
         raise ClientUuidConflictError("client_uuid already belongs to different content")
     return LogResult(row, LogStatus.DUPLICATE)
 
 
 def _insert(
-    session: Session, row: ConsumptionLog, request: dict[str, Any],
+    session: Session,
+    row: ConsumptionLog,
+    request: dict[str, Any],
     old: ConsumptionLog | None = None,
 ) -> LogResult:
     # Savepoint makes a concurrent retry safe under the unique client_uuid constraint.
@@ -147,7 +163,10 @@ def _insert(
 
 
 def log_custom_meal(
-    session: Session, user_id: int, body: CustomMealLogInput, now: datetime,
+    session: Session,
+    user_id: int,
+    body: CustomMealLogInput,
+    now: datetime,
 ) -> LogResult:
     amount = _servings(body.servings)
     consumed_at = body.consumed_at.astimezone(UTC)
@@ -166,11 +185,19 @@ def log_custom_meal(
         duplicate = _duplicate(session, user_id, body.client_uuid, request)
         if duplicate is not None:
             return duplicate
-        match = session.execute(select(CustomPlanItem, CustomPlanDay).join(
-            CustomPlanDay, CustomPlanDay.id == CustomPlanItem.day_id,
-        ).where(CustomPlanItem.id == body.custom_plan_item_id,
-                CustomPlanDay.user_id == user_id, CustomPlanDay.active.is_(True),
-                CustomPlanItem.removed.is_(False))).one_or_none()
+        match = session.execute(
+            select(CustomPlanItem, CustomPlanDay)
+            .join(
+                CustomPlanDay,
+                CustomPlanDay.id == CustomPlanItem.day_id,
+            )
+            .where(
+                CustomPlanItem.id == body.custom_plan_item_id,
+                CustomPlanDay.user_id == user_id,
+                CustomPlanDay.active.is_(True),
+                CustomPlanItem.removed.is_(False),
+            )
+        ).one_or_none()
         if match is None:
             raise PlanItemNotFoundError("Custom plan item not found or inactive")
         planned, day = match
@@ -179,17 +206,27 @@ def log_custom_meal(
         if slot is not None and slot != planned.slot:
             raise InputRejectedError("Plan item slot cannot be changed")
         slot = planned.slot
-        if session.scalar(select(ConsumptionLog.id).where(
-            ConsumptionLog.custom_plan_item_id == planned.id,
-            ConsumptionLog.deleted_at.is_(None),
-        ).limit(1)) is not None:
+        if (
+            session.scalar(
+                select(ConsumptionLog.id)
+                .where(
+                    ConsumptionLog.custom_plan_item_id == planned.id,
+                    ConsumptionLog.deleted_at.is_(None),
+                )
+                .limit(1)
+            )
+            is not None
+        ):
             raise PlanItemAlreadyLoggedError("Custom plan item already logged")
         meal = CustomMealInput.model_validate(planned.recipe)
         base = {code: Decimal(value) for code, value in planned.per_serving.items()}
     elif body.custom_meal_id is not None:
-        saved = session.scalar(select(CustomMeal).where(
-            CustomMeal.id == body.custom_meal_id, CustomMeal.user_id == user_id,
-        ))
+        saved = session.scalar(
+            select(CustomMeal).where(
+                CustomMeal.id == body.custom_meal_id,
+                CustomMeal.user_id == user_id,
+            )
+        )
         if saved is None:
             # Same response for nonexistent and someone else's recipe.
             raise CustomMealNotFoundError("Custom meal not found")
@@ -215,7 +252,10 @@ def log_custom_meal(
         created_at=now,
         is_custom=True,
         nutrients_snapshot=snapshot(
-            meal, per_serving(session, meal) if base is None else base, amount, request,
+            meal,
+            per_serving(session, meal) if base is None else base,
+            amount,
+            request,
         ),
     )
     return _insert(session, row, request)
@@ -226,14 +266,27 @@ class CustomMealNotFoundError(LookupError):
 
 
 def correct_custom_meal(
-    session: Session, user_id: int, log_id: int, *, new_client_uuid: UUID,
-    now: datetime, servings_consumed: float | None = None,
-    consumed_at: datetime | None = None, slot: str | None = None,
+    session: Session,
+    user_id: int,
+    log_id: int,
+    *,
+    new_client_uuid: UUID,
+    now: datetime,
+    servings_consumed: float | None = None,
+    consumed_at: datetime | None = None,
+    slot: str | None = None,
 ) -> LogResult:
-    old = session.scalar(select(ConsumptionLog).where(
-        ConsumptionLog.id == log_id, ConsumptionLog.user_id == user_id,
-        ConsumptionLog.is_custom.is_(True),
-    ).with_for_update().execution_options(populate_existing=True))
+    lock_plan_selection(session, user_id)
+    old = session.scalar(
+        select(ConsumptionLog)
+        .where(
+            ConsumptionLog.id == log_id,
+            ConsumptionLog.user_id == user_id,
+            ConsumptionLog.is_custom.is_(True),
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if old is None:
         raise LogNotFoundError("Custom consumption log not found")
     if servings_consumed is None and consumed_at is None and slot is None:
@@ -246,8 +299,13 @@ def correct_custom_meal(
         local_date(session, user_id, when) != old.log_date or new_slot != old.slot
     ):
         raise InputRejectedError("Custom plan log must keep its assigned date and slot")
-    request = {"operation": "correct", "old_log_id": log_id, "servings": str(amount.normalize()),
-               "consumed_at": when.isoformat(), "slot": new_slot}
+    request = {
+        "operation": "correct",
+        "old_log_id": log_id,
+        "servings": str(amount.normalize()),
+        "consumed_at": when.isoformat(),
+        "slot": new_slot,
+    }
     duplicate = _duplicate(session, user_id, new_client_uuid, request)
     if duplicate is not None:
         return duplicate
@@ -259,11 +317,21 @@ def correct_custom_meal(
     meal = CustomMealInput.model_validate(data["custom_recipe"])
     base = {code: Decimal(value) for code, value in data["custom_per_serving"].items()}
     row = ConsumptionLog(
-        user_id=user_id, consumed_at=when, log_date=local_date(session, user_id, when),
-        slot=new_slot, servings_consumed=float(amount), grams_consumed=None,
-        meal_id=None, food_id=None, plan_item_id=None, entry_label=old.entry_label,
+        user_id=user_id,
+        consumed_at=when,
+        log_date=local_date(session, user_id, when),
+        slot=new_slot,
+        servings_consumed=float(amount),
+        grams_consumed=None,
+        meal_id=None,
+        food_id=None,
+        plan_item_id=None,
+        entry_label=old.entry_label,
         custom_plan_item_id=old.custom_plan_item_id,
-        entry_group=new_client_uuid, client_uuid=new_client_uuid, created_at=now,
-        is_custom=True, nutrients_snapshot=snapshot(meal, base, amount, request),
+        entry_group=new_client_uuid,
+        client_uuid=new_client_uuid,
+        created_at=now,
+        is_custom=True,
+        nutrients_snapshot=snapshot(meal, base, amount, request),
     )
     return _insert(session, row, request, old)

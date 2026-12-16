@@ -3,6 +3,7 @@
 Revision ID: 0013
 Revises: 0012
 """
+
 from collections.abc import Sequence
 
 import sqlalchemy as sa
@@ -29,8 +30,9 @@ _FIELDS = (
 
 
 def upgrade() -> None:
-    op.add_column(_TABLE, sa.Column("is_custom", sa.Boolean(), server_default=sa.false(),
-                                    nullable=False))
+    op.add_column(
+        _TABLE, sa.Column("is_custom", sa.Boolean(), server_default=sa.false(), nullable=False)
+    )
     op.drop_constraint(op.f(_DISH), _TABLE, type_="check")
     op.create_check_constraint(op.f(_DISH), _TABLE, "is_custom OR " + _ORIGINAL)
     op.create_check_constraint(op.f(_CUSTOM), _TABLE, _FIELDS)
@@ -38,9 +40,11 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # Never silently destroy logged intake or invent weights for old schema compatibility.
-    if op.get_bind().execute(sa.text(
-        "SELECT EXISTS (SELECT 1 FROM consumption_logs WHERE is_custom)"
-    )).scalar():
+    if (
+        op.get_bind()
+        .execute(sa.text("SELECT EXISTS (SELECT 1 FROM consumption_logs WHERE is_custom)"))
+        .scalar()
+    ):
         raise RuntimeError("Cannot downgrade while custom consumption history exists")
     op.drop_constraint(op.f(_CUSTOM), _TABLE, type_="check")
     op.drop_constraint(op.f(_DISH), _TABLE, type_="check")

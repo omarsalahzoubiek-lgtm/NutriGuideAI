@@ -10,6 +10,35 @@ Map<String, dynamic> _$SyncConsumptionCreateLogSealedToJson(
   SyncConsumptionCreateLogSealed instance,
 ) => <String, dynamic>{};
 
+SyncConsumptionCreateLogSealedCustomMealLog
+_$SyncConsumptionCreateLogSealedCustomMealLogFromJson(
+  Map<String, dynamic> json,
+) => SyncConsumptionCreateLogSealedCustomMealLog(
+  clientUuid: json['clientUuid'] as String,
+  consumedAt: DateTime.parse(json['consumedAt'] as String),
+  customMealId: (json['customMealId'] as num?)?.toInt(),
+  customPlanItemId: (json['customPlanItemId'] as num?)?.toInt(),
+  kind: json['kind'] as String,
+  meal: json['meal'] == null
+      ? null
+      : CustomMealInput.fromJson(json['meal'] as Map<String, dynamic>),
+  servings: json['servings'] as num,
+  slot: json['slot'] == null ? null : MealSlot.fromJson(json['slot'] as String),
+);
+
+Map<String, dynamic> _$SyncConsumptionCreateLogSealedCustomMealLogToJson(
+  SyncConsumptionCreateLogSealedCustomMealLog instance,
+) => <String, dynamic>{
+  'clientUuid': instance.clientUuid,
+  'consumedAt': instance.consumedAt.toIso8601String(),
+  'customMealId': instance.customMealId,
+  'customPlanItemId': instance.customPlanItemId,
+  'kind': instance.kind,
+  'meal': instance.meal?.toJson(),
+  'servings': instance.servings,
+  'slot': instance.slot?.toJson(),
+};
+
 SyncConsumptionCreateLogSealedDishLog
 _$SyncConsumptionCreateLogSealedDishLogFromJson(Map<String, dynamic> json) =>
     SyncConsumptionCreateLogSealedDishLog(

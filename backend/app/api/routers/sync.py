@@ -108,8 +108,11 @@ def _operation(op: SyncOperation) -> BatchOp:
             slot=None if slot is None else slot.value,
             label=log.label if isinstance(log, DishLog) else None,
             items=dish_items(log) if isinstance(log, DishLog) else None,
-            custom=(CustomMealLogInput.model_validate(log.model_dump(exclude={"kind"}))
-                    if isinstance(log, CustomMealLog) else None),
+            custom=(
+                CustomMealLogInput.model_validate(log.model_dump(exclude={"kind"}))
+                if isinstance(log, CustomMealLog)
+                else None
+            ),
         )
     if isinstance(op, SyncReadingCreate):
         return ReadingCreateOp(op.op_id, op.reading.client_uuid, reading_input(op.reading))

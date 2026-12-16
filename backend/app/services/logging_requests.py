@@ -242,8 +242,12 @@ def _views(
     meals = _meal_names(session, meal_ids, lang)
     foods = _food_names(session, food_ids, lang)
     dish_items = items_of(
-        session, [log.id for log in logs
-                  if not log.is_custom and log.meal_id is None and log.food_id is None]
+        session,
+        [
+            log.id
+            for log in logs
+            if not log.is_custom and log.meal_id is None and log.food_id is None
+        ],
     )
     views: list[LoggedConsumption] = []
     for log in logs:
@@ -408,8 +412,14 @@ def correct(
         if grams_consumed is not None:
             raise InputRejectedError("A custom meal is corrected in servings, not grams")
         result = correct_custom_meal(
-            session, user_id, log_id, new_client_uuid=new_client_uuid, now=now,
-            servings_consumed=servings_consumed, consumed_at=consumed_at, slot=slot,
+            session,
+            user_id,
+            log_id,
+            new_client_uuid=new_client_uuid,
+            now=now,
+            servings_consumed=servings_consumed,
+            consumed_at=consumed_at,
+            slot=slot,
         )
         _write(user_id, _kind(result.log), result.status.value)
         return _one(session, result, lang)

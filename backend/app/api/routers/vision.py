@@ -8,10 +8,17 @@ from app.ai.gateway import AiDisabled, AiGateway, get_ai_gateway
 from app.api.deps import AppSettings, CurrentUser, DbSession, Lang, Now, get_current_user
 from app.api.errors import PROBLEM_RESPONSES, error_codes
 from app.api.limiting import DEFAULT_RATE_LIMIT, limiter, plan_generation_key
+from app.api.schemas.custom_plans import ImportText
 from app.api.schemas.vision import LabelPer100, LabelVisionOut, MealVisionOut
 from app.services.ai_access import ai_enabled
 from app.services.common import InputRejectedError
-from app.services.vision import LabelVision, MealVision, recognize_label, recognize_meal
+from app.services.vision import (
+    LabelVision,
+    MealVision,
+    recognize_label,
+    recognize_meal,
+    transcribe_plan_image,
+)
 
 router = APIRouter(tags=["vision"], dependencies=[Depends(get_current_user)])
 
@@ -168,3 +175,34 @@ async def recognize_label_photo(
         raise AiDisabled("AI features are turned off on this server")
     data, content_type = await _image(request)
     return _label_out(recognize_label(session, user_id, now, settings, gateway, data, content_type))
+
+
+@router.post(
+    "/vision/custom-plan",
+    response_model=ImportText,
+    responses=PROBLEM_RESPONSES,
+    description="Transcribe a plan photo for explicit review. Does not save or activate it.",
+)
+@limiter.limit(DEFAULT_RATE_LIMIT, key_func=plan_generation_key)
+async def transcribe_plan_photo(
+    request: Request,
+    session: DbSession,
+    user_id: CurrentUser,
+    now: Now,
+    settings: AppSettings,
+    gateway: Gateway,
+) -> ImportText:
+    if not ai_enabled(settings):
+        raise AiDisabled("AI features are turned off on this server")
+    data, content_type = await _image(request)
+    return ImportText(
+        text=transcribe_plan_image(
+            session,
+            user_id,
+            now,
+            settings,
+            gateway,
+            data,
+            content_type,
+        )
+    )

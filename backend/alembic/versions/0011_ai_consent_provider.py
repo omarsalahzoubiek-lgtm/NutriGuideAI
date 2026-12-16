@@ -18,14 +18,10 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.add_column("user_profiles", sa.Column("ai_consent_provider", sa.String(), nullable=True))
     op.execute(
-        "UPDATE user_profiles SET ai_consent_provider = 'gemini' "
-        "WHERE ai_consent_at IS NOT NULL"
+        "UPDATE user_profiles SET ai_consent_provider = 'gemini' WHERE ai_consent_at IS NOT NULL"
     )
 
 
 def downgrade() -> None:
-    op.execute(
-        "UPDATE user_profiles SET ai_consent_at = NULL "
-        "WHERE ai_consent_provider = 'groq'"
-    )
+    op.execute("UPDATE user_profiles SET ai_consent_at = NULL WHERE ai_consent_provider = 'groq'")
     op.drop_column("user_profiles", "ai_consent_provider")

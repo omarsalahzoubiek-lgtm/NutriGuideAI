@@ -33,3 +33,16 @@ to system plans. Active custom dates suppress system-plan views and generation.
 Planned custom intake links to immutable item snapshots; existing adherence counts
 these items while app targets remain unchanged. Template edits do not rewrite history.
 The health checks are partial warnings, not validation by a clinician.
+
+## Integration pass (2026-12-16)
+The mobile Today, Plan and Smart Add entries now expose private meals and
+custom-day workflows; user-entered nutrition remains separate from system
+targets, and missing nutrient values remain unknown. Day and meal logging
+reuse the existing durable outbox; saved library/template changes, activation,
+and correction require network access. Text import is editable before save;
+Android image/PDF transcription requires configured vision provider consent
+and does not calculate nutrition or activate the plan. Rich saved templates
+cannot be edited through the text-only editor without losing data and are
+therefore not loaded into that editor. The planner and target algorithms
+remain unchanged. See CUSTOM_NUTRITION_VERIFICATION_AR.md for verification
+and remaining device/database checks.

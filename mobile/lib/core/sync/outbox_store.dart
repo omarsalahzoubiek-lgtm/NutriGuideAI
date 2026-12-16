@@ -125,6 +125,30 @@ class OutboxStore {
     return <QueuedOp>[for (final row in rows) _queued(row)];
   }
 
+  /// Unsettled custom-plan logs keyed by the server's private item ID.
+  Map<int, String> _customPlanCreates(List<OutboxData> rows) {
+    final result = <int, String>{};
+    for (final row in rows) {
+      final op = _queued(row);
+      final log = op.payload['log'];
+      if (op.opType != 'CONSUMPTION_CREATE' ||
+          log is! Map ||
+          log['kind'] != 'CUSTOM') {
+        continue;
+      }
+      final item = log['custom_plan_item_id'];
+      final uuid = op.clientUuid;
+      if (item is int && uuid != null) result[item] = uuid;
+    }
+    return result;
+  }
+
+  Future<Map<int, String>> customPlanCreates() async =>
+      _customPlanCreates(await _database.select(_database.outbox).get());
+
+  Stream<Map<int, String>> watchCustomPlanCreates() =>
+      _database.select(_database.outbox).watch().map(_customPlanCreates);
+
   Future<void> remove(Iterable<String> opIds) async {
     final ids = opIds.toList();
     if (ids.isEmpty) {

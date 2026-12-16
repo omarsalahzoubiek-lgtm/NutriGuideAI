@@ -333,9 +333,15 @@ class ConsumptionLog(Base):
             " AND grams_consumed IS NULL)",
             name="custom_meal_fields",
         ),
-        CheckConstraint("custom_plan_item_id IS NULL OR is_custom", name="custom_item_needs_custom"),
-        Index("uq_consumption_logs_custom_item_active", "custom_plan_item_id", unique=True,
-              postgresql_where=text("custom_plan_item_id IS NOT NULL AND deleted_at IS NULL")),
+        CheckConstraint(
+            "custom_plan_item_id IS NULL OR is_custom", name="custom_item_needs_custom"
+        ),
+        Index(
+            "uq_consumption_logs_custom_item_active",
+            "custom_plan_item_id",
+            unique=True,
+            postgresql_where=text("custom_plan_item_id IS NOT NULL AND deleted_at IS NULL"),
+        ),
         CheckConstraint("plan_item_id IS NULL OR meal_id IS NOT NULL", name="plan_item_needs_meal"),
         CheckConstraint("entry_group IS NULL OR meal_id IS NULL", name="entry_group_not_meal"),
         CheckConstraint(

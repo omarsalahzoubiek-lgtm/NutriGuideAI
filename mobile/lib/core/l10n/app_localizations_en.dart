@@ -3821,4 +3821,298 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waterCardGestureHint => 'Tap for amounts, or hold and slide';
+
+  @override
+  String get customNutritionCouldNotCompleteTheAction =>
+      'Could not complete the action. Check your connection or refresh the plan.';
+
+  @override
+  String get customNutritionCancel => 'Cancel';
+
+  @override
+  String get customNutritionConfirm => 'Confirm';
+
+  @override
+  String get customNutritionServings => 'Servings';
+
+  @override
+  String get customNutritionDietitianPlanUserEntered =>
+      'Dietitian plan (user-entered)';
+
+  @override
+  String get customNutritionPersonalPlan => 'Personal plan';
+
+  @override
+  String get customNutritionMealsLogged => 'meals logged';
+
+  @override
+  String get customNutritionPlannedEnergy => 'Planned energy';
+
+  @override
+  String get customNutritionIncomplete => 'Incomplete';
+
+  @override
+  String get customNutritionSeparatePlanTarget => 'Separate plan target';
+
+  @override
+  String get customNutritionServings2 => 'servings';
+
+  @override
+  String get customNutritionAwaitingSyncOrReview => 'Awaiting sync or review';
+
+  @override
+  String get customNutritionUndo => 'Undo';
+
+  @override
+  String get customNutritionIAteIt => 'I ate it';
+
+  @override
+  String get customNutritionEditReplace => 'Edit / replace';
+
+  @override
+  String get customNutritionCorrectPortion => 'Correct portion';
+
+  @override
+  String get customNutritionUndoThisMealLog => 'Undo this meal log?';
+
+  @override
+  String get customNutritionYourEditsAreNotDietitian =>
+      'Your edits are not dietitian-approved.';
+
+  @override
+  String get customNutritionAddPlannedMeal => 'Add planned meal';
+
+  @override
+  String get customNutritionReturnToSystemPlansFrom =>
+      'Return to system plans from this date? Past logs will be retained.';
+
+  @override
+  String get customNutritionReturnToSystemPlan => 'Return to system plan';
+
+  @override
+  String get customNutritionChooseMatchingIngredient =>
+      'Choose matching ingredient';
+
+  @override
+  String get customNutritionNoResults => 'No results';
+
+  @override
+  String get customNutritionCheckTheNameNumbersAnd =>
+      'Check the name, numbers and meal format.';
+
+  @override
+  String get customNutritionCouldNotCompleteTheAction2 =>
+      'Could not complete the action. Check connection or permissions and retry.';
+
+  @override
+  String get customNutritionReviewWarnings => 'Review warnings';
+
+  @override
+  String get customNutritionActivatePlan => 'Activate plan';
+
+  @override
+  String get customNutritionConfirmWarnings => 'Confirm warnings';
+
+  @override
+  String get customNutritionImportPhoto => 'Import photo';
+
+  @override
+  String get customNutritionThePhotoWillBeSent =>
+      'The photo will be sent to the AI provider. Remove personal identifiers first. Review the extracted text before saving.';
+
+  @override
+  String get customNutritionImportPdf => 'Import PDF';
+
+  @override
+  String get customNutritionUpTo5PagesAnd =>
+      'Up to 5 pages and 10 MB. Page images are sent to the AI provider, one request per page. Remove personal identifiers before selecting.';
+
+  @override
+  String get customNutritionSavedMeals => 'Saved meals';
+
+  @override
+  String get customNutritionNoSavedMeals => 'No saved meals';
+
+  @override
+  String get customNutritionSavedPlans => 'Saved plans';
+
+  @override
+  String get customNutritionNoSavedPlans => 'No saved plans';
+
+  @override
+  String get customNutritionCustomPlan => 'Custom plan';
+
+  @override
+  String get customNutritionCustomMeal => 'Custom meal';
+
+  @override
+  String get customNutritionOpenSavedItems => 'Open saved items';
+
+  @override
+  String get customNutritionName => 'Name';
+
+  @override
+  String get customNutritionPersonal => 'Personal';
+
+  @override
+  String get customNutritionDietitianUserEntered => 'Dietitian (user-entered)';
+
+  @override
+  String get customNutritionOneMealPerLineBlank =>
+      'One meal per line; blank line between days. Optional: 08:00 | BREAKFAST | meal name. Paste and review text copied from PDF.';
+
+  @override
+  String get customNutritionExtractTextFromPhoto => 'Extract text from photo';
+
+  @override
+  String get customNutritionMealsToReview => 'Meals to review';
+
+  @override
+  String get customNutritionSeparatePlanTargetOptional =>
+      'Separate plan target (optional)';
+
+  @override
+  String get customNutritionStartDate => 'Start date';
+
+  @override
+  String get customNutritionDays192 => 'Days (1–92)';
+
+  @override
+  String get customNutritionRepeatSchedule => 'Repeat schedule';
+
+  @override
+  String get customNutritionLeaveUnknownValuesBlankValues =>
+      'Leave unknown values blank. Values per serving are user-entered.';
+
+  @override
+  String get customNutritionEnterIngredients => 'Enter ingredients';
+
+  @override
+  String get customNutritionIngredientName => 'Ingredient name';
+
+  @override
+  String get customNutritionGrams => 'Grams';
+
+  @override
+  String get customNutritionSearchCatalogAndAdd => 'Search catalog and add';
+
+  @override
+  String get customNutritionAddUnmatchedIngredient =>
+      'Add unmatched ingredient';
+
+  @override
+  String get customNutritionEnergyKcal => 'Energy (kcal)';
+
+  @override
+  String get customNutritionProteinG => 'Protein (g)';
+
+  @override
+  String get customNutritionCarbsG => 'Carbs (g)';
+
+  @override
+  String get customNutritionFatG => 'Fat (g)';
+
+  @override
+  String get customNutritionFiberG => 'Fiber (g)';
+
+  @override
+  String get customNutritionSodiumMg => 'Sodium (mg)';
+
+  @override
+  String get customNutritionSugarsG => 'Sugars (g)';
+
+  @override
+  String get customNutritionSaturatedFatG => 'Saturated fat (g)';
+
+  @override
+  String get customNutritionPreviewPerServingValues =>
+      'Preview per-serving values';
+
+  @override
+  String get customNutritionEnergyPerServing => 'Energy per serving';
+
+  @override
+  String get customNutritionCompleteData => 'Complete data';
+
+  @override
+  String get customNutritionIncompleteData => 'Incomplete data';
+
+  @override
+  String get customNutritionDeleteSavedMeal => 'Delete saved meal';
+
+  @override
+  String get customNutritionPastLogsWillRemain => 'Past logs will remain.';
+
+  @override
+  String get customNutritionDeleteFromLibrary => 'Delete from library';
+
+  @override
+  String get customNutritionOptionalTime => 'Optional time';
+
+  @override
+  String get customNutritionSaveToMyLibrary => 'Save to my library';
+
+  @override
+  String get customNutritionLogAsEaten => 'Log as eaten';
+
+  @override
+  String get customNutritionSaveDraftOnly => 'Save draft only';
+
+  @override
+  String get customNutritionSaveAndActivateAfterReview =>
+      'Save and activate after review';
+
+  @override
+  String get customNutritionConfirmMeal => 'Confirm meal';
+
+  @override
+  String get customNutritionBreakfast => 'Breakfast';
+
+  @override
+  String get customNutritionLunch => 'Lunch';
+
+  @override
+  String get customNutritionDinner => 'Dinner';
+
+  @override
+  String get customNutritionSnack => 'Snack';
+
+  @override
+  String get customNutritionThisIsAUserEntered =>
+      'This is a user-entered plan, not medical approval. Review values and allergies with your dietitian; app targets will not change.';
+
+  @override
+  String get customNutritionConfirmedIntake => 'Confirmed intake';
+
+  @override
+  String get customNutritionEnergy => 'Energy';
+
+  @override
+  String get customNutritionProtein => 'Protein';
+
+  @override
+  String get customNutritionCarbs => 'Carbs';
+
+  @override
+  String get customNutritionFat => 'Fat';
+
+  @override
+  String get customNutritionAppTarget => 'App target';
+
+  @override
+  String get customNutritionMeansIncompleteDataPendingLogs =>
+      '— means incomplete data. Pending logs are not confirmed.';
+
+  @override
+  String get customNutritionManageCustomPlan => 'Manage custom plan';
+
+  @override
+  String get customNutritionLogOrSaveARecipe => 'Log or save a recipe';
+
+  @override
+  String get customNutritionEnterOrImportASchedule =>
+      'Enter or import a schedule';
+
+  @override
+  String get customNutritionWhatIsMyPlanToday => 'What is my plan today';
 }

@@ -202,9 +202,7 @@ def test_consent_does_not_follow_the_user_to_another_provider(
     session: Session, integrity_conn: Connection
 ) -> None:
     user = make_user_profile(integrity_conn)
-    settings = Settings(
-        AI_ENABLED=True, AI_PROVIDER="groq", GROQ_API_KEY=SecretStr("fake")
-    )
+    settings = Settings(AI_ENABLED=True, AI_PROVIDER="groq", GROQ_API_KEY=SecretStr("fake"))
     give_consent(session, user, NOW)
     assert ai_status(session, user, NOW, settings).consent_at is None
     with pytest.raises(AiConsentRequiredError):

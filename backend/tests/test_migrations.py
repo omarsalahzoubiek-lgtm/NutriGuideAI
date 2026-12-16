@@ -164,6 +164,10 @@ def test_round_trip_upgrade_downgrade_upgrade(migration_db: Engine) -> None:
         "0008",
         "0009",
         "0010",
+        "0011",
+        "0012",
+        "0013",
+        "0014",
     ]
     assert revisions[-1] == head
 
@@ -181,10 +185,32 @@ def test_round_trip_upgrade_downgrade_upgrade(migration_db: Engine) -> None:
     assert _tables(migration_db) >= MIGRATION_0007_TABLES | MIGRATION_0008_TABLES
     assert _columns(migration_db) >= MIGRATION_0009_COLUMNS
     assert _tables(migration_db) >= MIGRATION_0010_TABLES
+    assert _tables(migration_db) >= {
+        "custom_meals",
+        "custom_plans",
+        "custom_plan_days",
+        "custom_plan_items",
+    }
+    assert _columns(migration_db) >= {
+        ("user_profiles", "ai_consent_provider"),
+        ("consumption_logs", "is_custom"),
+        ("consumption_logs", "custom_plan_item_id"),
+    }
 
     for revision in reversed(revisions[:-1]):
         _downgrade(migration_db, revision)
         assert _current_revision(migration_db) == revision
+        if revision == "0013":
+            assert not {"custom_plans", "custom_plan_days", "custom_plan_items"} & _tables(
+                migration_db
+            )
+            assert ("consumption_logs", "custom_plan_item_id") not in _columns(migration_db)
+        if revision == "0012":
+            assert ("consumption_logs", "is_custom") not in _columns(migration_db)
+        if revision == "0011":
+            assert "custom_meals" not in _tables(migration_db)
+        if revision == "0010":
+            assert ("user_profiles", "ai_consent_provider") not in _columns(migration_db)
         if revision == "0009":
             assert not MIGRATION_0010_TABLES & _tables(migration_db)
         if revision == "0008":
@@ -454,7 +480,7 @@ def test_no_drift_between_migration_and_models(migration_db: Engine) -> None:
 def test_migrated_schema_shape(migration_db: Engine) -> None:
     _upgrade(migration_db)
 
-    assert len(PROJECT_TABLES) == 45
+    assert len(PROJECT_TABLES) == 49
     assert _tables(migration_db) == PROJECT_TABLES | {"alembic_version"}
     assert "pg_trgm" in _extensions(migration_db)
 
@@ -483,5 +509,5 @@ def test_migrated_schema_shape(migration_db: Engine) -> None:
     assert set(gin) == GIN_TRGM_INDEXES
     assert all("gin_trgm_ops" in indexdef for indexdef in gin.values()), gin
 
-    assert len(SURROGATE_PKS) == 27
+    assert len(SURROGATE_PKS) == 31
     assert identity_columns == {(table, column, "a", "bigint") for table, column in SURROGATE_PKS}

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../custom_nutrition/data/custom_nutrition_api.dart';
 import '../domain/plan.dart';
 import 'plan_providers.dart';
 import 'plan_repository.dart';
@@ -64,6 +65,7 @@ final planSyncProvider = Provider<PlanSync>((ref) {
     now: ref.watch(planClockProvider),
     onOffline: (bool offline) {
       ref.read(planOfflineProvider.notifier).setOffline(offline);
+      if (!offline) ref.invalidate(customDayProvider);
     },
   );
 });

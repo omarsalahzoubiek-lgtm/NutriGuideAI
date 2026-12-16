@@ -131,6 +131,115 @@ class LoggingRepository {
     _onAction?.call();
   }
 
+  /// Queue a private one-time meal with its reviewed recipe, not a mutable
+  /// library id. Unknown nutrition is left null until the server confirms.
+  Future<void> logCustomMeal({
+    required Map<String, Object?> meal,
+    required double servings,
+    String? slot,
+  }) async {
+    if (!servings.isFinite || servings < 0.001 || servings > 10) {
+      throw const LoggingException('servings');
+    }
+    final at = _now();
+    final manual = meal['nutrients'];
+    double? value(String key) {
+      final raw = manual is Map ? manual[key] : null;
+      return raw is num ? raw.toDouble() * servings : null;
+    }
+
+    await _database.transaction(() async {
+      final clientUuid = _outbox.newId();
+      await _database
+          .into(_database.consumptionLogs)
+          .insert(
+            db.ConsumptionLogsCompanion.insert(
+              clientUuid: clientUuid,
+              kind: 'CUSTOM',
+              logDate: isoDate(dateOnly(at)),
+              slot: Value(slot),
+              servingsConsumed: Value(servings),
+              consumedAt: at.toUtc(),
+              name: Value(meal['name'] as String),
+              kcal: Value(value('kcal')),
+              proteinG: Value(value('protein_g')),
+              carbG: Value(value('carb_g')),
+              fatG: Value(value('fat_g')),
+              state: logPending,
+            ),
+          );
+      await _outbox.enqueue(
+        CustomMealCreateOp(
+          opId: _outbox.newId(),
+          clientUuid: clientUuid,
+          meal: meal,
+          servings: servings,
+          consumedAt: at,
+          slot: slot,
+        ),
+        clientUuid: clientUuid,
+        entityRef: consumptionRef(clientUuid),
+      );
+    });
+    _onAction?.call();
+  }
+
+  /// Queue a log of an immutable assigned meal. The server validates the
+  /// assignment and calculates its snapshot, including unknown nutrients.
+  Future<void> logCustomPlannedMeal({
+    required int itemId,
+    required String name,
+    required String date,
+    required String slot,
+    required double servings,
+    required Map<String, dynamic> totals,
+  }) async {
+    final at = _now();
+    if (date != isoDate(dateOnly(at)) ||
+        !servings.isFinite ||
+        servings < 0.001 ||
+        servings > 10) {
+      throw const LoggingException('custom_plan_item');
+    }
+    double? value(String key) => (totals[key] as num?)?.toDouble();
+    var queued = false;
+    await _database.transaction(() async {
+      if ((await _outbox.customPlanCreates()).containsKey(itemId)) return;
+      final uuid = _outbox.newId();
+      await _database
+          .into(_database.consumptionLogs)
+          .insert(
+            db.ConsumptionLogsCompanion.insert(
+              clientUuid: uuid,
+              kind: 'CUSTOM',
+              logDate: date,
+              slot: Value(slot),
+              consumedAt: at.toUtc(),
+              name: Value(name),
+              servingsConsumed: Value(servings),
+              kcal: Value(value('kcal')),
+              proteinG: Value(value('protein_g')),
+              carbG: Value(value('carb_g')),
+              fatG: Value(value('fat_g')),
+              state: logPending,
+            ),
+          );
+      await _outbox.enqueue(
+        CustomMealCreateOp(
+          opId: _outbox.newId(),
+          clientUuid: uuid,
+          customPlanItemId: itemId,
+          servings: servings,
+          consumedAt: at,
+        ),
+        clientUuid: uuid,
+        entityRef: consumptionRef(uuid),
+      );
+      queued = true;
+    });
+    if (queued) _onAction?.call();
+  }
+
   /// Undoes one log by its id, with the same rule as [undo].
   Future<void> undoLog(String clientUuid) async {
     var queued = false;

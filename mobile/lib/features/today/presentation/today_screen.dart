@@ -16,6 +16,8 @@ import '../../../core/ui/rise_in.dart';
 import '../../../core/ui/skeleton.dart';
 import '../../catalog/data/healthy_meals.dart';
 import '../../catalog/domain/meal.dart';
+import '../../custom_nutrition/data/custom_nutrition_api.dart';
+import '../../custom_nutrition/presentation/custom_day_panel.dart';
 import '../../health/data/health_providers.dart';
 import '../../health/presentation/readings_chart.dart';
 import '../../logging/data/logging_providers.dart';
@@ -116,6 +118,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final colors = context.appColors;
     final now = ref.watch(planClockProvider)();
     final today = dateOnly(now);
+    final privateDay = ref
+        .watch(customDayProvider(isoDate(today)))
+        .asData
+        ?.value;
     final user = ref.watch(userContextProvider);
     final general = user != null && !user.eligible;
     final plans =
@@ -133,6 +139,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         ref.watch(conditionNamesProvider).asData?.value ??
         const <String, String>{};
     final logs = ref.watch(todayLogsProvider);
+    final incompleteCustom = logs.any(
+      (log) =>
+          log.kind == 'CUSTOM' &&
+          !log.deleting &&
+          !log.rejected &&
+          (log.kcal == null ||
+              log.proteinG == null ||
+              log.carbG == null ||
+              log.fatG == null),
+    );
     final focusPlans = <DayPlan>[?plan];
     final focusWindows = <MealWindowSpan>[...windows];
     final focusLogs = <LoggedMeal>[...logs];
@@ -187,7 +203,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         if (focus != null) break;
       }
     }
-    if (plan != null && !general) {
+    if (privateDay == null && plan != null && !general) {
       _queueImpressions(ref, plan);
     }
     final water = ref.watch(todayWaterProvider);
@@ -212,6 +228,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                   await ref.read(syncTriggerProvider).now();
                   await ref.read(planSyncProvider).refresh();
                   ref.invalidate(focusWindowsProvider);
+                  ref.invalidate(customDayProvider);
                 },
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -220,14 +237,22 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                   children: staggered(<Widget>[
                     _Header(today: today, now: now, sex: user?.sex),
                     AssistantTodayCard(
-                      mealName: general ? null : focus?.item.mealName,
+                      mealName: general || privateDay != null
+                          ? null
+                          : focus?.item.mealName,
                       upcoming: focus?.upcoming ?? false,
-                      hasSummary: !general && summary != null && plan != null,
+                      hasSummary:
+                          privateDay != null ||
+                          (!general && summary != null && plan != null),
                       onOpen: (topic) => unawaited(
-                        context.push('/assistant?topic=$topic'),
+                        context.push(
+                          '/assistant?topic=${privateDay == null ? topic : 'custom'}',
+                        ),
                       ),
                       onVoice: (topic) => unawaited(
-                        context.push('/assistant?topic=$topic&listen=1'),
+                        context.push(
+                          '/assistant?topic=${privateDay == null ? topic : 'custom'}&listen=1',
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -244,11 +269,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                       ),
                       const SizedBox(height: 14),
                     ],
-                    if (general || plan == null) ...<Widget>[
+                    if (privateDay == null &&
+                        (general || plan == null)) ...<Widget>[
                       _WeekStrip(today: today, plans: plans),
                       const SizedBox(height: 14),
                     ],
-                    if (!general && !planLoading)
+                    if (privateDay == null && !general && !planLoading)
                       _NowCard(
                         focus: focus,
                         logs: focusLogs,
@@ -268,7 +294,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                           ),
                         ),
                       ),
-                    if (general) ...<Widget>[
+                    if (privateDay != null) ...<Widget>[
+                      CustomDayPanel(day: privateDay),
+                      const SizedBox(height: 14),
+                      _PrivateIntakeSummary(summary: summary, logs: logs),
+                      const SizedBox(height: 14),
+                      TodayWaterCard(water: water),
+                      ...latestReading,
+                      const ExtrasSection(),
+                    ] else if (general) ...<Widget>[
                       _GeneralCard(body: l10n.generalBody),
                       const SizedBox(height: 14),
                       TodayWaterCard(water: water),
@@ -293,11 +327,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                       ...latestReading,
                       const ExtrasSection(),
                     ] else ...<Widget>[
-                      _CalorieCard(
-                        plan: plan,
-                        summary: summary,
-                        provisional: provisionalTotals(plan.items, logs),
-                      ),
+                      if (incompleteCustom)
+                        _PrivateIntakeSummary(summary: summary, logs: logs)
+                      else
+                        _CalorieCard(
+                          plan: plan,
+                          summary: summary,
+                          provisional: provisionalTotals(plan.items, logs),
+                        ),
                       const SizedBox(height: 14),
                       TodayWaterCard(water: water),
                       const SizedBox(height: 14),
@@ -1386,6 +1423,61 @@ class _TimelineRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A missing custom nutrient is not a measured zero and cannot support a
+/// percentage-of-target ring. Show confirmed server values where available.
+class _PrivateIntakeSummary extends StatelessWidget {
+  const _PrivateIntakeSummary({required this.summary, required this.logs});
+  final DaySummary? summary;
+  final List<LoggedMeal> logs;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = logs.where(
+      (log) => log.kind == 'CUSTOM' && !log.deleting && !log.rejected,
+    );
+    String metric(
+      double? value,
+      double? Function(LoggedMeal) read,
+      String unit,
+    ) {
+      if (active.any((log) => read(log) == null) || value == null) return '—';
+      return '${formatWhole(context, value)} $unit';
+    }
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppLocalizations.of(context).customNutritionConfirmedIntake,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            "${AppLocalizations.of(context).customNutritionEnergy}: ${metric(summary?.kcal, (l) => l.kcal, 'kcal')}",
+          ),
+          Text(
+            "${AppLocalizations.of(context).customNutritionProtein}: ${metric(summary?.proteinG, (l) => l.proteinG, 'g')}",
+          ),
+          Text(
+            "${AppLocalizations.of(context).customNutritionCarbs}: ${metric(summary?.carbG, (l) => l.carbG, 'g')}",
+          ),
+          Text(
+            "${AppLocalizations.of(context).customNutritionFat}: ${metric(summary?.fatG, (l) => l.fatG, 'g')}",
+          ),
+          if (summary?.targetKcal != null)
+            Text(
+              "${AppLocalizations.of(context).customNutritionAppTarget}: ${formatWhole(context, summary!.targetKcal!)} kcal",
+            ),
+          Text(
+            AppLocalizations.of(context)
+                .customNutritionMeansIncompleteDataPendingLogs,
+          ),
+        ],
+      ),
     );
   }
 }

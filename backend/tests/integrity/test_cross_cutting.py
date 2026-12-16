@@ -89,7 +89,7 @@ def _orm_not_null_without_default() -> list[tuple[str, str]]:
 
 def test_check_registry_covers_every_pg_check(integrity_conn: Connection) -> None:
     assert pg_check_names(integrity_conn) == set(CHECK_CASES)
-    assert len(CHECK_CASES) == 104
+    assert len(CHECK_CASES) == 110
 
 
 @pytest.mark.parametrize("name", sorted(CHECK_CASES))
@@ -111,7 +111,7 @@ def test_check_constraint_rejects_invalid(integrity_conn: Connection, name: str)
 def test_unique_registry_covers_every_pg_unique(integrity_conn: Connection) -> None:
     assert pg_unique_names(integrity_conn) == set(UNIQUE_CASES)
     assert pg_partial_unique_index_names(integrity_conn) == set(PARTIAL_UNIQUE_CASES)
-    assert (len(UNIQUE_CASES), len(PARTIAL_UNIQUE_CASES)) == (23, 3)
+    assert (len(UNIQUE_CASES), len(PARTIAL_UNIQUE_CASES)) == (23, 5)
 
 
 def _secondary_indexes(conn: Connection) -> dict[str, IndexInfo]:
@@ -193,7 +193,7 @@ def test_partial_unique_index_rows_outside_predicate_accepted(
 def test_fk_catalog_matches_expected_ondelete(integrity_conn: Connection) -> None:
     actual = {(fk.table, fk.column): fk.ondelete for fk in pg_foreign_keys(integrity_conn)}
     assert actual == EXPECTED_ONDELETE
-    assert len(actual) == 60
+    assert len(actual) == 66
 
 
 @pytest.mark.parametrize(("table_name", "column"), sorted(EXPECTED_ONDELETE))

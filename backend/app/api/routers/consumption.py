@@ -159,8 +159,13 @@ def create_consumption_log(
         )
     elif isinstance(body, CustomMealLog):
         view = create_log(
-            session, user_id, kind="CUSTOM", client_uuid=body.client_uuid,
-            consumed_at=body.consumed_at, now=now, lang=lang,
+            session,
+            user_id,
+            kind="CUSTOM",
+            client_uuid=body.client_uuid,
+            consumed_at=body.consumed_at,
+            now=now,
+            lang=lang,
             custom=CustomMealLogInput.model_validate(body.model_dump(exclude={"kind"})),
         )
     elif isinstance(body, DishLog):

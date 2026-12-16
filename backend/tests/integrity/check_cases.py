@@ -11,6 +11,7 @@ from uuid import uuid4
 from sqlalchemy.engine import Connection
 
 from tests.builders import (
+    make_custom_plan_item,
     make_dietary_tag,
     make_food,
     make_health_condition,
@@ -99,8 +100,47 @@ def _issued_and_expired_equal(_conn: Connection) -> dict[str, Any]:
     return {"issued_at": ts, "expires_at": ts}
 
 
+def _custom_log(**overrides: Any) -> dict[str, Any]:
+    return {
+        "is_custom": True,
+        "meal_id": None,
+        "food_id": None,
+        "plan_item_id": None,
+        "entry_label": "Private meal",
+        "entry_group": uuid4(),
+        "servings_consumed": 1,
+        "grams_consumed": None,
+        **overrides,
+    }
+
+
 CHECK_CASES: dict[str, CheckCase] = {
     **_enum_cases(),
+    "ck_custom_plans_source_valid": CheckCase(
+        "custom_plans", {"source": "USER"}, {"source": "OTHER"}
+    ),
+    "ck_custom_plan_days_source_valid": CheckCase(
+        "custom_plan_days", {"source": "NUTRITIONIST"}, {"source": "OTHER"}
+    ),
+    "ck_custom_plan_items_slot_valid": CheckCase(
+        "custom_plan_items", {"slot": "SNACK"}, {"slot": "OTHER"}
+    ),
+    "ck_custom_plan_items_servings_valid": CheckCase(
+        "custom_plan_items", {"servings": 0.001}, {"servings": 0}
+    ),
+    "ck_consumption_logs_custom_meal_fields": CheckCase(
+        "consumption_logs",
+        positive=lambda _conn: _custom_log(),
+        negative=lambda _conn: _custom_log(servings_consumed=None, grams_consumed=20),
+    ),
+    "ck_consumption_logs_custom_item_needs_custom": CheckCase(
+        "consumption_logs",
+        positive=lambda conn: _custom_log(custom_plan_item_id=make_custom_plan_item(conn)),
+        negative=lambda conn: {
+            "custom_plan_item_id": make_custom_plan_item(conn),
+            "is_custom": False,
+        },
+    ),
     "ck_condition_nutrient_limits_at_least_one_limit": CheckCase(
         table="condition_nutrient_limits",
         positive={"max_per_day": 1, "max_per_meal": None, "min_per_day": None},
@@ -645,6 +685,19 @@ def _plan_day_slot(slot: str) -> Callable[[Connection], dict[str, Any]]:
 
 
 PARTIAL_UNIQUE_CASES: dict[str, PartialUniqueCase] = {
+    "uq_custom_plan_days_active": PartialUniqueCase(
+        "custom_plan_days",
+        lambda conn: {"user_id": make_user(conn), "active": True},
+        lambda conn: {"user_id": make_user(conn), "active": False},
+    ),
+    "uq_consumption_logs_custom_item_active": PartialUniqueCase(
+        "consumption_logs",
+        lambda conn: _custom_log(custom_plan_item_id=make_custom_plan_item(conn)),
+        lambda conn: _custom_log(
+            custom_plan_item_id=make_custom_plan_item(conn),
+            deleted_at=datetime(2026, 3, 2, tzinfo=UTC),
+        ),
+    ),
     "ix_user_targets_user_id": PartialUniqueCase(
         "user_targets", _user_open_target, _user_closed_target
     ),

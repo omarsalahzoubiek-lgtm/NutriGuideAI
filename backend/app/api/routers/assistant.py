@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request
 from starlette.responses import StreamingResponse
 
-from app.ai.assistant.custom_plan_answers import custom_plan_answer
+from app.ai.assistant.custom_plan_answers import custom_plan_answer, is_custom_plan_question
 from app.ai.assistant.pipeline import answer, decide, guarded, open_quota
 from app.ai.gateway import AiDisabled, AiGateway, MediaPart, generate_with_fallback, get_ai_gateway
 from app.api.deps import AppSettings, CurrentUser, DbSession, Now, get_current_user
@@ -15,7 +15,7 @@ from app.api.errors import PROBLEM_RESPONSES, error_codes
 from app.api.limiting import DEFAULT_RATE_LIMIT, limiter, plan_generation_key
 from app.api.schemas.assistant import ChatIn, FeedbackIn, FeedbackOut, TranscriptOut
 from app.db.models import AssistantFeedback
-from app.services.ai_access import AiFeature, consume
+from app.services.ai_access import AiFeature, consume, require_consent
 from app.services.common import InputRejectedError
 
 router = APIRouter(tags=["assistant"], dependencies=[Depends(get_current_user)])
@@ -92,13 +92,23 @@ def chat(
         return StreamingResponse(_sse(guarded(text)), media_type="text/event-stream")
     private_answer = custom_plan_answer(session, user_id, now, body.locale, text)
     if private_answer is not None:
+        require_consent(session, user_id, now, settings.AI_PROVIDER)
         return StreamingResponse(_sse(iter(private_answer)), media_type="text/event-stream")
     from app.services.ai_access import ai_enabled
 
     if not ai_enabled(settings):
         raise AiDisabled("AI features are turned off on this server")
     grant = open_quota(session, user_id, now, settings)
+    # A private-plan reply may contain names and schedule details. Do not forward
+    # previous assistant replies containing these to a provider.
     history = [(message.role, message.text) for message in body.messages]
+    from app.services.consumption import local_date
+    from app.services.custom_plan_selection import active_custom_day
+
+    if active_custom_day(session, user_id, local_date(session, user_id, now)) is not None or any(
+        role == "user" and is_custom_plan_question(message) for role, message in history[:-1]
+    ):
+        history = [history[-1]]
     return StreamingResponse(
         _sse(answer(session, user_id, history, body.locale, now, gateway, settings, grant)),
         media_type="text/event-stream",

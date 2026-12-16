@@ -91,6 +91,10 @@ USER_TABLES = {
     "assistant_feedback",
     # v2 daily lessons (0010)
     "user_lessons",
+    "custom_meals",
+    "custom_plans",
+    "custom_plan_days",
+    "custom_plan_items",
 }
 
 EXPECTED_TABLES = REFERENCE_TABLES | CATALOG_TABLES | USER_TABLES
@@ -168,6 +172,8 @@ MUTABLE_TABLES = {
     "ai_usage_global",
     "daily_activity",
     "user_lessons",
+    "custom_meals",
+    "custom_plans",
 }
 # weight_logs.updated_at is client-supplied (§11.10), so the ORM must not maintain it.
 # health_readings and daily_activity follow the same last-write-wins rule (0007).
@@ -181,6 +187,7 @@ APPEND_ONLY_TABLES = {
     # §11.15: inserted or deleted, never updated, so created_at only.
     "user_cuisine_prefs",
     "assistant_feedback",
+    "custom_plan_days",  # Immutable snapshot; active assignment can change.
 }
 # refresh_tokens.issued_at serves as created_at (§15.10).
 CREATED_AT_COLUMN = {"refresh_tokens": "issued_at"}
@@ -197,6 +204,7 @@ NO_AUDIT_TABLES = {
     "meal_translations",
     # Components of an immutable consumption log, written with it (0007).
     "consumption_log_items",
+    "custom_plan_items",
 }
 
 # §17 enum-like columns: (table, column) -> allowed values.
@@ -418,7 +426,7 @@ def test_constraint_and_index_names(table_name: str) -> None:
         name = index.name
         assert isinstance(name, str), f"{table_name}: unnamed index"
         assert len(name) <= PG_MAX_IDENTIFIER, f"{name} ({len(name)} chars)"
-        assert name.startswith("ix_"), name
+        assert name.startswith("ix_") or (index.unique and name.startswith("uq_")), name
 
 
 @pytest.mark.parametrize("table_name", sorted(EXPECTED_TABLES))
@@ -527,6 +535,12 @@ EXPECTED_ONDELETE = {
     ("consumption_log_items", "ingredient_id"): "RESTRICT",
     ("assistant_feedback", "user_id"): "CASCADE",
     ("user_lessons", "user_id"): "CASCADE",
+    ("custom_meals", "user_id"): "CASCADE",
+    ("custom_plans", "user_id"): "CASCADE",
+    ("custom_plan_days", "user_id"): "CASCADE",
+    ("custom_plan_days", "plan_id"): "CASCADE",
+    ("custom_plan_items", "day_id"): "CASCADE",
+    ("consumption_logs", "custom_plan_item_id"): "SET NULL",
 }
 
 
@@ -807,7 +821,7 @@ def test_consumption_logs_columns_and_checks() -> None:
     assert {
         "NOT (meal_id IS NOT NULL AND food_id IS NOT NULL)"
         " AND (meal_id IS NOT NULL OR food_id IS NOT NULL OR entry_label IS NOT NULL)",
-        "meal_id IS NOT NULL OR food_id IS NOT NULL"
+        "is_custom OR meal_id IS NOT NULL OR food_id IS NOT NULL"
         " OR (grams_consumed IS NOT NULL AND grams_consumed > 0 AND servings_consumed IS NULL)",
         "meal_id IS NULL OR (servings_consumed IS NOT NULL AND servings_consumed > 0"
         " AND grams_consumed IS NULL)",

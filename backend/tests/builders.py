@@ -417,6 +417,16 @@ def values_consumption_logs(conn: Connection, **overrides: Any) -> dict[str, Any
     }
     if "user_id" not in values:
         values["user_id"] = make_user(conn)
+    if values.get("custom_plan_item_id") is not None and "is_custom" not in values:
+        values.update(
+            is_custom=True,
+            meal_id=None,
+            food_id=None,
+            servings_consumed=1,
+            grams_consumed=None,
+            entry_group=uuid4(),
+            entry_label="Private meal",
+        )
     has_meal = "meal_id" in values
     has_food = "food_id" in values
     if not has_meal and not has_food:
@@ -559,6 +569,48 @@ def values_consumption_log_items(conn: Connection, **overrides: Any) -> dict[str
     return values
 
 
+def values_custom_meals(conn: Connection, **overrides: Any) -> dict[str, Any]:
+    values = {"name": "Private meal", "recipe": {"mode": "NAME_ONLY"}, **overrides}
+    if "user_id" not in values:
+        values["user_id"] = make_user(conn)
+    return values
+
+
+def values_custom_plans(conn: Connection, **overrides: Any) -> dict[str, Any]:
+    values = {"name": "Private plan", "source": "USER", "template": [], **overrides}
+    if "user_id" not in values:
+        values["user_id"] = make_user(conn)
+    return values
+
+
+def values_custom_plan_days(conn: Connection, **overrides: Any) -> dict[str, Any]:
+    values = {
+        "name": "Private day",
+        "source": "USER",
+        "day": date(2026, 1, 1),
+        "active": True,
+        **overrides,
+    }
+    if "user_id" not in values:
+        values["user_id"] = make_user(conn)
+    if "plan_id" not in values:
+        values["plan_id"] = make_custom_plan(conn, user_id=values["user_id"])
+    return values
+
+
+def values_custom_plan_items(conn: Connection, **overrides: Any) -> dict[str, Any]:
+    values = {
+        "slot": "LUNCH",
+        "servings": 1,
+        "recipe": {"name": "Meal", "mode": "NAME_ONLY"},
+        "per_serving": {},
+        **overrides,
+    }
+    if "day_id" not in values:
+        values["day_id"] = make_custom_plan_day(conn)
+    return values
+
+
 VALUE_BUILDERS: dict[str, Callable[..., dict[str, Any]]] = {
     "categories": values_categories,
     "cuisines": values_cuisines,
@@ -605,6 +657,10 @@ VALUE_BUILDERS: dict[str, Callable[..., dict[str, Any]]] = {
     "consumption_log_items": values_consumption_log_items,
     "assistant_feedback": values_assistant_feedback,
     "user_lessons": values_user_lessons,
+    "custom_meals": values_custom_meals,
+    "custom_plans": values_custom_plans,
+    "custom_plan_days": values_custom_plan_days,
+    "custom_plan_items": values_custom_plan_items,
 }
 
 
@@ -788,6 +844,22 @@ def make_consumption_log_item(conn: Connection, **overrides: Any) -> int:
     return make_row(conn, "consumption_log_items", **overrides)
 
 
+def make_custom_meal(conn: Connection, **overrides: Any) -> int:
+    return make_row(conn, "custom_meals", **overrides)
+
+
+def make_custom_plan(conn: Connection, **overrides: Any) -> int:
+    return make_row(conn, "custom_plans", **overrides)
+
+
+def make_custom_plan_day(conn: Connection, **overrides: Any) -> int:
+    return make_row(conn, "custom_plan_days", **overrides)
+
+
+def make_custom_plan_item(conn: Connection, **overrides: Any) -> int:
+    return make_row(conn, "custom_plan_items", **overrides)
+
+
 MAKERS: dict[str, Callable[..., Any]] = {
     name: globals()[fn_name]
     for name, fn_name in {
@@ -836,5 +908,9 @@ MAKERS: dict[str, Callable[..., Any]] = {
         "consumption_log_items": "make_consumption_log_item",
         "assistant_feedback": "make_assistant_feedback",
         "user_lessons": "make_user_lesson",
+        "custom_meals": "make_custom_meal",
+        "custom_plans": "make_custom_plan",
+        "custom_plan_days": "make_custom_plan_day",
+        "custom_plan_items": "make_custom_plan_item",
     }.items()
 }

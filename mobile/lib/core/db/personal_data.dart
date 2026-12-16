@@ -30,6 +30,7 @@ class PersonalDataStore {
     generation += 1;
     await _deleteRows();
     final preferences = await _preferences();
+    await _clearCustomDays(preferences);
     await preferences.remove(accountOwnerPreferenceKey);
     await preferences.remove(syncSincePreferenceKey);
   }
@@ -47,6 +48,7 @@ class PersonalDataStore {
       // sent with this one.
       generation += 1;
       await _deleteRows();
+      await _clearCustomDays(preferences);
       await preferences.remove(syncSincePreferenceKey);
     }
     await preferences.setString(accountOwnerPreferenceKey, next);
@@ -93,6 +95,14 @@ class PersonalDataStore {
         ]);
       });
     });
+  }
+
+  Future<void> _clearCustomDays(SharedPreferences preferences) async {
+    for (final key in preferences.getKeys().where(
+      (key) => key.startsWith('ng.custom.day.'),
+    )) {
+      await preferences.remove(key);
+    }
   }
 
   Future<void> _deleteRows() async {

@@ -1,4 +1,5 @@
 """Private plan templates and immutable daily assignments."""
+
 from datetime import date, datetime
 from typing import Any
 
@@ -12,9 +13,7 @@ from app.db.types import MEASURE, created_at_column, fk_column, pk_column, updat
 
 class CustomPlan(Base):
     __tablename__ = "custom_plans"
-    __table_args__ = (
-        CheckConstraint("source IN ('USER', 'NUTRITIONIST')", name="source_valid"),
-    )
+    __table_args__ = (CheckConstraint("source IN ('USER', 'NUTRITIONIST')", name="source_valid"),)
 
     id: Mapped[int] = pk_column()
     user_id: Mapped[int] = fk_column("users.user_id", ondelete="CASCADE", index=True)
@@ -29,8 +28,13 @@ class CustomPlan(Base):
 class CustomPlanDay(Base):
     __tablename__ = "custom_plan_days"
     __table_args__ = (
-        Index("uq_custom_plan_days_active", "user_id", "day", unique=True,
-              postgresql_where=text("active")),
+        Index(
+            "uq_custom_plan_days_active",
+            "user_id",
+            "day",
+            unique=True,
+            postgresql_where=text("active"),
+        ),
         CheckConstraint("source IN ('USER', 'NUTRITIONIST')", name="source_valid"),
     )
 
@@ -48,8 +52,7 @@ class CustomPlanDay(Base):
 class CustomPlanItem(Base):
     __tablename__ = "custom_plan_items"
     __table_args__ = (
-        CheckConstraint("slot IN ('BREAKFAST', 'LUNCH', 'DINNER', 'SNACK')",
-                        name="slot_valid"),
+        CheckConstraint("slot IN ('BREAKFAST', 'LUNCH', 'DINNER', 'SNACK')", name="slot_valid"),
         CheckConstraint("servings > 0 AND servings <= 10", name="servings_valid"),
     )
 

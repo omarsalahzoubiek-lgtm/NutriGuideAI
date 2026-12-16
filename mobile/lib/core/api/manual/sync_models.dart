@@ -88,6 +88,44 @@ final class MealLogCreateOp extends SyncOperation {
   };
 }
 
+/// A private meal snapshot, sent through the existing durable outbox.
+final class CustomMealCreateOp extends SyncOperation {
+  const CustomMealCreateOp({
+    required super.opId,
+    required this.clientUuid,
+    required this.servings,
+    required this.consumedAt,
+    this.meal,
+    this.customPlanItemId,
+    this.slot,
+  }) : assert((meal == null) != (customPlanItemId == null));
+
+  final String clientUuid;
+  final Map<String, Object?>? meal;
+  final int? customPlanItemId;
+  final double servings;
+  final DateTime consumedAt;
+  final String? slot;
+
+  @override
+  String get op => 'CONSUMPTION_CREATE';
+
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{
+    'op': op,
+    'op_id': opId,
+    'log': <String, Object?>{
+      'kind': 'CUSTOM',
+      'client_uuid': clientUuid,
+      'consumed_at': wireInstant(consumedAt),
+      'meal': ?meal,
+      'custom_plan_item_id': ?customPlanItemId,
+      'servings': servings,
+      'slot': ?slot,
+    },
+  };
+}
+
 /// One part of a `DISH` log: a product by barcode or a catalog ingredient.
 final class DishPart {
   const DishPart({

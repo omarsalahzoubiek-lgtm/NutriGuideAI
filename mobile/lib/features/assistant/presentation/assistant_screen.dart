@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,7 +45,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   String? _error;
   String? _failedQuestion;
   var _partial = '';
-  CancelToken? _request;
+  AssistantRequest? _request;
   var _typing = false;
   var _quota = false;
   var _history = false;
@@ -95,13 +94,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     // Server consent is authoritative and tied to the selected provider.
     var consent = false;
     try {
-      final response = await ref
-          .read(dioProvider)
-          .get<Map<String, dynamic>>('/api/v1/ai/status');
-      consent =
-          response.data?['consent_at'] != null &&
-          response.data?['enabled'] == true &&
-          response.data?['age_ok'] == true;
+      consent = await AssistantApi(ref.read(dioProvider)).hasConsent();
     } on Object {
       // Require explicit consent on failure before sending anything.
     }
@@ -164,36 +157,25 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
-      await ref.read(dioProvider).post<void>(
-        '/api/v1/ai/consent',
-        options: Options(
-          headers: <String, String>{'X-AI-Consent-Version': '2'},
-        ),
-      );
+      await AssistantApi(ref.read(dioProvider)).acceptConsent();
       await prefs.setBool(assistantConsentKey, true);
       if (mounted) setState(() => _consent = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _maybeListen();
       });
-    } on DioException catch (error) {
-      final failure = mapDioException(await decodeStreamFailure(error));
+    } on Object catch (error) {
+      final failure = await assistantNetworkFailure(error);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               assistantConsentFailureMessage(
                 AppLocalizations.of(context),
-                failure,
+                failure ?? const UnexpectedResponse(null),
               ),
             ),
             duration: const Duration(seconds: 6),
           ),
-        );
-      }
-    } on Object {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).assistantError)),
         );
       }
     } finally {
@@ -209,7 +191,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
     final question = ChatMessageView(role: 'user', text: text);
     final locale = Localizations.localeOf(context).languageCode;
-    final request = CancelToken();
+    final request = AssistantRequest();
     final store = _store;
     final conversationId = _conversationId;
     setState(() {
@@ -225,9 +207,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _quota = false;
     });
     final history = assistantRequestMessages(
-      _messages.take(_messages.length - 1).map(
-        (message) => (role: message.role, text: message.text),
-      ),
+      _messages
+          .take(_messages.length - 1)
+          .map((message) => (role: message.role, text: message.text)),
       text,
     );
     final api = widget.api ?? AssistantApi(ref.read(dioProvider));
@@ -297,15 +279,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(AppLocalizations.of(context).assistantHistoryFailed),
+              content: Text(
+                AppLocalizations.of(context).assistantHistoryFailed,
+              ),
             ),
           );
         }
       }
     } on _AssistantReplyError catch (error) {
       _fail(text, error.code);
-    } on DioException catch (error) {
-      final failure = mapDioException(await decodeStreamFailure(error));
+    } on Object catch (error) {
+      final failure = await assistantNetworkFailure(error);
       final code = switch (failure) {
         ApiProblem() => failure.code,
         NetworkUnavailable() => 'NETWORK',
@@ -313,8 +297,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _ => 'AI_UNAVAILABLE',
       };
       if (!request.isCancelled) _fail(text, code);
-    } on Object {
-      if (!request.isCancelled) _fail(text, 'AI_UNAVAILABLE');
     } finally {
       if (mounted && !request.isCancelled) {
         setState(() {
@@ -399,13 +381,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Future<void> _speak(String text) async {
     if (text.trim().isEmpty) return;
     try {
-      await _assistantSpeech.invokeMethod<void>(
-        'speak',
-        <String, String>{
-          'text': text,
-          'locale': Localizations.localeOf(context).languageCode,
-        },
-      );
+      await _assistantSpeech.invokeMethod<void>('speak', <String, String>{
+        'text': text,
+        'locale': Localizations.localeOf(context).languageCode,
+      });
     } on PlatformException {
       _speechUnavailable();
     } on MissingPluginException {
@@ -417,7 +396,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context).assistantSpeechUnavailable),
+          content: Text(
+            AppLocalizations.of(context).assistantSpeechUnavailable,
+          ),
         ),
       );
     }
@@ -432,15 +413,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _rate(bool up) {
     final id = 'c${_conversationId ?? 0}-m${_messages.length}';
     unawaited(
-      ref
-          .read(dioProvider)
-          .post<void>(
-            '/api/v1/assistant/feedback',
-            data: <String, String>{
-              'message_id': id,
-              'rating': up ? 'up' : 'down',
-            },
-          )
+      AssistantApi(ref.read(dioProvider))
+          .feedback(id, up: up)
           .then<void>((_) {}, onError: (Object _) {}),
     );
   }
@@ -488,8 +462,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       onSpeak: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
           ? _speak
           : null,
-      onStopSpeech:
-          !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+      onStopSpeech: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
           ? _stopSpeech
           : null,
       showConsent: !_consent,
@@ -547,8 +520,8 @@ ChatCardView chatCardFromWire(Map<String, Object?> wire) {
     mealId: mealId is int
         ? mealId
         : options.isNotEmpty
-            ? options.first.mealId
-            : null,
+        ? options.first.mealId
+        : null,
     meals: options,
     suggestions: <String>[
       for (final item in (wire['suggestions'] as List?) ?? const <Object>[])

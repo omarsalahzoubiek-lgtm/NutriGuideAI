@@ -1,4 +1,5 @@
 """Input for a private meal, with unknown nutrients represented by null."""
+
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -76,8 +77,12 @@ class CustomMealLogInput(BaseModel):
 
     @model_validator(mode="after")
     def one_source(self) -> "CustomMealLogInput":
-        if sum(value is not None for value in (
-            self.custom_meal_id, self.custom_plan_item_id, self.meal
-        )) != 1:
+        if (
+            sum(
+                value is not None
+                for value in (self.custom_meal_id, self.custom_plan_item_id, self.meal)
+            )
+            != 1
+        ):
             raise ValueError("send exactly one of custom_meal_id, custom_plan_item_id or meal")
         return self

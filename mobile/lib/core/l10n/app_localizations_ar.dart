@@ -3788,4 +3788,296 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get waterCardGestureHint => 'انقر لاختيار كمية، أو اضغط مطولًا واسحب';
+
+  @override
+  String get customNutritionCouldNotCompleteTheAction =>
+      'تعذر إتمام العملية. تحقق من الاتصال أو حدّث الخطة.';
+
+  @override
+  String get customNutritionCancel => 'إلغاء';
+
+  @override
+  String get customNutritionConfirm => 'تأكيد';
+
+  @override
+  String get customNutritionServings => 'عدد الحصص';
+
+  @override
+  String get customNutritionDietitianPlanUserEntered =>
+      'خطة أخصائي (أدخلها المستخدم)';
+
+  @override
+  String get customNutritionPersonalPlan => 'خطة شخصية';
+
+  @override
+  String get customNutritionMealsLogged => 'وجبات مسجلة';
+
+  @override
+  String get customNutritionPlannedEnergy => 'السعرات المخططة';
+
+  @override
+  String get customNutritionIncomplete => 'غير مكتملة';
+
+  @override
+  String get customNutritionSeparatePlanTarget => 'هدف الخطة المنفصل';
+
+  @override
+  String get customNutritionServings2 => 'حصة';
+
+  @override
+  String get customNutritionAwaitingSyncOrReview =>
+      'بانتظار المزامنة أو المراجعة';
+
+  @override
+  String get customNutritionUndo => 'تراجع';
+
+  @override
+  String get customNutritionIAteIt => 'أكلتها';
+
+  @override
+  String get customNutritionEditReplace => 'تعديل / استبدال';
+
+  @override
+  String get customNutritionCorrectPortion => 'تصحيح الحصة';
+
+  @override
+  String get customNutritionUndoThisMealLog => 'حذف تسجيل هذه الوجبة؟';
+
+  @override
+  String get customNutritionYourEditsAreNotDietitian =>
+      'تعديلك ليس معتمداً من الأخصائي.';
+
+  @override
+  String get customNutritionAddPlannedMeal => 'إضافة وجبة للخطة';
+
+  @override
+  String get customNutritionReturnToSystemPlansFrom =>
+      'العودة إلى خطة النظام من هذا التاريخ؟ تبقى التسجيلات السابقة محفوظة.';
+
+  @override
+  String get customNutritionReturnToSystemPlan => 'العودة لخطة النظام';
+
+  @override
+  String get customNutritionChooseMatchingIngredient => 'اختر المكون المطابق';
+
+  @override
+  String get customNutritionNoResults => 'لا توجد نتائج';
+
+  @override
+  String get customNutritionCheckTheNameNumbersAnd =>
+      'تحقق من الاسم والأرقام وتنسيق الوجبات.';
+
+  @override
+  String get customNutritionCouldNotCompleteTheAction2 =>
+      'تعذر إتمام العملية. تحقق من الاتصال أو الصلاحيات وحاول مرة أخرى.';
+
+  @override
+  String get customNutritionReviewWarnings => 'راجع التحذيرات';
+
+  @override
+  String get customNutritionActivatePlan => 'تفعيل الخطة';
+
+  @override
+  String get customNutritionConfirmWarnings => 'تأكيد التحذيرات';
+
+  @override
+  String get customNutritionImportPhoto => 'استيراد صورة';
+
+  @override
+  String get customNutritionThePhotoWillBeSent =>
+      'سترسل الصورة إلى مزود الذكاء الاصطناعي. احذف الأسماء والبيانات الشخصية أولاً. راجع النص المستخرج قبل الحفظ.';
+
+  @override
+  String get customNutritionImportPdf => 'استيراد PDF';
+
+  @override
+  String get customNutritionUpTo5PagesAnd =>
+      'حتى 5 صفحات و10 MB. سترسل صور الصفحات لمزود الذكاء الاصطناعي، صفحة لكل طلب. أزل البيانات الشخصية قبل الاختيار.';
+
+  @override
+  String get customNutritionSavedMeals => 'وجباتي المحفوظة';
+
+  @override
+  String get customNutritionNoSavedMeals => 'لا توجد وجبات';
+
+  @override
+  String get customNutritionSavedPlans => 'الخطط المحفوظة';
+
+  @override
+  String get customNutritionNoSavedPlans => 'لا توجد خطط';
+
+  @override
+  String get customNutritionCustomPlan => 'خطة خاصة';
+
+  @override
+  String get customNutritionCustomMeal => 'وجبة خاصة';
+
+  @override
+  String get customNutritionOpenSavedItems => 'فتح المحفوظات';
+
+  @override
+  String get customNutritionName => 'الاسم';
+
+  @override
+  String get customNutritionPersonal => 'شخصية';
+
+  @override
+  String get customNutritionDietitianUserEntered =>
+      'من الأخصائي (إدخال المستخدم)';
+
+  @override
+  String get customNutritionOneMealPerLineBlank =>
+      'وجبة في كل سطر، وسطر فارغ بين الأيام. اختياري: 08:00 | BREAKFAST | اسم الوجبة. يمكن لصق نص من PDF ومراجعته.';
+
+  @override
+  String get customNutritionExtractTextFromPhoto => 'استخراج نص من صورة';
+
+  @override
+  String get customNutritionMealsToReview => 'الوجبات للمراجعة';
+
+  @override
+  String get customNutritionSeparatePlanTargetOptional =>
+      'هدف الخطة المنفصل (اختياري)';
+
+  @override
+  String get customNutritionStartDate => 'تاريخ البدء';
+
+  @override
+  String get customNutritionDays192 => 'عدد الأيام (1–92)';
+
+  @override
+  String get customNutritionRepeatSchedule => 'تكرار جدول الوجبات';
+
+  @override
+  String get customNutritionLeaveUnknownValuesBlankValues =>
+      'اترك القيم غير المعروفة فارغة. القيم لكل حصة من إدخالك.';
+
+  @override
+  String get customNutritionEnterIngredients => 'إدخال المكونات';
+
+  @override
+  String get customNutritionIngredientName => 'اسم المكون';
+
+  @override
+  String get customNutritionGrams => 'الجرام';
+
+  @override
+  String get customNutritionSearchCatalogAndAdd => 'بحث في الكتالوج وإضافة';
+
+  @override
+  String get customNutritionAddUnmatchedIngredient => 'إضافة باسم فقط';
+
+  @override
+  String get customNutritionEnergyKcal => 'السعرات (kcal)';
+
+  @override
+  String get customNutritionProteinG => 'البروتين (g)';
+
+  @override
+  String get customNutritionCarbsG => 'الكربوهيدرات (g)';
+
+  @override
+  String get customNutritionFatG => 'الدهون (g)';
+
+  @override
+  String get customNutritionFiberG => 'الألياف (g)';
+
+  @override
+  String get customNutritionSodiumMg => 'الصوديوم (mg)';
+
+  @override
+  String get customNutritionSugarsG => 'السكريات (g)';
+
+  @override
+  String get customNutritionSaturatedFatG => 'الدهون المشبعة (g)';
+
+  @override
+  String get customNutritionPreviewPerServingValues => 'معاينة القيم للحصة';
+
+  @override
+  String get customNutritionEnergyPerServing => 'سعرات الحصة';
+
+  @override
+  String get customNutritionCompleteData => 'قيم مكتملة';
+
+  @override
+  String get customNutritionIncompleteData => 'قيم غير مكتملة';
+
+  @override
+  String get customNutritionDeleteSavedMeal => 'حذف الوجبة المحفوظة';
+
+  @override
+  String get customNutritionPastLogsWillRemain => 'لن تحذف تسجيلاتك السابقة.';
+
+  @override
+  String get customNutritionDeleteFromLibrary => 'حذف من مكتبتي';
+
+  @override
+  String get customNutritionOptionalTime => 'وقت اختياري';
+
+  @override
+  String get customNutritionSaveToMyLibrary => 'حفظ في مكتبتي';
+
+  @override
+  String get customNutritionLogAsEaten => 'تسجيل أنني أكلتها';
+
+  @override
+  String get customNutritionSaveDraftOnly => 'حفظ المسودة فقط';
+
+  @override
+  String get customNutritionSaveAndActivateAfterReview =>
+      'حفظ وتفعيل بعد المراجعة';
+
+  @override
+  String get customNutritionConfirmMeal => 'تأكيد الوجبة';
+
+  @override
+  String get customNutritionBreakfast => 'فطور';
+
+  @override
+  String get customNutritionLunch => 'غداء';
+
+  @override
+  String get customNutritionDinner => 'عشاء';
+
+  @override
+  String get customNutritionSnack => 'وجبة خفيفة';
+
+  @override
+  String get customNutritionThisIsAUserEntered =>
+      'هذه خطة مدخلة وليست اعتماداً طبياً. راجع القيم والحساسية مع الأخصائي؛ لن تتغير أهداف التطبيق.';
+
+  @override
+  String get customNutritionConfirmedIntake => 'ملخص التسجيلات المؤكدة';
+
+  @override
+  String get customNutritionEnergy => 'السعرات';
+
+  @override
+  String get customNutritionProtein => 'البروتين';
+
+  @override
+  String get customNutritionCarbs => 'الكربوهيدرات';
+
+  @override
+  String get customNutritionFat => 'الدهون';
+
+  @override
+  String get customNutritionAppTarget => 'هدف التطبيق';
+
+  @override
+  String get customNutritionMeansIncompleteDataPendingLogs =>
+      '— تعني أن القيمة غير مكتملة. التسجيلات المعلقة غير مؤكدة.';
+
+  @override
+  String get customNutritionManageCustomPlan => 'إدارة خطة خاصة';
+
+  @override
+  String get customNutritionLogOrSaveARecipe => 'سجل أو احفظ وصفة';
+
+  @override
+  String get customNutritionEnterOrImportASchedule => 'أدخل جدولاً أو استورده';
+
+  @override
+  String get customNutritionWhatIsMyPlanToday => 'ما هي وجبات اليوم';
 }

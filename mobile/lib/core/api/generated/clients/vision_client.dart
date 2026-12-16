@@ -5,6 +5,7 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import '../models/import_text.dart';
 import '../models/label_vision_out.dart';
 import '../models/meal_vision_out.dart';
 
@@ -13,6 +14,12 @@ part 'vision_client.g.dart';
 @RestApi()
 abstract class VisionClient {
   factory VisionClient(Dio dio, {String? baseUrl}) = _VisionClient;
+
+  /// Transcribe Plan Photo.
+  ///
+  /// Transcribe a plan photo for explicit review. Does not save or activate it.
+  @POST('/api/v1/vision/custom-plan')
+  Future<ImportText> transcribePlanPhoto();
 
   /// Recognize Label Photo.
   ///

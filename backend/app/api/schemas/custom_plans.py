@@ -1,4 +1,5 @@
 """Custom plan templates; activation is a separate explicit action."""
+
 from datetime import date
 from typing import Annotated, Literal
 

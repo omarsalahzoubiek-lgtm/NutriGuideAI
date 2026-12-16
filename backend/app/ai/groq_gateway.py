@@ -65,11 +65,13 @@ def _messages(system: str, history: Sequence[ChatMessage]) -> list[dict[str, Any
             if isinstance(part, ToolResult):
                 if not part.call_id:
                     raise AiUnavailable("Groq tool result missing id")
-                result.append({
-                    "role": "tool",
-                    "tool_call_id": part.call_id,
-                    "content": json.dumps(dict(part.result), ensure_ascii=False),
-                })
+                result.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": part.call_id,
+                        "content": json.dumps(dict(part.result), ensure_ascii=False),
+                    }
+                )
             elif isinstance(part, ToolCall):
                 calls.append(_tool_wire(part))
             elif isinstance(part, str):
@@ -148,8 +150,7 @@ class GroqGateway:
         if timeout is not None and timeout <= 0:
             raise AiBusy("Groq request budget exhausted")
         audio = [
-            part for part in parts
-            if isinstance(part, MediaPart) and part.mime_type in _AUDIO_EXT
+            part for part in parts if isinstance(part, MediaPart) and part.mime_type in _AUDIO_EXT
         ]
         try:
             with self._client(timeout) as client:
@@ -160,9 +161,13 @@ class GroqGateway:
                     response = client.post(
                         "audio/transcriptions",
                         data={"model": model, "response_format": "json"},
-                        files={"file": (
-                            "voice." + _AUDIO_EXT[clip.mime_type], clip.data, clip.mime_type,
-                        )},
+                        files={
+                            "file": (
+                                "voice." + _AUDIO_EXT[clip.mime_type],
+                                clip.data,
+                                clip.mime_type,
+                            )
+                        },
                     )
                     self._check(response)
                     result = self._object(response)
@@ -176,10 +181,12 @@ class GroqGateway:
                         content.append({"type": "text", "text": part})
                     elif part.mime_type.startswith("image/"):
                         encoded = base64.b64encode(part.data).decode("ascii")
-                        content.append({
-                            "type": "image_url",
-                            "image_url": {"url": f"data:{part.mime_type};base64,{encoded}"},
-                        })
+                        content.append(
+                            {
+                                "type": "image_url",
+                                "image_url": {"url": f"data:{part.mime_type};base64,{encoded}"},
+                            }
+                        )
                     else:
                         raise AiUnavailable("Unsupported Groq media")
                 response = client.post(
@@ -189,7 +196,8 @@ class GroqGateway:
                         "messages": [
                             {
                                 "role": "system",
-                                "content": system + "\nReturn a JSON object matching this schema: "
+                                "content": system
+                                + "\nReturn a JSON object matching this schema: "
                                 + json.dumps(dict(response_schema), ensure_ascii=False),
                             },
                             {"role": "user", "content": content},
@@ -233,11 +241,14 @@ class GroqGateway:
         }
         if tools:
             request["tools"] = [
-                {"type": "function", "function": {
-                    "name": spec.name,
-                    "description": spec.description,
-                    "parameters": dict(spec.parameters) or {"type": "object", "properties": {}},
-                }}
+                {
+                    "type": "function",
+                    "function": {
+                        "name": spec.name,
+                        "description": spec.description,
+                        "parameters": dict(spec.parameters) or {"type": "object", "properties": {}},
+                    },
+                }
                 for spec in tools
             ]
             request["tool_choice"] = "auto"
@@ -246,9 +257,10 @@ class GroqGateway:
         finished = False
         seen = False
         try:
-            with self._client(min(first, cap)) as client, client.stream(
-                "POST", "chat/completions", json=request
-            ) as response:
+            with (
+                self._client(min(first, cap)) as client,
+                client.stream("POST", "chat/completions", json=request) as response,
+            ):
                 self._check(response)
                 for line in response.iter_lines():
                     elapsed = time.perf_counter() - opened
@@ -293,11 +305,13 @@ class GroqGateway:
             for call in calls:
                 yield call
             if calls:
-                yield ModelContent({
-                    "role": "assistant",
-                    "content": "".join(text) or None,
-                    "tool_calls": [_tool_wire(call) for call in calls],
-                })
+                yield ModelContent(
+                    {
+                        "role": "assistant",
+                        "content": "".join(text) or None,
+                        "tool_calls": [_tool_wire(call) for call in calls],
+                    }
+                )
             elif not text:
                 raise AiUnavailable("Groq returned an empty answer")
         except httpx.TransportError:

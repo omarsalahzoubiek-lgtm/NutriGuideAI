@@ -2,7 +2,19 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../../core/network/app_failure.dart';
 import 'sse.dart';
+
+class AssistantRequest {
+  final CancelToken _token = CancelToken();
+  bool get isCancelled => _token.isCancelled;
+  void cancel([Object? reason]) => _token.cancel(reason);
+}
+
+Future<AppFailure?> assistantNetworkFailure(Object error) async =>
+    error is DioException
+    ? mapDioException(await decodeStreamFailure(error))
+    : null;
 
 /// Posts a question and reads the SSE body. The audio is not kept.
 class AssistantApi {
@@ -11,18 +23,15 @@ class AssistantApi {
   final Dio _dio;
 
   Future<List<SseEvent>> chat(String text, {String locale = 'ar'}) =>
-      streamChat(
-        <Map<String, String>>[
-          <String, String>{'role': 'user', 'text': text},
-        ],
-        locale: locale,
-      ).toList();
+      streamChat(<Map<String, String>>[
+        <String, String>{'role': 'user', 'text': text},
+      ], locale: locale).toList();
 
   /// Decode UTF-8 across network chunks and emit each complete SSE frame.
   Stream<SseEvent> streamChat(
     List<Map<String, String>> messages, {
     required String locale,
-    CancelToken? cancelToken,
+    AssistantRequest? cancelToken,
   }) async* {
     final response = await _dio.post<ResponseBody>(
       '/api/v1/assistant/chat',
@@ -32,7 +41,7 @@ class AssistantApi {
         receiveTimeout: const Duration(seconds: 75),
         headers: <String, String>{'Accept': 'text/event-stream'},
       ),
-      cancelToken: cancelToken,
+      cancelToken: cancelToken?._token,
     );
     final body = response.data;
     if (body == null) throw const FormatException('Empty assistant stream');
@@ -53,6 +62,18 @@ class AssistantApi {
       data: form,
     );
     return response.data?['text'] as String? ?? '';
+  }
+
+  Future<void> acceptConsent() => _dio.post<void>(
+    '/api/v1/ai/consent',
+    options: Options(headers: <String, String>{'X-AI-Consent-Version': '2'}),
+  );
+
+  Future<bool> hasConsent() async {
+    final result = await _dio.get<Map<String, dynamic>>('/api/v1/ai/status');
+    return result.data?['consent_at'] != null &&
+        result.data?['enabled'] == true &&
+        result.data?['age_ok'] == true;
   }
 
   Future<void> feedback(String messageId, {required bool up}) {

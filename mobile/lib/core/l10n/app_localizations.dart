@@ -6701,6 +6701,558 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'انقر لاختيار كمية، أو اضغط مطولًا واسحب'**
   String get waterCardGestureHint;
+
+  /// No description provided for @customNutritionCouldNotCompleteTheAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر إتمام العملية. تحقق من الاتصال أو حدّث الخطة.'**
+  String get customNutritionCouldNotCompleteTheAction;
+
+  /// No description provided for @customNutritionCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get customNutritionCancel;
+
+  /// No description provided for @customNutritionConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد'**
+  String get customNutritionConfirm;
+
+  /// No description provided for @customNutritionServings.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الحصص'**
+  String get customNutritionServings;
+
+  /// No description provided for @customNutritionDietitianPlanUserEntered.
+  ///
+  /// In ar, this message translates to:
+  /// **'خطة أخصائي (أدخلها المستخدم)'**
+  String get customNutritionDietitianPlanUserEntered;
+
+  /// No description provided for @customNutritionPersonalPlan.
+  ///
+  /// In ar, this message translates to:
+  /// **'خطة شخصية'**
+  String get customNutritionPersonalPlan;
+
+  /// No description provided for @customNutritionMealsLogged.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجبات مسجلة'**
+  String get customNutritionMealsLogged;
+
+  /// No description provided for @customNutritionPlannedEnergy.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعرات المخططة'**
+  String get customNutritionPlannedEnergy;
+
+  /// No description provided for @customNutritionIncomplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير مكتملة'**
+  String get customNutritionIncomplete;
+
+  /// No description provided for @customNutritionSeparatePlanTarget.
+  ///
+  /// In ar, this message translates to:
+  /// **'هدف الخطة المنفصل'**
+  String get customNutritionSeparatePlanTarget;
+
+  /// No description provided for @customNutritionServings2.
+  ///
+  /// In ar, this message translates to:
+  /// **'حصة'**
+  String get customNutritionServings2;
+
+  /// No description provided for @customNutritionAwaitingSyncOrReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'بانتظار المزامنة أو المراجعة'**
+  String get customNutritionAwaitingSyncOrReview;
+
+  /// No description provided for @customNutritionUndo.
+  ///
+  /// In ar, this message translates to:
+  /// **'تراجع'**
+  String get customNutritionUndo;
+
+  /// No description provided for @customNutritionIAteIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكلتها'**
+  String get customNutritionIAteIt;
+
+  /// No description provided for @customNutritionEditReplace.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل / استبدال'**
+  String get customNutritionEditReplace;
+
+  /// No description provided for @customNutritionCorrectPortion.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصحيح الحصة'**
+  String get customNutritionCorrectPortion;
+
+  /// No description provided for @customNutritionUndoThisMealLog.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف تسجيل هذه الوجبة؟'**
+  String get customNutritionUndoThisMealLog;
+
+  /// No description provided for @customNutritionYourEditsAreNotDietitian.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديلك ليس معتمداً من الأخصائي.'**
+  String get customNutritionYourEditsAreNotDietitian;
+
+  /// No description provided for @customNutritionAddPlannedMeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة وجبة للخطة'**
+  String get customNutritionAddPlannedMeal;
+
+  /// No description provided for @customNutritionReturnToSystemPlansFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة إلى خطة النظام من هذا التاريخ؟ تبقى التسجيلات السابقة محفوظة.'**
+  String get customNutritionReturnToSystemPlansFrom;
+
+  /// No description provided for @customNutritionReturnToSystemPlan.
+  ///
+  /// In ar, this message translates to:
+  /// **'العودة لخطة النظام'**
+  String get customNutritionReturnToSystemPlan;
+
+  /// No description provided for @customNutritionChooseMatchingIngredient.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر المكون المطابق'**
+  String get customNutritionChooseMatchingIngredient;
+
+  /// No description provided for @customNutritionNoResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد نتائج'**
+  String get customNutritionNoResults;
+
+  /// No description provided for @customNutritionCheckTheNameNumbersAnd.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحقق من الاسم والأرقام وتنسيق الوجبات.'**
+  String get customNutritionCheckTheNameNumbersAnd;
+
+  /// No description provided for @customNutritionCouldNotCompleteTheAction2.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر إتمام العملية. تحقق من الاتصال أو الصلاحيات وحاول مرة أخرى.'**
+  String get customNutritionCouldNotCompleteTheAction2;
+
+  /// No description provided for @customNutritionReviewWarnings.
+  ///
+  /// In ar, this message translates to:
+  /// **'راجع التحذيرات'**
+  String get customNutritionReviewWarnings;
+
+  /// No description provided for @customNutritionActivatePlan.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل الخطة'**
+  String get customNutritionActivatePlan;
+
+  /// No description provided for @customNutritionConfirmWarnings.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد التحذيرات'**
+  String get customNutritionConfirmWarnings;
+
+  /// No description provided for @customNutritionImportPhoto.
+  ///
+  /// In ar, this message translates to:
+  /// **'استيراد صورة'**
+  String get customNutritionImportPhoto;
+
+  /// No description provided for @customNutritionThePhotoWillBeSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'سترسل الصورة إلى مزود الذكاء الاصطناعي. احذف الأسماء والبيانات الشخصية أولاً. راجع النص المستخرج قبل الحفظ.'**
+  String get customNutritionThePhotoWillBeSent;
+
+  /// No description provided for @customNutritionImportPdf.
+  ///
+  /// In ar, this message translates to:
+  /// **'استيراد PDF'**
+  String get customNutritionImportPdf;
+
+  /// No description provided for @customNutritionUpTo5PagesAnd.
+  ///
+  /// In ar, this message translates to:
+  /// **'حتى 5 صفحات و10 MB. سترسل صور الصفحات لمزود الذكاء الاصطناعي، صفحة لكل طلب. أزل البيانات الشخصية قبل الاختيار.'**
+  String get customNutritionUpTo5PagesAnd;
+
+  /// No description provided for @customNutritionSavedMeals.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجباتي المحفوظة'**
+  String get customNutritionSavedMeals;
+
+  /// No description provided for @customNutritionNoSavedMeals.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد وجبات'**
+  String get customNutritionNoSavedMeals;
+
+  /// No description provided for @customNutritionSavedPlans.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطط المحفوظة'**
+  String get customNutritionSavedPlans;
+
+  /// No description provided for @customNutritionNoSavedPlans.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد خطط'**
+  String get customNutritionNoSavedPlans;
+
+  /// No description provided for @customNutritionCustomPlan.
+  ///
+  /// In ar, this message translates to:
+  /// **'خطة خاصة'**
+  String get customNutritionCustomPlan;
+
+  /// No description provided for @customNutritionCustomMeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجبة خاصة'**
+  String get customNutritionCustomMeal;
+
+  /// No description provided for @customNutritionOpenSavedItems.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح المحفوظات'**
+  String get customNutritionOpenSavedItems;
+
+  /// No description provided for @customNutritionName.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم'**
+  String get customNutritionName;
+
+  /// No description provided for @customNutritionPersonal.
+  ///
+  /// In ar, this message translates to:
+  /// **'شخصية'**
+  String get customNutritionPersonal;
+
+  /// No description provided for @customNutritionDietitianUserEntered.
+  ///
+  /// In ar, this message translates to:
+  /// **'من الأخصائي (إدخال المستخدم)'**
+  String get customNutritionDietitianUserEntered;
+
+  /// No description provided for @customNutritionOneMealPerLineBlank.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجبة في كل سطر، وسطر فارغ بين الأيام. اختياري: 08:00 | BREAKFAST | اسم الوجبة. يمكن لصق نص من PDF ومراجعته.'**
+  String get customNutritionOneMealPerLineBlank;
+
+  /// No description provided for @customNutritionExtractTextFromPhoto.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخراج نص من صورة'**
+  String get customNutritionExtractTextFromPhoto;
+
+  /// No description provided for @customNutritionMealsToReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوجبات للمراجعة'**
+  String get customNutritionMealsToReview;
+
+  /// No description provided for @customNutritionSeparatePlanTargetOptional.
+  ///
+  /// In ar, this message translates to:
+  /// **'هدف الخطة المنفصل (اختياري)'**
+  String get customNutritionSeparatePlanTargetOptional;
+
+  /// No description provided for @customNutritionStartDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ البدء'**
+  String get customNutritionStartDate;
+
+  /// No description provided for @customNutritionDays192.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الأيام (1–92)'**
+  String get customNutritionDays192;
+
+  /// No description provided for @customNutritionRepeatSchedule.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار جدول الوجبات'**
+  String get customNutritionRepeatSchedule;
+
+  /// No description provided for @customNutritionLeaveUnknownValuesBlankValues.
+  ///
+  /// In ar, this message translates to:
+  /// **'اترك القيم غير المعروفة فارغة. القيم لكل حصة من إدخالك.'**
+  String get customNutritionLeaveUnknownValuesBlankValues;
+
+  /// No description provided for @customNutritionEnterIngredients.
+  ///
+  /// In ar, this message translates to:
+  /// **'إدخال المكونات'**
+  String get customNutritionEnterIngredients;
+
+  /// No description provided for @customNutritionIngredientName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المكون'**
+  String get customNutritionIngredientName;
+
+  /// No description provided for @customNutritionGrams.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجرام'**
+  String get customNutritionGrams;
+
+  /// No description provided for @customNutritionSearchCatalogAndAdd.
+  ///
+  /// In ar, this message translates to:
+  /// **'بحث في الكتالوج وإضافة'**
+  String get customNutritionSearchCatalogAndAdd;
+
+  /// No description provided for @customNutritionAddUnmatchedIngredient.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة باسم فقط'**
+  String get customNutritionAddUnmatchedIngredient;
+
+  /// No description provided for @customNutritionEnergyKcal.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعرات (kcal)'**
+  String get customNutritionEnergyKcal;
+
+  /// No description provided for @customNutritionProteinG.
+  ///
+  /// In ar, this message translates to:
+  /// **'البروتين (g)'**
+  String get customNutritionProteinG;
+
+  /// No description provided for @customNutritionCarbsG.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكربوهيدرات (g)'**
+  String get customNutritionCarbsG;
+
+  /// No description provided for @customNutritionFatG.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدهون (g)'**
+  String get customNutritionFatG;
+
+  /// No description provided for @customNutritionFiberG.
+  ///
+  /// In ar, this message translates to:
+  /// **'الألياف (g)'**
+  String get customNutritionFiberG;
+
+  /// No description provided for @customNutritionSodiumMg.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصوديوم (mg)'**
+  String get customNutritionSodiumMg;
+
+  /// No description provided for @customNutritionSugarsG.
+  ///
+  /// In ar, this message translates to:
+  /// **'السكريات (g)'**
+  String get customNutritionSugarsG;
+
+  /// No description provided for @customNutritionSaturatedFatG.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدهون المشبعة (g)'**
+  String get customNutritionSaturatedFatG;
+
+  /// No description provided for @customNutritionPreviewPerServingValues.
+  ///
+  /// In ar, this message translates to:
+  /// **'معاينة القيم للحصة'**
+  String get customNutritionPreviewPerServingValues;
+
+  /// No description provided for @customNutritionEnergyPerServing.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعرات الحصة'**
+  String get customNutritionEnergyPerServing;
+
+  /// No description provided for @customNutritionCompleteData.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيم مكتملة'**
+  String get customNutritionCompleteData;
+
+  /// No description provided for @customNutritionIncompleteData.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيم غير مكتملة'**
+  String get customNutritionIncompleteData;
+
+  /// No description provided for @customNutritionDeleteSavedMeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الوجبة المحفوظة'**
+  String get customNutritionDeleteSavedMeal;
+
+  /// No description provided for @customNutritionPastLogsWillRemain.
+  ///
+  /// In ar, this message translates to:
+  /// **'لن تحذف تسجيلاتك السابقة.'**
+  String get customNutritionPastLogsWillRemain;
+
+  /// No description provided for @customNutritionDeleteFromLibrary.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف من مكتبتي'**
+  String get customNutritionDeleteFromLibrary;
+
+  /// No description provided for @customNutritionOptionalTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت اختياري'**
+  String get customNutritionOptionalTime;
+
+  /// No description provided for @customNutritionSaveToMyLibrary.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ في مكتبتي'**
+  String get customNutritionSaveToMyLibrary;
+
+  /// No description provided for @customNutritionLogAsEaten.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل أنني أكلتها'**
+  String get customNutritionLogAsEaten;
+
+  /// No description provided for @customNutritionSaveDraftOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ المسودة فقط'**
+  String get customNutritionSaveDraftOnly;
+
+  /// No description provided for @customNutritionSaveAndActivateAfterReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ وتفعيل بعد المراجعة'**
+  String get customNutritionSaveAndActivateAfterReview;
+
+  /// No description provided for @customNutritionConfirmMeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد الوجبة'**
+  String get customNutritionConfirmMeal;
+
+  /// No description provided for @customNutritionBreakfast.
+  ///
+  /// In ar, this message translates to:
+  /// **'فطور'**
+  String get customNutritionBreakfast;
+
+  /// No description provided for @customNutritionLunch.
+  ///
+  /// In ar, this message translates to:
+  /// **'غداء'**
+  String get customNutritionLunch;
+
+  /// No description provided for @customNutritionDinner.
+  ///
+  /// In ar, this message translates to:
+  /// **'عشاء'**
+  String get customNutritionDinner;
+
+  /// No description provided for @customNutritionSnack.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجبة خفيفة'**
+  String get customNutritionSnack;
+
+  /// No description provided for @customNutritionThisIsAUserEntered.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه خطة مدخلة وليست اعتماداً طبياً. راجع القيم والحساسية مع الأخصائي؛ لن تتغير أهداف التطبيق.'**
+  String get customNutritionThisIsAUserEntered;
+
+  /// No description provided for @customNutritionConfirmedIntake.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملخص التسجيلات المؤكدة'**
+  String get customNutritionConfirmedIntake;
+
+  /// No description provided for @customNutritionEnergy.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعرات'**
+  String get customNutritionEnergy;
+
+  /// No description provided for @customNutritionProtein.
+  ///
+  /// In ar, this message translates to:
+  /// **'البروتين'**
+  String get customNutritionProtein;
+
+  /// No description provided for @customNutritionCarbs.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكربوهيدرات'**
+  String get customNutritionCarbs;
+
+  /// No description provided for @customNutritionFat.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدهون'**
+  String get customNutritionFat;
+
+  /// No description provided for @customNutritionAppTarget.
+  ///
+  /// In ar, this message translates to:
+  /// **'هدف التطبيق'**
+  String get customNutritionAppTarget;
+
+  /// No description provided for @customNutritionMeansIncompleteDataPendingLogs.
+  ///
+  /// In ar, this message translates to:
+  /// **'— تعني أن القيمة غير مكتملة. التسجيلات المعلقة غير مؤكدة.'**
+  String get customNutritionMeansIncompleteDataPendingLogs;
+
+  /// No description provided for @customNutritionManageCustomPlan.
+  ///
+  /// In ar, this message translates to:
+  /// **'إدارة خطة خاصة'**
+  String get customNutritionManageCustomPlan;
+
+  /// No description provided for @customNutritionLogOrSaveARecipe.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجل أو احفظ وصفة'**
+  String get customNutritionLogOrSaveARecipe;
+
+  /// No description provided for @customNutritionEnterOrImportASchedule.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل جدولاً أو استورده'**
+  String get customNutritionEnterOrImportASchedule;
+
+  /// No description provided for @customNutritionWhatIsMyPlanToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما هي وجبات اليوم'**
+  String get customNutritionWhatIsMyPlanToday;
 }
 
 class _AppLocalizationsDelegate

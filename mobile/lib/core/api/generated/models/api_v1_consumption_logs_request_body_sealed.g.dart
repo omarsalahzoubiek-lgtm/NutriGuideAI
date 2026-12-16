@@ -10,6 +10,35 @@ Map<String, dynamic> _$ApiV1ConsumptionLogsRequestBodySealedToJson(
   ApiV1ConsumptionLogsRequestBodySealed instance,
 ) => <String, dynamic>{};
 
+ApiV1ConsumptionLogsRequestBodySealedCustomMealLog
+_$ApiV1ConsumptionLogsRequestBodySealedCustomMealLogFromJson(
+  Map<String, dynamic> json,
+) => ApiV1ConsumptionLogsRequestBodySealedCustomMealLog(
+  clientUuid: json['clientUuid'] as String,
+  consumedAt: DateTime.parse(json['consumedAt'] as String),
+  customMealId: (json['customMealId'] as num?)?.toInt(),
+  customPlanItemId: (json['customPlanItemId'] as num?)?.toInt(),
+  kind: json['kind'] as String,
+  meal: json['meal'] == null
+      ? null
+      : CustomMealInput.fromJson(json['meal'] as Map<String, dynamic>),
+  servings: json['servings'] as num,
+  slot: json['slot'] == null ? null : MealSlot.fromJson(json['slot'] as String),
+);
+
+Map<String, dynamic> _$ApiV1ConsumptionLogsRequestBodySealedCustomMealLogToJson(
+  ApiV1ConsumptionLogsRequestBodySealedCustomMealLog instance,
+) => <String, dynamic>{
+  'clientUuid': instance.clientUuid,
+  'consumedAt': instance.consumedAt.toIso8601String(),
+  'customMealId': instance.customMealId,
+  'customPlanItemId': instance.customPlanItemId,
+  'kind': instance.kind,
+  'meal': instance.meal?.toJson(),
+  'servings': instance.servings,
+  'slot': instance.slot?.toJson(),
+};
+
 ApiV1ConsumptionLogsRequestBodySealedDishLog
 _$ApiV1ConsumptionLogsRequestBodySealedDishLogFromJson(
   Map<String, dynamic> json,

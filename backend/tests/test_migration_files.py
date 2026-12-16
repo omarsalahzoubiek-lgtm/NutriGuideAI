@@ -33,6 +33,14 @@ MIGRATION_SHA256: dict[str, str] = {
         "7b2d1fc6ce33f3457631911272e96f2965a01092734ece3bbc89345d494df528"
     ),
     "0010_daily_lessons.py": ("f0a3b340d853544df6e7b681bd9b7156e461aab274c9be799371e23ba29cdbd2"),
+    "0011_ai_consent_provider.py": (
+        "4d70f1c70d777fbca1b14157193a2717c675a8c85082e5b29863138511c83c8d"
+    ),
+    "0012_custom_meals.py": "a286317d3ae49e44e28e8fb7473a0f1b98616b21147ae6930d4cabd05f84d992",
+    "0013_custom_meal_logging.py": (
+        "dd7d087f106ba77da1c853e4b7db618ae6e118a02dbc9c8365afd26795515aba"
+    ),
+    "0014_custom_plans.py": "0b4c2b57bc564b0936d90e4464af7ddccaaf11ba98b7235a46e7e89cf1f9e5fc",
 }
 
 EDITED_MESSAGE = (

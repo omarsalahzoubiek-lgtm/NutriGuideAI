@@ -636,3 +636,22 @@ flutter test --no-pub --concurrency=2 \
 
 - No new medical advice, backend/API/database/dependency changes or local Android build. Existing approved water messages and `mobile/docs/advice_sources.md` remain authoritative.
 - Device gesture feel and motion remain part of the user's Android trial; widget renders and automated pointer tests do not measure physical-device performance.
+
+## 2026-12-16 — custom-nutrition integration
+Branch feature/custom-nutrition-plans, based on 40dc2f3 (no main merge).
+Fixed prior API/model defects, added private meal/day UI, text and consent-gated
+Android PDF/image draft import, durable consumption outbox and account-scoped
+day cache, and read-only local assistant integration. Regenerated OpenAPI,
+Dart client, contract examples and localization. System target/planner math
+unchanged. Migration integrity registry includes 0011–0014. Ruff check/format
+and mypy passed; 585 selected Python cases passed and 1 database-dependent
+case was skipped automatically. Real PostgreSQL integration/device/provider
+verification remains outstanding. Online-only editing/activation/correction
+and the text editor's rich-template limit are intentional safeguards against
+silent data loss. See CUSTOM_NUTRITION_VERIFICATION_AR.md for usage and limits.
+
+Follow-up validation in the same pass: 16 AI/local/regression tests passed
+with a syntactically valid test DATABASE_URL (no connection). Flutter affected
+suite: 147 passed after fixing assistant transport layering and navigation
+visibility/timing; analyzer clean. The first run (126 passed, 3 failed)
+identified those defects and was not suppressed. No device build performed.

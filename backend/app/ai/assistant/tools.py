@@ -17,8 +17,8 @@ from app.services.consumption import has_active_log, local_date
 from app.services.custom_plan_selection import active_custom_day
 from app.services.custom_plans import day_out
 from app.services.health_readings import classify
-from app.services.meal_filter import evaluate_meal, load_meal_facts, load_user_preferences
 from app.services.meal_catalog import summaries_for
+from app.services.meal_filter import evaluate_meal, load_meal_facts, load_user_preferences
 from app.services.meal_windows import meal_windows
 from app.services.plan_requests import list_alternatives
 from app.services.planner import current_plan_id
@@ -107,8 +107,13 @@ def get_today_summary(ctx: ToolContext, _args: dict[str, Any]) -> dict[str, Any]
     private = active_custom_day(ctx.session, ctx.user_id, day)
     if private is not None:
         view = day_out(ctx.session, private)
-        return {**context.to_prompt(), "has_plan": True, "source": view.source,
-                "completed": view.completed, "total": view.total}
+        return {
+            **context.to_prompt(),
+            "has_plan": True,
+            "source": view.source,
+            "completed": view.completed,
+            "total": view.total,
+        }
     return {**context.to_prompt(), "has_plan": plan is not None}
 
 
@@ -123,18 +128,26 @@ def get_plan_day(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     if private is not None:
         view = day_out(ctx.session, private)
         # Free-text private recipe names are never sent through external AI tools.
-        return {"date": day.isoformat(), "has_plan": True, "items": [],
-                "source": view.source, "completed": view.completed, "total": view.total,
-                "private_details": "Open Today or ask for today's plan directly."}
+        return {
+            "date": day.isoformat(),
+            "has_plan": True,
+            "items": [],
+            "source": view.source,
+            "completed": view.completed,
+            "total": view.total,
+            "private_details": "Open Today or ask for today's plan directly.",
+        }
     plan = _plan_on(ctx.session, ctx.user_id, day)
     if plan is None:
         return {"date": day.isoformat(), "has_plan": False, "items": []}
     index = (day - plan.date_from).days
-    rows = list(ctx.session.scalars(
-        select(MealPlanItem)
-        .where(MealPlanItem.plan_id == plan.plan_id, MealPlanItem.day_index == index)
-        .order_by(MealPlanItem.id)
-    ))
+    rows = list(
+        ctx.session.scalars(
+            select(MealPlanItem)
+            .where(MealPlanItem.plan_id == plan.plan_id, MealPlanItem.day_index == index)
+            .order_by(MealPlanItem.id)
+        )
+    )
     stored = summaries_for(ctx.session, ctx.user_id, [row.meal_id for row in rows], ctx.lang)
     items = [
         {
@@ -158,10 +171,10 @@ def get_focus_meal(ctx: ToolContext, *, upcoming_only: bool = False) -> dict[str
     profile = ctx.session.get(UserProfile, ctx.user_id)
     if profile is None:
         return None
-    now = ctx.now.astimezone(zone(profile.timezone)).replace(
-        second=0, microsecond=0, tzinfo=None
-    )
-    windows = {window.slot: window for window in meal_windows(profile.wake_time, profile.sleep_time)}
+    now = ctx.now.astimezone(zone(profile.timezone)).replace(second=0, microsecond=0, tzinfo=None)
+    windows = {
+        window.slot: window for window in meal_windows(profile.wake_time, profile.sleep_time)
+    }
     candidates: list[tuple[bool, datetime, dict[str, Any]]] = []
     for offset in (-1, 0, 1):
         day = now.date() + timedelta(days=offset)
@@ -177,12 +190,18 @@ def get_focus_meal(ctx: ToolContext, *, upcoming_only: bool = False) -> dict[str
             upcoming = now < start
             if now > end or (upcoming_only and not upcoming):
                 continue
-            candidates.append((upcoming, start, {
-                **item,
-                "date": day.isoformat(),
-                "starts_at": start.strftime("%H:%M"),
-                "upcoming": upcoming,
-            }))
+            candidates.append(
+                (
+                    upcoming,
+                    start,
+                    {
+                        **item,
+                        "date": day.isoformat(),
+                        "starts_at": start.strftime("%H:%M"),
+                        "upcoming": upcoming,
+                    },
+                )
+            )
     if not candidates:
         return None
     return min(candidates, key=lambda candidate: (candidate[0], candidate[1]))[2]
@@ -241,18 +260,23 @@ def find_meals(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
         if max_kcal is not None and kcal is not None and kcal > Decimal(str(max_kcal)):
             continue
         eligible_slot = next(
-            (candidate for candidate in slots
-             if evaluate_meal(meal, preferences, candidate, limits).eligible),
+            (
+                candidate
+                for candidate in slots
+                if evaluate_meal(meal, preferences, candidate, limits).eligible
+            ),
             None,
         )
         if eligible_slot is None:
             continue
-        found.append({
-            "meal_id": meal.meal_id,
-            "meal_name": meal.name,
-            "kcal": None if kcal is None else int(kcal),
-            "slot": eligible_slot,
-        })
+        found.append(
+            {
+                "meal_id": meal.meal_id,
+                "meal_name": meal.name,
+                "kcal": None if kcal is None else int(kcal),
+                "slot": eligible_slot,
+            }
+        )
         if len(found) == 5:
             break
     localized = summaries_for(
@@ -270,9 +294,7 @@ def propose_swap(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     slot = args.get("slot")
     if not item_id and isinstance(slot, str):
         today = get_plan_day(ctx, {})["items"]
-        candidates = [
-            item for item in today if item["slot"] == slot and not item["logged"]
-        ]
+        candidates = [item for item in today if item["slot"] == slot and not item["logged"]]
         if len(candidates) != 1:
             return {"plan_item_id": 0, "options": [], "status": "choose_meal"}
         item_id = candidates[0]["plan_item_id"]
@@ -290,6 +312,7 @@ def propose_swap(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
         ],
         "status": "ok" if options else "no_matches",
     }
+
 
 def propose_log(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     return {

@@ -192,7 +192,8 @@ class _AssistantChatViewState extends State<AssistantChatView> {
       oldWidget.voice?.removeListener(_onVoice);
       widget.voice?.addListener(_onVoice);
     }
-    final hasNewText = widget.messages.isNotEmpty &&
+    final hasNewText =
+        widget.messages.isNotEmpty &&
         (oldWidget.messages.isEmpty ||
             oldWidget.messages.last.text != widget.messages.last.text);
     if (widget.messages.length != _lastCount ||
@@ -456,18 +457,18 @@ class _AssistantChatViewState extends State<AssistantChatView> {
   Widget _welcome(BuildContext context, AppLocalizations l10n) {
     final colors = context.appColors;
     final suggestions = <(String, String)>[
+      if (widget.initialTopic == 'custom')
+        ('fork-and-knife-with-plate', l10n.customNutritionWhatIsMyPlanToday),
       if (widget.initialTopic == 'current')
         ('fork-and-knife-with-plate', l10n.assistantChipCurrent),
       if (widget.initialTopic == 'next')
         ('fork-and-knife-with-plate', l10n.assistantChipNext),
-      if (widget.initialTopic == 'general')
-        ('salt', l10n.assistantChipSodium),
+      if (widget.initialTopic == 'general') ('salt', l10n.assistantChipSodium),
       ('fire', l10n.assistantChipKcal),
       if (widget.initialTopic != 'next')
         ('fork-and-knife-with-plate', l10n.assistantChipNext),
       ('drop-of-blood', l10n.assistantChipReading),
-      if (widget.initialTopic != 'general')
-        ('salt', l10n.assistantChipSodium),
+      if (widget.initialTopic != 'general') ('salt', l10n.assistantChipSodium),
     ];
     return Padding(
       padding: const EdgeInsets.only(top: 24),
@@ -655,8 +656,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
               padding: EdgeInsetsDirectional.only(start: mine ? 0 : 36, top: 8),
               child: _card(context, l10n, card),
             ),
-          if (!mine && message.text.trim().isNotEmpty &&
-              widget.onSpeak != null)
+          if (!mine && message.text.trim().isNotEmpty && widget.onSpeak != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 30),
               child: Row(
@@ -667,8 +667,9 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                     tooltip: l10n.assistantSpeak,
                     iconSize: 19,
                     color: colors.fg3,
-                    onPressed: () =>
-                        unawaited(widget.onSpeak!(plainAssistantText(message.text))),
+                    onPressed: () => unawaited(
+                      widget.onSpeak!(plainAssistantText(message.text)),
+                    ),
                     icon: const Icon(Icons.volume_up_outlined),
                   ),
                   if (widget.onStopSpeech != null)
@@ -1090,9 +1091,9 @@ class _AssistantChatViewState extends State<AssistantChatView> {
               for (final entry in card.categoryCounts.entries)
                 Builder(
                   builder: (BuildContext context) {
-                    final category = ReadingCategory.values.where(
-                      (category) => category.wire == entry.key,
-                    ).firstOrNull;
+                    final category = ReadingCategory.values
+                        .where((category) => category.wire == entry.key)
+                        .firstOrNull;
                     return Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(

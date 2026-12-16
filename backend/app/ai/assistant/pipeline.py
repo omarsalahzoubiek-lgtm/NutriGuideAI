@@ -175,11 +175,16 @@ def answer(
                     yield "done", {}
                     return
             if not new_call:
-                yield "token", {"text": (
-                    "لم تظهر نتائج إضافية. حدد الوجبة أو السؤال الذي تريد متابعته."
-                    if locale.startswith("ar") else
-                    "No new results. Please specify the meal or question to continue."
-                )}
+                yield (
+                    "token",
+                    {
+                        "text": (
+                            "لم تظهر نتائج إضافية. حدد الوجبة أو السؤال الذي تريد متابعته."
+                            if locale.startswith("ar")
+                            else "No new results. Please specify the meal or question to continue."
+                        )
+                    },
+                )
                 yield "done", {}
                 return
             if model_content is not None:
@@ -189,11 +194,17 @@ def answer(
             history.append(ChatMessage("user", results))
         else:
             if not emitted_text:
-                yield "token", {"text": (
-                    "لم تكتمل الإجابة. راجع البطاقات الظاهرة أو أعد صياغة السؤال."
-                    if locale.startswith("ar") else
-                    "The reply could not be completed. Review the cards or rephrase your question."
-                )}
+                yield (
+                    "token",
+                    {
+                        "text": (
+                            "لم تكتمل الإجابة. راجع البطاقات الظاهرة أو أعد صياغة السؤال."
+                            if locale.startswith("ar")
+                            else "The reply could not be completed. "
+                            "Review the cards or rephrase your question."
+                        )
+                    },
+                )
         # Only expose retrieved cards explicitly cited in the generated answer.
         cited_text = "".join(emitted_text)
         cited = [source for source in sources if f"[{source['id']}]" in cited_text]

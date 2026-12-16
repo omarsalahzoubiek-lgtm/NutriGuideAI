@@ -38,7 +38,10 @@ from app.services.condition_limits import (
 )
 from app.services.consumption import PlanItemNotFoundError, has_active_log
 from app.services.custom_plan_selection import (
-    CustomPlanActiveError, active_custom_day, custom_dates, lock_plan_selection,
+    CustomPlanActiveError,
+    active_custom_day,
+    custom_dates,
+    lock_plan_selection,
 )
 from app.services.food_groups import food_group_code
 from app.services.meal_catalog import MealSummaryData, summaries_for
@@ -191,8 +194,11 @@ def list_plans(
 def read_day(session: Session, user_id: int, day: date, lang: str) -> DayViewData:
     """Home screen for one local date (#193, #196)."""
     profile = _profile(session, user_id)
-    plan_id = (None if active_custom_day(session, user_id, day) is not None
-               else current_plan_id(session, user_id, day))
+    plan_id = (
+        None
+        if active_custom_day(session, user_id, day) is not None
+        else current_plan_id(session, user_id, day)
+    )
     plan = None if plan_id is None else session.get(MealPlan, plan_id)
     total_ml, goal, logs = water_day(session, user_id, day)
     return DayViewData(
@@ -215,7 +221,10 @@ def _owned_item(session: Session, user_id: int, plan_item_id: int) -> tuple[Meal
     if row is None:
         raise PlanItemNotFoundError(f"plan item {plan_item_id} is not in a plan of user {user_id}")
     item, plan = row._tuple()
-    if active_custom_day(session, user_id, plan.date_from + timedelta(days=item.day_index)) is not None:
+    if (
+        active_custom_day(session, user_id, plan.date_from + timedelta(days=item.day_index))
+        is not None
+    ):
         raise CustomPlanActiveError("A private plan is active on this date")
     return item, plan
 

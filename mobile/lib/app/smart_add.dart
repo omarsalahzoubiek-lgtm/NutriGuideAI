@@ -9,9 +9,11 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/motion.dart';
 import '../core/ui/kit.dart';
 import '../core/ui/motion.dart';
+import '../features/custom_nutrition/presentation/custom_nutrition_sheet.dart';
 import '../features/health/presentation/reading_sheet.dart';
 import '../features/plan/data/plan_providers.dart';
 import '../features/plan/data/user_context.dart';
+import '../features/plan/domain/plan_dates.dart';
 import '../features/today/presentation/quick_sheet.dart';
 
 /// All existing ways to log or ask the assistant from the central action.
@@ -72,6 +74,39 @@ Future<void> showSmartAddSheet(BuildContext context) {
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
+              SmartTile(
+                key: const Key('smart-custom-meal'),
+                icon: Icons.restaurant_menu_rounded,
+                title: AppLocalizations.of(sheetContext)
+                    .customNutritionCustomMeal,
+                hint: AppLocalizations.of(sheetContext)
+                    .customNutritionLogOrSaveARecipe,
+                onTap: () => then(
+                  () => unawaited(
+                    openCustomNutrition(
+                      context,
+                      date: isoDate(dateOnly(DateTime.now())),
+                    ),
+                  ),
+                ),
+              ),
+              SmartTile(
+                key: const Key('smart-custom-plan'),
+                icon: Icons.edit_calendar_outlined,
+                title: AppLocalizations.of(sheetContext)
+                    .customNutritionCustomPlan,
+                hint: AppLocalizations.of(sheetContext)
+                    .customNutritionEnterOrImportASchedule,
+                onTap: () => then(
+                  () => unawaited(
+                    openCustomNutrition(
+                      context,
+                      date: isoDate(dateOnly(DateTime.now())),
+                      plan: true,
+                    ),
+                  ),
+                ),
+              ),
               SmartTile(
                 key: const Key('smart-photo'),
                 icon: Icons.photo_camera_rounded,

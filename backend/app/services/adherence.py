@@ -25,7 +25,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import (
-    ConsumptionLog, CustomPlanItem, MealPlan, MealPlanItem, Nutrient, UserProfile, UserTarget,
+    ConsumptionLog,
+    CustomPlanItem,
+    MealPlan,
+    MealPlanItem,
+    Nutrient,
+    UserProfile,
+    UserTarget,
 )
 from app.services.common import InputRejectedError, round_half_up, to_decimal, zone
 from app.services.condition_limits import (
@@ -147,12 +153,18 @@ def _completion(session: Session, user_id: int, day: date) -> tuple[int | None, 
     """(plan_id, items, consumed items) of the current plan covering `day` (§11.7 #72)."""
     custom_day = active_custom_day(session, user_id, day)
     if custom_day is not None:
-        consumed = select(ConsumptionLog.id).where(
-            ConsumptionLog.custom_plan_item_id == CustomPlanItem.id,
-            ConsumptionLog.user_id == user_id, ConsumptionLog.deleted_at.is_(None),
-        ).exists()
+        consumed = (
+            select(ConsumptionLog.id)
+            .where(
+                ConsumptionLog.custom_plan_item_id == CustomPlanItem.id,
+                ConsumptionLog.user_id == user_id,
+                ConsumptionLog.deleted_at.is_(None),
+            )
+            .exists()
+        )
         total, eaten = session.execute(
-            select(func.count(), func.count().filter(consumed)).select_from(CustomPlanItem)
+            select(func.count(), func.count().filter(consumed))
+            .select_from(CustomPlanItem)
             .where(CustomPlanItem.day_id == custom_day.id, CustomPlanItem.removed.is_(False))
         ).one()
         # No invented system-plan id. The custom-day endpoint carries the actual custom id.

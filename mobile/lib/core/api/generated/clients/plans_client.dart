@@ -60,7 +60,7 @@ abstract class PlansClient {
   /// Create Plan Day.
   ///
   /// Generate and store that day's plan with the default planner (cpsat). The date must fall on the user's local today minus 1 day through today plus 13 days; anything else is VALIDATION_ERROR. At most 20 generations per user per hour. PLANNER_BUSY is 503 and carries Retry-After. PLANNER_TIMEOUT is 503 when the solver stops without a plan and carries no Retry-After. NOT_ELIGIBLE includes reasons.
-  /// Error codes: UNAUTHORIZED, PROFILE_NOT_FOUND, NOT_ELIGIBLE, NO_TARGET, CONDITION_CONFLICT, NO_FEASIBLE_PLAN, PLANNER_BUSY, PLANNER_TIMEOUT, RATE_LIMITED, VALIDATION_ERROR.
+  /// Error codes: UNAUTHORIZED, PROFILE_NOT_FOUND, NOT_ELIGIBLE, NO_TARGET, CONDITION_CONFLICT, NO_FEASIBLE_PLAN, CUSTOM_PLAN_ACTIVE, PLANNER_BUSY, PLANNER_TIMEOUT, RATE_LIMITED, VALIDATION_ERROR.
   @POST('/api/v1/plans/days')
   Future<DayPlanOut> createPlanDay({
     @Body() required PlanDayRequest body,

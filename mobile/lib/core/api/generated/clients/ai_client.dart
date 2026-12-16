@@ -23,8 +23,8 @@ abstract class AiClient {
 
   /// Give Ai Consent.
   ///
-  /// Accept the AI terms once (food photos and questions are sent to Google Gemini without name, e-mail or raw readings). Repeating it keeps the first consent_at. Adults only.
-  /// Error codes: UNAUTHORIZED, PROFILE_NOT_FOUND, AI_DISABLED, AI_AGE_RESTRICTED.
+  /// Accept AI terms for the configured provider. Groq requires the updated consent notice (X-AI-Consent-Version: 2). Adults only.
+  /// Error codes: UNAUTHORIZED, PROFILE_NOT_FOUND, AI_DISABLED, AI_AGE_RESTRICTED, AI_CONSENT_REQUIRED.
   @POST('/api/v1/ai/consent')
   Future<AiConsentOut> giveAiConsent();
 

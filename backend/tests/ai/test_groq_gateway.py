@@ -23,16 +23,18 @@ from app.services.ai_access import ai_enabled
 
 
 def test_groq_settings_use_only_the_selected_key() -> None:
-    settings = Settings(
-        AI_ENABLED=True, AI_PROVIDER="groq", GROQ_API_KEY=SecretStr("fake")
-    )
+    settings = Settings(AI_ENABLED=True, AI_PROVIDER="groq", GROQ_API_KEY=SecretStr("fake"))
     assert ai_enabled(settings)
     assert settings.ai_chat_model == settings.GROQ_CHAT_MODEL
     assert settings.ai_fallback_model == ""
-    assert not ai_enabled(Settings(
-        AI_ENABLED=True, AI_PROVIDER="groq", GROQ_API_KEY=None,
-        GEMINI_API_KEY=SecretStr("fake"),
-    ))
+    assert not ai_enabled(
+        Settings(
+            AI_ENABLED=True,
+            AI_PROVIDER="groq",
+            GROQ_API_KEY=None,
+            GEMINI_API_KEY=SecretStr("fake"),
+        )
+    )
 
 
 def test_stream_tool_call_fragments_and_echo() -> None:
@@ -42,14 +44,38 @@ def test_stream_tool_call_fragments_and_echo() -> None:
         requests.append(json.loads(request.content))
         if len(requests) == 1:
             chunks = [
-                {"choices": [{"delta": {"tool_calls": [{
-                    "index": 0, "id": "call_1", "function": {
-                        "name": "lookup", "arguments": '{"a":',
-                    },
-                }]}}]},
-                {"choices": [{"delta": {"tool_calls": [{
-                    "index": 0, "function": {"arguments": "1}"},
-                }]}}]},
+                {
+                    "choices": [
+                        {
+                            "delta": {
+                                "tool_calls": [
+                                    {
+                                        "index": 0,
+                                        "id": "call_1",
+                                        "function": {
+                                            "name": "lookup",
+                                            "arguments": '{"a":',
+                                        },
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "choices": [
+                        {
+                            "delta": {
+                                "tool_calls": [
+                                    {
+                                        "index": 0,
+                                        "function": {"arguments": "1}"},
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
             ]
         else:
             chunks = [{"choices": [{"delta": {"content": "Answer"}}]}]
@@ -62,10 +88,12 @@ def test_stream_tool_call_fragments_and_echo() -> None:
     events = list(gw.stream_chat("model", "system", history, tools))
     assert events[0] == ToolCall("lookup", {"a": 1}, "call_1")
     assert isinstance(events[1], ModelContent)
-    history.extend([
-        ChatMessage("model", content=events[1].content),
-        ChatMessage("user", [ToolResult("lookup", {"value": 2}, "call_1")]),
-    ])
+    history.extend(
+        [
+            ChatMessage("model", content=events[1].content),
+            ChatMessage("user", [ToolResult("lookup", {"value": 2}, "call_1")]),
+        ]
+    )
     assert list(gw.stream_chat("model", "system", history, tools)) == [TextDelta("Answer")]
     assert requests[1]["messages"][-1]["role"] == "tool"
     assert requests[1]["messages"][-1]["tool_call_id"] == "call_1"

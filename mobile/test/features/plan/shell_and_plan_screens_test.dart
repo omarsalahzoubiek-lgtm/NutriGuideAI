@@ -406,6 +406,8 @@ void main() {
       find.descendant(of: card, matching: find.text('فول')),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.byKey(const Key('today-eat-current')));
+    await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('today-eat-current')).hitTestable(),
       findsOneWidget,
@@ -989,6 +991,8 @@ void main() {
     expect(find.textContaining(grams), findsWidgets);
     expect(find.textContaining(kilos), findsWidgets);
     await tester.tap(find.byKey(const Key('shop-item-1')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();

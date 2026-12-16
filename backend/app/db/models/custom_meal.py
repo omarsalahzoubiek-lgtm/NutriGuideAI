@@ -1,4 +1,5 @@
 """Private reusable meals; never part of the recommendation catalog."""
+
 from datetime import datetime
 from typing import Any
 

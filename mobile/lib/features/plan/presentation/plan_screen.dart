@@ -14,6 +14,9 @@ import '../../../core/ui/kit.dart';
 import '../../../core/ui/motion.dart';
 import '../../../core/ui/rise_in.dart';
 import '../../catalog/data/healthy_meals.dart';
+import '../../custom_nutrition/data/custom_nutrition_api.dart';
+import '../../custom_nutrition/presentation/custom_day_panel.dart';
+import '../../custom_nutrition/presentation/custom_nutrition_sheet.dart';
 import '../../today/presentation/today_look.dart';
 import '../../today/presentation/today_screen.dart';
 import '../data/plan_providers.dart';
@@ -43,6 +46,7 @@ class PlanScreen extends ConsumerWidget {
       for (final plan in plans) plan.planDate: plan,
     };
     final day = byDate[selected];
+    final privateDay = ref.watch(customDayProvider(selected)).asData?.value;
     final windows =
         ref.watch(selectedWindowsProvider).asData?.value ?? const [];
     final likes = ref.watch(likeCountProvider).asData?.value ?? 0;
@@ -57,7 +61,10 @@ class PlanScreen extends ConsumerWidget {
             const OfflineBar(),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: () => ref.read(planSyncProvider).refresh(),
+                onRefresh: () async {
+                  await ref.read(planSyncProvider).refresh();
+                  ref.invalidate(customDayProvider);
+                },
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
@@ -96,7 +103,7 @@ class PlanScreen extends ConsumerWidget {
                           title: l10n.uiPlanInfoTitle,
                           body: l10n.uiPlanInfoBody,
                         ),
-                        if (!general)
+                        if (!general && privateDay == null)
                           Material(
                             color: colors.surface,
                             shape: RoundedRectangleBorder(
@@ -118,66 +125,67 @@ class PlanScreen extends ConsumerWidget {
                     const SizedBox(height: 14),
                     _DaySelector(dates: dates, selected: selected),
                     const SizedBox(height: 14),
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: Text(
-                                  l10n.planChartTitle,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              if (target != null)
-                                Text(
-                                  l10n.planChartTarget(
-                                    formatWhole(context, target),
-                                  ),
-                                  style: colors.numeric.copyWith(
-                                    fontSize: 13,
-                                    color: colors.fg3,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          PlanChart(
-                            days: <ChartDay>[
-                              for (final date in dates)
-                                ChartDay(
-                                  label: formatShortDay(context, date),
-                                  kcal: byDate[isoDate(date)]?.totals.kcal
-                                      ?.round(),
-                                  selected: isoDate(date) == selected,
-                                ),
-                            ],
-                            targetKcal: target,
-                            summary: _chartSummary(context, dates, byDate),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: <Widget>[
-                              for (final date in dates)
+                    if (privateDay == null)
+                      AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
                                 Expanded(
                                   child: Text(
-                                    formatWhole(context, date.day),
-                                    textAlign: TextAlign.center,
-                                    style: colors.numeric.copyWith(
-                                      fontSize: 11,
-                                      color: colors.fg3,
+                                    l10n.planChartTitle,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
-                            ],
-                          ),
-                        ],
+                                if (target != null)
+                                  Text(
+                                    l10n.planChartTarget(
+                                      formatWhole(context, target),
+                                    ),
+                                    style: colors.numeric.copyWith(
+                                      fontSize: 13,
+                                      color: colors.fg3,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            PlanChart(
+                              days: <ChartDay>[
+                                for (final date in dates)
+                                  ChartDay(
+                                    label: formatShortDay(context, date),
+                                    kcal: byDate[isoDate(date)]?.totals.kcal
+                                        ?.round(),
+                                    selected: isoDate(date) == selected,
+                                  ),
+                              ],
+                              targetKcal: target,
+                              summary: _chartSummary(context, dates, byDate),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: <Widget>[
+                                for (final date in dates)
+                                  Expanded(
+                                    child: Text(
+                                      formatWhole(context, date.day),
+                                      textAlign: TextAlign.center,
+                                      style: colors.numeric.copyWith(
+                                        fontSize: 11,
+                                        color: colors.fg3,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
                     const SizedBox(height: 14),
                     Row(
                       children: <Widget>[
@@ -205,7 +213,21 @@ class PlanScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    if (general)
+                    OutlinedButton.icon(
+                      onPressed: () => openCustomNutrition(
+                        context,
+                        date: selected,
+                        plan: true,
+                      ),
+                      icon: const Icon(Icons.edit_calendar_outlined),
+                      label: Text(
+                        AppLocalizations.of(context)
+                            .customNutritionManageCustomPlan,
+                      ),
+                    ),
+                    if (privateDay != null)
+                      CustomDayPanel(day: privateDay)
+                    else if (general)
                       Text(
                         l10n.generalPlanTip,
                         key: const Key('general-plan-tip'),
