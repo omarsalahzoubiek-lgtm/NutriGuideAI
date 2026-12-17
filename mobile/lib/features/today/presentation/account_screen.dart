@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -81,7 +82,9 @@ class AccountScreen extends ConsumerWidget {
                     emojiSize: 46,
                     radius: 20,
                     background: const Color(0x33FFFFFF),
-                    onTap: () => unawaited(showPhotoSheet(context, ref)),
+                    onTap: kIsWeb
+                        ? null
+                        : () => unawaited(showPhotoSheet(context, ref)),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -246,12 +249,13 @@ class AccountScreen extends ConsumerWidget {
                   action: l10n.weightTitle,
                   onTap: () => unawaited(showWeightSheet(context)),
                 ),
-                _Row(
-                  key: const Key('account-devices'),
-                  emoji: 'stopwatch',
-                  label: l10n.devicesTitle,
-                  onTap: () => context.push('/devices'),
-                ),
+                if (!kIsWeb)
+                  _Row(
+                    key: const Key('account-devices'),
+                    emoji: 'stopwatch',
+                    label: l10n.devicesTitle,
+                    onTap: () => context.push('/devices'),
+                  ),
                 _Row(
                   key: const Key('account-lesson'),
                   emoji: 'light-bulb',
@@ -270,12 +274,13 @@ class AccountScreen extends ConsumerWidget {
                   label: l10n.ramadanAccountRow,
                   onTap: () => context.push('/me/ramadan'),
                 ),
-                _Row(
-                  key: const Key('account-reminders'),
-                  emoji: 'bell',
-                  label: l10n.accountReminders,
-                  onTap: () => context.push('/me/reminders'),
-                ),
+                if (!kIsWeb)
+                  _Row(
+                    key: const Key('account-reminders'),
+                    emoji: 'bell',
+                    label: l10n.accountReminders,
+                    onTap: () => context.push('/me/reminders'),
+                  ),
                 _Row(
                   key: const Key('account-language'),
                   emoji: 'world-map',

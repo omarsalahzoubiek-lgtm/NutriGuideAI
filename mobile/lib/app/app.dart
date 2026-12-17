@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +34,7 @@ class App extends ConsumerWidget {
     ref.watch(planLifecycleProvider);
     ref.watch(syncLifecycleProvider);
     ref.watch(healthSyncLifecycleProvider);
-    ref.watch(remindersLifecycleProvider);
+    if (!kIsWeb) ref.watch(remindersLifecycleProvider);
     // The accent follows the goal once the profile is known (V5); signed
     // out, the app keeps its default identity.
     final signedIn = ref.watch(sessionControllerProvider) is SignedIn;

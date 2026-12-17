@@ -2,17 +2,17 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../../core/api/manual/sync_models.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/db/connection_native.dart'
+    if (dart.library.js_interop) '../../../core/db/connection_web.dart';
 import '../../../core/db/database_key_store.dart';
-import '../../../core/db/database_opener.dart';
 import '../../../core/db/database_provider.dart';
 import '../../../core/emergency.dart';
 import '../../../core/locale/locale_controller.dart';
@@ -345,7 +345,7 @@ final healthSyncProvider = Provider<HealthSync>((ref) {
 
 /// Syncs on open and resumes, and registers the hourly worker.
 final healthSyncLifecycleProvider = Provider<void>((ref) {
-  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+  if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) {
     return;
   }
   var workerReady = false;
@@ -423,10 +423,8 @@ Future<void> runBackgroundHealthSync() async {
   if (!prefs.connected) {
     return;
   }
-  final directory = await getApplicationDocumentsDirectory();
-  final database = await openEncryptedAppDatabase(
-    file: File(p.join(directory.path, 'nutriguide.sqlite')),
-    keys: SecureDatabaseKeyStore(SecureStore()),
+  final database = AppDatabase(
+    await openConnection(SecureDatabaseKeyStore(SecureStore())),
   );
   try {
     const samples = bool.fromEnvironment('HEALTH_SAMPLES');

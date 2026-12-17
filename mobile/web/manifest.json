@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "NutriGuide",
+  "short_name": "NutriGuide",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3fbf6",
+  "theme_color": "#087557",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {"src": "icons/app-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/app.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

@@ -81,16 +81,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    _voice = VoiceController(
-      capture: widget.capture ?? RecordVoiceCapture(),
-      rationaleSeen: prefs.getBool(assistantMicRationaleKey) ?? false,
-      onRationaleAccepted: () => unawaited(_rememberMic()),
-      transcribe: (VoiceClip clip) async {
-        final bytes = await File(clip.path).readAsBytes();
-        final api = widget.api ?? AssistantApi(ref.read(dioProvider));
-        return api.transcribe(bytes, seconds: clip.seconds);
-      },
-    );
+    if (!kIsWeb) {
+      _voice = VoiceController(
+        capture: widget.capture ?? RecordVoiceCapture(),
+        rationaleSeen: prefs.getBool(assistantMicRationaleKey) ?? false,
+        onRationaleAccepted: () => unawaited(_rememberMic()),
+        transcribe: (VoiceClip clip) async {
+          final bytes = await File(clip.path).readAsBytes();
+          final api = widget.api ?? AssistantApi(ref.read(dioProvider));
+          return api.transcribe(bytes, seconds: clip.seconds);
+        },
+      );
+    }
     // Server consent is authoritative and tied to the selected provider.
     var consent = false;
     try {

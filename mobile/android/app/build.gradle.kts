@@ -12,7 +12,15 @@ val keyProperties = Properties()
 val keyPropertiesFile = rootProject.file("key.properties")
 if (keyPropertiesFile.exists()) {
     keyPropertiesFile.inputStream().use { keyProperties.load(it) }
+} else if (System.getenv("NG_RELEASE_STORE") != null) {
+    // The local Windows build script keeps the key and password out of the repository.
+    val password = requireNotNull(System.getenv("NG_RELEASE_PASSWORD"))
+    keyProperties.setProperty("storeFile", System.getenv("NG_RELEASE_STORE"))
+    keyProperties.setProperty("storePassword", password)
+    keyProperties.setProperty("keyAlias", "nutriguide")
+    keyProperties.setProperty("keyPassword", password)
 }
+val hasSigningKey = keyPropertiesFile.exists() || keyProperties.containsKey("storeFile")
 
 android {
     namespace = "com.nutriguideai.nutriguide"
@@ -41,7 +49,7 @@ android {
     }
 
     signingConfigs {
-        if (keyPropertiesFile.exists()) {
+        if (hasSigningKey) {
             create("release") {
                 storeFile = file(keyProperties.getProperty("storeFile"))
                 storePassword = keyProperties.getProperty("storePassword")
@@ -53,7 +61,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keyPropertiesFile.exists()) {
+            signingConfig = if (hasSigningKey) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")

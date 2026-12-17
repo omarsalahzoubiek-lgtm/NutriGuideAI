@@ -16,10 +16,14 @@ class AppConfig {
   factory AppConfig.fromEnvironment() {
     const defined = String.fromEnvironment('API_BASE_URL');
     const allowHttp = bool.fromEnvironment('ALLOW_HTTP_IN_RELEASE');
+    final sameOrigin = kIsWeb && defined.isEmpty;
+    final loopback =
+        sameOrigin &&
+        const {'localhost', '127.0.0.1', '::1'}.contains(Uri.base.host);
     return AppConfig.resolve(
-      defined: defined,
+      defined: sameOrigin ? Uri.base.origin : defined,
       release: kReleaseMode,
-      allowHttp: allowHttp,
+      allowHttp: kIsWeb ? loopback : allowHttp,
     );
   }
 
