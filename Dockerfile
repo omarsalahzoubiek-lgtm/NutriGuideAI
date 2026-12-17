@@ -4,6 +4,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git curl ca-certificates unzip xz-utils zip libglu1-mesa \
     && rm -rf /var/lib/apt/lists/*
 ENV CI=true FLUTTER_SUPPRESS_ANALYTICS=true DART_SUPPRESS_ANALYTICS=true PATH="/opt/flutter/bin:${PATH}"
+# Flutter extracts a Gradle archive whose owner is outside Render's build UID range.
+ENV TAR_OPTIONS=--no-same-owner
 RUN git clone --depth 1 --branch 3.47.7 https://github.com/flutter/flutter.git /opt/flutter \
     && flutter precache --web
 WORKDIR /src/mobile
