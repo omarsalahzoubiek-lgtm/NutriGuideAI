@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Request
+from starlette.concurrency import run_in_threadpool
 from starlette.responses import StreamingResponse
 
 from app.ai.assistant.custom_plan_answers import is_custom_plan_question
@@ -172,6 +173,9 @@ async def transcribe(
     settings: AppSettings,
     gateway: Gateway,
 ) -> TranscriptOut:
+    if not ai_enabled(settings):
+        raise AiDisabled("AI features are turned off on this server")
+    require_consent(session, user_id, now, settings.AI_PROVIDER)
     form = await request.form()
     try:
         upload = form.get("audio")
@@ -181,18 +185,23 @@ async def transcribe(
         content_type = str(getattr(upload, "content_type", "") or "").split(";")[0]
         if content_type not in _AUDIO:
             raise InputRejectedError("audio must be mp4, m4a, wav, webm or mpeg")
-        data = await read()
+        data = await read(_MAX_AUDIO + 1)
         if not isinstance(data, bytes) or not data or len(data) > _MAX_AUDIO:
             raise InputRejectedError("audio must be between 1 byte and 1 MB")
-        duration = form.get("duration_seconds")
-        if duration is None or float(str(duration)) <= 0 or float(str(duration)) > _MAX_SECONDS:
+        try:
+            seconds = float(str(form.get("duration_seconds")))
+        except ValueError:
+            raise InputRejectedError("audio duration is required in seconds") from None
+        if not 0 < seconds <= _MAX_SECONDS:
             raise InputRejectedError("audio must be at most 60 seconds")
     finally:
         await form.close()
     grant = consume(session, user_id, AiFeature.CHAT, now, settings)
     session.commit()
     try:
-        payload, _model = generate_with_fallback(
+        # Keep synchronous provider I/O off the FastAPI event loop.
+        payload, _model = await run_in_threadpool(
+            generate_with_fallback,
             gateway,
             model=settings.ai_transcribe_model,
             fallback=settings.ai_fallback_model,
@@ -205,13 +214,13 @@ async def transcribe(
             },
             budget_seconds=settings.GEMINI_REQUEST_BUDGET_SECONDS,
         )
+        text = payload.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise InputRejectedError("the transcription was empty")
+        return TranscriptOut(text=text.strip())
     except Exception:
         from app.services.ai_access import release
 
         release(session, user_id, grant)
         session.commit()
         raise
-    text = payload.get("text")
-    if not isinstance(text, str):
-        raise InputRejectedError("the transcription was empty")
-    return TranscriptOut(text=text)
