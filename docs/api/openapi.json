@@ -9765,6 +9765,26 @@
       "post": {
         "description": "Server-sent events: token, card, sources, done, error. Red-flag and out-of-scope turns do not call the model. The 25s budget is the wait for the first token or tool call. Message text is not stored.\nError codes: UNAUTHORIZED, PROFILE_NOT_FOUND, VALIDATION_ERROR, AI_DISABLED, AI_CONSENT_REQUIRED, AI_AGE_RESTRICTED, AI_QUOTA_EXCEEDED, AI_BUSY, AI_UNAVAILABLE, AI_BLOCKED",
         "operationId": "chat",
+        "parameters": [
+          {
+            "description": "Use local for adult app-only answers with no AI provider or prior turns.",
+            "in": "header",
+            "name": "X-Assistant-Mode",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Use local for adult app-only answers with no AI provider or prior turns.",
+              "title": "X-Assistant-Mode"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

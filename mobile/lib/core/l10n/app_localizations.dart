@@ -5359,6 +5359,66 @@ abstract class AppLocalizations {
   /// **'انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى.'**
   String get assistantConsentSessionExpired;
 
+  /// No description provided for @assistantLocalVoice.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإملاء الصوتي يحتاج إلى مزوّد خارجي. يمكنك كتابة سؤالك هنا.'**
+  String get assistantLocalVoice;
+
+  /// No description provided for @assistantLocalTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرشد التطبيق'**
+  String get assistantLocalTitle;
+
+  /// No description provided for @assistantLocalNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'يعالج خادم التطبيق سؤالك الحالي فقط، دون إرساله إلى مزوّد خارجي.'**
+  String get assistantLocalNotice;
+
+  /// No description provided for @assistantLocalIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر سؤالًا عن وجباتك أو سعراتك أو قراءاتك. يمكنك أيضًا كتابة «اقترح فطور» أو «ما هو نظام داش؟».'**
+  String get assistantLocalIntro;
+
+  /// No description provided for @assistantLocalAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدم مرشد التطبيق فقط'**
+  String get assistantLocalAction;
+
+  /// No description provided for @assistantLocalRetry.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب السؤال مع مرشد التطبيق فقط'**
+  String get assistantLocalRetry;
+
+  /// No description provided for @assistantProviderUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر إكمال الإجابة من مزوّد الذكاء الاصطناعي. يمكنك إعادة المحاولة أو استخدام مرشد التطبيق.'**
+  String get assistantProviderUnavailable;
+
+  /// No description provided for @assistantProviderBlocked.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر الرد على هذا السؤال. جرّب صياغة سؤال آخر عن التغذية.'**
+  String get assistantProviderBlocked;
+
+  /// No description provided for @assistantStatusError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر التحقق من حالة المرشد. حاول مرة أخرى.'**
+  String get assistantStatusError;
+
+  /// No description provided for @assistantInterrupted.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقطع الرد قبل اكتماله. أعد المحاولة.'**
+  String get assistantInterrupted;
+
   /// No description provided for @assistantError.
   ///
   /// In ar, this message translates to:
@@ -5464,7 +5524,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantChipReading.
   ///
   /// In ar, this message translates to:
-  /// **'كيف قراءتي الأخيرة؟'**
+  /// **'ملخص آخر 7 أيام للقراءات'**
   String get assistantChipReading;
 
   /// No description provided for @assistantChipSodium.

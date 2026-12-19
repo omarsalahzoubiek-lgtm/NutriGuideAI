@@ -10,11 +10,13 @@ class AiConsentScreen extends StatelessWidget {
   const AiConsentScreen({
     required this.onAccept,
     required this.onLater,
+    this.onLocal,
     super.key,
   });
 
   final VoidCallback onAccept;
   final VoidCallback onLater;
+  final VoidCallback? onLocal;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +103,12 @@ class AiConsentScreen extends StatelessWidget {
                   onPressed: onAccept,
                   child: Text(l10n.visionConsentAccept),
                 ),
+                if (onLocal != null)
+                  TextButton(
+                    key: const Key('assistant-use-local'),
+                    onPressed: onLocal,
+                    child: Text(l10n.assistantLocalAction),
+                  ),
                 const SizedBox(height: 4),
                 TextButton(
                   key: const Key('ai-consent-later'),

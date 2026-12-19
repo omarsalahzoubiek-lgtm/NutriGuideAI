@@ -145,6 +145,16 @@ def test_private_plan_answer_requires_consent_and_stays_local(
     body = {"messages": [{"role": "user", "text": "ما هي وجبات اليوم"}], "locale": "ar"}
     denied = client.post(path, headers=owner, json=body)
     assert (denied.status_code, denied.json()["code"]) == (403, "AI_CONSENT_REQUIRED")
+    local = {**owner, "X-Assistant-Mode": "local"}
+    local_plan = client.post(path, headers=local, json=body)
+    assert "Soup" in local_plan.text and "13:00" in local_plan.text
+    for text in ("What's the next meal?", "ما بدائل وجبتي الحالية؟"):
+        result = client.post(
+            path, headers=local, json={"messages": [{"role": "user", "text": text}]}
+        )
+        assert _events(result) == ["token", "done"]
+        assert ("Soup" if text.startswith("What") else "تعديل") in result.text
+    assert client.get("/api/v1/ai/status", headers=owner).json()["consent_at"] is None
     assert client.post("/api/v1/ai/consent", headers=owner).status_code == 200
     response = client.post(path, headers=owner, json=body)
     assert _events(response) == ["token", "done"], response.text

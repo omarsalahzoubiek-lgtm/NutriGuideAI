@@ -3019,6 +3019,42 @@ class AppLocalizationsAr extends AppLocalizations {
       'انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى.';
 
   @override
+  String get assistantLocalVoice =>
+      'الإملاء الصوتي يحتاج إلى مزوّد خارجي. يمكنك كتابة سؤالك هنا.';
+
+  @override
+  String get assistantLocalTitle => 'مرشد التطبيق';
+
+  @override
+  String get assistantLocalNotice =>
+      'يعالج خادم التطبيق سؤالك الحالي فقط، دون إرساله إلى مزوّد خارجي.';
+
+  @override
+  String get assistantLocalIntro =>
+      'اختر سؤالًا عن وجباتك أو سعراتك أو قراءاتك. يمكنك أيضًا كتابة «اقترح فطور» أو «ما هو نظام داش؟».';
+
+  @override
+  String get assistantLocalAction => 'استخدم مرشد التطبيق فقط';
+
+  @override
+  String get assistantLocalRetry => 'جرّب السؤال مع مرشد التطبيق فقط';
+
+  @override
+  String get assistantProviderUnavailable =>
+      'تعذّر إكمال الإجابة من مزوّد الذكاء الاصطناعي. يمكنك إعادة المحاولة أو استخدام مرشد التطبيق.';
+
+  @override
+  String get assistantProviderBlocked =>
+      'تعذّر الرد على هذا السؤال. جرّب صياغة سؤال آخر عن التغذية.';
+
+  @override
+  String get assistantStatusError =>
+      'تعذّر التحقق من حالة المرشد. حاول مرة أخرى.';
+
+  @override
+  String get assistantInterrupted => 'انقطع الرد قبل اكتماله. أعد المحاولة.';
+
+  @override
   String get assistantError => 'تعذّر الحصول على إجابة. حاول مرة أخرى.';
 
   @override
@@ -3072,7 +3108,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantChipNext => 'شن الوجبة الجاية؟';
 
   @override
-  String get assistantChipReading => 'كيف قراءتي الأخيرة؟';
+  String get assistantChipReading => 'ملخص آخر 7 أيام للقراءات';
 
   @override
   String get assistantChipSodium => 'كم الملح المسموح في اليوم؟';

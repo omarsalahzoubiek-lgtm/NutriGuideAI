@@ -120,6 +120,8 @@ class AssistantChatView extends StatefulWidget {
     this.typing = false,
     this.initialTopic = '',
     this.showConsent = false,
+    this.localOnly = false,
+    this.onLocal,
     this.quotaReached = false,
     this.errorCode,
     this.onRetry,
@@ -142,6 +144,8 @@ class AssistantChatView extends StatefulWidget {
   final bool typing;
   final String initialTopic;
   final bool showConsent;
+  final bool localOnly;
+  final VoidCallback? onLocal;
   final bool quotaReached;
   final String? errorCode;
   final VoidCallback? onRetry;
@@ -286,7 +290,11 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                       ? const Duration(milliseconds: 200)
                       : Duration.zero,
                   child: Text(
-                    widget.typing ? l10n.assistantTyping : l10n.assistantOnline,
+                    widget.typing
+                        ? l10n.assistantTyping
+                        : widget.localOnly
+                        ? l10n.assistantLocalTitle
+                        : l10n.assistantOnline,
                     key: ValueKey<bool>(widget.typing),
                     style: TextStyle(fontSize: 12, color: colors.brand),
                   ),
@@ -328,6 +336,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
         body: SafeArea(
           top: false,
           child: AiConsentScreen(
+            onLocal: widget.onLocal,
             onAccept: widget.onAcceptConsent ?? () {},
             onLater: widget.onLater ?? () {},
           ),
@@ -405,6 +414,12 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                       text: l10n.assistantQuota,
                       color: colors.warn,
                     ),
+                  if (widget.onLocal != null && widget.errorCode != null)
+                    TextButton(
+                      key: const Key('assistant-retry-local'),
+                      onPressed: widget.typing ? null : widget.onLocal,
+                      child: Text(l10n.assistantLocalRetry),
+                    ),
                 ],
               ),
             ),
@@ -433,7 +448,9 @@ class _AssistantChatViewState extends State<AssistantChatView> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Text(
-                l10n.assistantContextNotice,
+                widget.localOnly
+                    ? l10n.assistantLocalNotice
+                    : l10n.assistantContextNotice,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, color: colors.fg2),
               ),
@@ -448,7 +465,18 @@ class _AssistantChatViewState extends State<AssistantChatView> {
   String _errorText(AppLocalizations l10n) => switch (widget.errorCode) {
     'NETWORK' => l10n.assistantNetworkError,
     'TIMEOUT' || 'AI_BUSY' => l10n.assistantTimeout,
-    'AI_DISABLED' || 'AI_AGE_RESTRICTED' => l10n.assistantDisabled,
+    'AI_AGE_RESTRICTED' => l10n.assistantConsentAgeRestricted,
+    'AI_UNAVAILABLE' || 'AI_DISABLED' =>
+      widget.localOnly
+          ? l10n.assistantInterrupted
+          : l10n.assistantProviderUnavailable,
+    'AI_BLOCKED' => l10n.assistantProviderBlocked,
+    'PROFILE_NOT_FOUND' => l10n.failureProfileNotFound,
+    'UNAUTHORIZED' ||
+    'TOKEN_INVALID' ||
+    'TOKEN_REUSED' => l10n.assistantConsentSessionExpired,
+    'RATE_LIMITED' => l10n.assistantTimeout,
+    'INTERRUPTED' => l10n.assistantInterrupted,
     'STOPPED' => l10n.assistantStopped,
     'VALIDATION_ERROR' => l10n.assistantTooLong,
     _ => l10n.assistantError,
@@ -457,7 +485,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
   Widget _welcome(BuildContext context, AppLocalizations l10n) {
     final colors = context.appColors;
     final suggestions = <(String, String)>[
-      if (widget.initialTopic == 'custom')
+      if (widget.initialTopic == 'custom' || widget.localOnly)
         ('fork-and-knife-with-plate', l10n.customNutritionWhatIsMyPlanToday),
       if (widget.initialTopic == 'current')
         ('fork-and-knife-with-plate', l10n.assistantChipCurrent),
@@ -484,7 +512,7 @@ class _AssistantChatViewState extends State<AssistantChatView> {
           ),
           const SizedBox(height: 6),
           Text(
-            l10n.assistantIntro,
+            widget.localOnly ? l10n.assistantLocalIntro : l10n.assistantIntro,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, height: 1.5, color: colors.fg2),
           ),
@@ -506,12 +534,13 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                 label: Text(l10n.assistantLogWater),
                 onPressed: () => unawaited(context.push('/today/water')),
               ),
-              ActionChip(
-                key: const Key('assistant-action-photo'),
-                avatar: const Icon(Icons.photo_camera_outlined, size: 18),
-                label: Text(l10n.assistantPhoto),
-                onPressed: () => unawaited(context.push('/vision')),
-              ),
+              if (!widget.localOnly)
+                ActionChip(
+                  key: const Key('assistant-action-photo'),
+                  avatar: const Icon(Icons.photo_camera_outlined, size: 18),
+                  label: Text(l10n.assistantPhoto),
+                  onPressed: () => unawaited(context.push('/vision')),
+                ),
               ActionChip(
                 key: const Key('assistant-action-progress'),
                 avatar: const Icon(Icons.insights_outlined, size: 18),
@@ -900,7 +929,9 @@ class _AssistantChatViewState extends State<AssistantChatView> {
                           ),
                         ),
                       ),
-                      mic,
+                      if (!widget.localOnly &&
+                          (voice != null || widget.onTranscribe != null))
+                        mic,
                     ],
                   ),
                 ),

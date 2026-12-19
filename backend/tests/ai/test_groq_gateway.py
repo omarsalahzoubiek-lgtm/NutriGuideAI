@@ -158,3 +158,16 @@ def test_incomplete_tool_call_json_is_rejected() -> None:
                 [ToolSpec("lookup", "lookup", {"type": "object"})],
             )
         )
+
+
+def test_qwen_chat_reserves_response_budget_for_visible_text() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["reasoning_effort"] == "none"
+        return httpx.Response(
+            200, text='data: {"choices":[{"delta":{"content":"answer"}}]}\n\ndata: [DONE]\n\n'
+        )
+
+    gw = GroqGateway("fake", transport=httpx.MockTransport(handler))
+    events = gw.stream_chat("qwen/qwen3.8-27b", "system", [ChatMessage("user", ["q"])], [])
+    assert list(events) == [TextDelta("answer")]

@@ -41,6 +41,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _messages = <ChatMessageView>[];
   var _ready = false;
   var _consent = false;
+  var _localOnly = false;
+  var _restricted = false;
+  AppFailure? _statusError;
+  // Do not silently forward older, reopened local conversations to a provider.
+  var _historyStart = 0;
+  AssistantApi get _api => widget.api ?? AssistantApi(ref.read(dioProvider));
   var _accepting = false;
   String? _error;
   String? _failedQuestion;
@@ -79,32 +85,53 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
+    if (_ready) setState(() => _ready = false);
+    late final AssistantAccess access;
+    try {
+      access = await _api.access();
+    } on Object catch (error) {
+      final failure = await assistantNetworkFailure(error);
+      if (mounted) {
+        setState(() {
+          _statusError = failure ?? const UnexpectedResponse(null);
+          _ready = true;
+        });
+      }
+      return;
+    }
     if (!mounted) return;
-    if (!kIsWeb) {
-      _voice = VoiceController(
-        capture: widget.capture ?? RecordVoiceCapture(),
-        rationaleSeen: prefs.getBool(assistantMicRationaleKey) ?? false,
-        onRationaleAccepted: () => unawaited(_rememberMic()),
-        transcribe: (VoiceClip clip) async {
-          final bytes = await File(clip.path).readAsBytes();
-          final api = widget.api ?? AssistantApi(ref.read(dioProvider));
-          return api.transcribe(bytes, seconds: clip.seconds);
-        },
+    _statusError = null;
+    _restricted = access == AssistantAccess.restricted;
+    _localOnly = access == AssistantAccess.local;
+    _consent = _localOnly || access == AssistantAccess.allowed;
+    if (!_restricted && !_localOnly && !kIsWeb) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (!mounted) return;
+        _voice = VoiceController(
+          capture: widget.capture ?? RecordVoiceCapture(),
+          rationaleSeen: prefs.getBool(assistantMicRationaleKey) ?? false,
+          onRationaleAccepted: () => unawaited(_rememberMic()),
+          transcribe: (VoiceClip clip) async {
+            final api = _api;
+            final bytes = await File(clip.path).readAsBytes();
+            return api.transcribe(bytes, seconds: clip.seconds);
+          },
+        );
+      } on Object {
+        // A missing microphone or preferences plugin must not block text chat.
+      }
+    }
+    if (!mounted) return;
+    setState(() => _ready = true);
+    if (_restricted) return;
+    if (_localOnly && _listen) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).assistantLocalVoice),
+        ),
       );
     }
-    // Server consent is authoritative and tied to the selected provider.
-    var consent = false;
-    try {
-      consent = await AssistantApi(ref.read(dioProvider)).hasConsent();
-    } on Object {
-      // Require explicit consent on failure before sending anything.
-    }
-    if (!mounted) return;
-    setState(() {
-      _consent = consent;
-      _ready = true;
-    });
     await _refreshHistory();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _maybeListen();
@@ -130,6 +157,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (!mounted) return;
     setState(() {
       _conversationId = id;
+      _historyStart = messages.length;
       _chatRevision++;
       _error = null;
       _failedQuestion = null;
@@ -148,18 +176,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   void _maybeListen() {
     final voice = _voice;
-    if (voice == null || !_listen || !_consent || _listenStarted) return;
+    if (_localOnly ||
+        voice == null ||
+        !_listen ||
+        !_consent ||
+        _listenStarted) {
+      return;
+    }
     _listenStarted = true;
     unawaited(voice.tap());
   }
 
   Future<void> _accept() async {
     if (_accepting) return;
-    _accepting = true;
+    setState(() => _accepting = true);
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
-      await AssistantApi(ref.read(dioProvider)).acceptConsent();
+      await _api.acceptConsent();
       await prefs.setBool(assistantConsentKey, true);
       if (mounted) setState(() => _consent = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -181,12 +215,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         );
       }
     } finally {
-      _accepting = false;
+      if (mounted) setState(() => _accepting = false);
     }
   }
 
   Future<void> _send(String text, {bool retry = false}) async {
-    if (!_ready || !_consent || _typing || text.trim().isEmpty) return;
+    if (!_ready || _restricted || !_consent || _typing || text.trim().isEmpty) {
+      return;
+    }
     if (text.runes.length > 2000) {
       setState(() => _error = 'VALIDATION_ERROR');
       return;
@@ -194,7 +230,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final question = ChatMessageView(role: 'user', text: text);
     final locale = Localizations.localeOf(context).languageCode;
     final request = AssistantRequest();
-    final store = _store;
     final conversationId = _conversationId;
     setState(() {
       if (retry && _failedQuestion != null && _messages.isNotEmpty) {
@@ -211,34 +246,38 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final history = assistantRequestMessages(
       _messages
           .take(_messages.length - 1)
+          .skip(_historyStart)
           .map((message) => (role: message.role, text: message.text)),
       text,
     );
-    final api = widget.api ?? AssistantApi(ref.read(dioProvider));
+    final api = _api;
     try {
       final events = <SseEvent>[];
       final partial = StringBuffer();
       var done = false;
+      // Drain the finite SSE body after a terminal frame. Cancelling a nested
+      // UTF-8 stream from inside the listener can stall the next turn.
+      String? streamError;
       await for (final event in api.streamChat(
         history,
         locale: locale,
         cancelToken: request,
+        localOnly: _localOnly,
       )) {
         if (!mounted || request.isCancelled) return;
+        if (done || streamError != null) continue;
         events.add(event);
         if (event.name == 'token') {
           partial.write(parseReply(<SseEvent>[event]).text);
           setState(() => _partial = partial.toString());
         } else if (event.name == 'error') {
-          throw _AssistantReplyError(
-            parseReply(<SseEvent>[event]).error ?? 'AI_UNAVAILABLE',
-          );
+          streamError = parseReply(<SseEvent>[event]).error ?? 'AI_UNAVAILABLE';
         } else if (event.name == 'done') {
           done = true;
-          break;
         }
       }
-      if (!done) throw const _AssistantReplyError('AI_UNAVAILABLE');
+      if (streamError != null) throw _AssistantReplyError(streamError);
+      if (!done) throw const _AssistantReplyError('INTERRUPTED');
       final reply = parseReply(events);
       if (reply.text.trim().isEmpty && reply.cards.isEmpty) {
         throw const _AssistantReplyError('AI_UNAVAILABLE');
@@ -268,7 +307,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         _messages.add(answer);
       });
       try {
-        final id = await store.addExchange(
+        final id = await _store.addExchange(
           conversationId: conversationId,
           question: question,
           reply: answer,
@@ -296,7 +335,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         ApiProblem() => failure.code,
         NetworkUnavailable() => 'NETWORK',
         Timeout() => 'TIMEOUT',
-        _ => 'AI_UNAVAILABLE',
+        _ => 'INTERRUPTED',
       };
       if (!request.isCancelled) _fail(text, code);
     } finally {
@@ -317,6 +356,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _error = code;
       _quota = code == 'AI_QUOTA_EXCEEDED';
       if (code == 'AI_CONSENT_REQUIRED') _consent = false;
+      if (code == 'AI_AGE_RESTRICTED') _restricted = true;
     });
   }
 
@@ -338,6 +378,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (text != null) unawaited(_send(text, retry: true));
   }
 
+  void _useLocal() {
+    if (_typing || _restricted || _accepting) return;
+    _voice?.dispose();
+    _voice = null;
+    setState(() {
+      _localOnly = true;
+      _consent = true;
+      _quota = false;
+    });
+    if (_failedQuestion != null) _retry();
+  }
+
   void _newChat() {
     if (_typing) return;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -347,6 +399,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       _error = null;
       _failedQuestion = null;
       _messages.clear();
+      _historyStart = 0;
       _chatRevision++;
       _conversationId = null;
       _quota = false;
@@ -415,9 +468,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _rate(bool up) {
     final id = 'c${_conversationId ?? 0}-m${_messages.length}';
     unawaited(
-      AssistantApi(ref.read(dioProvider))
-          .feedback(id, up: up)
-          .then<void>((_) {}, onError: (Object _) {}),
+      _api.feedback(id, up: up).then<void>((_) {}, onError: (Object _) {}),
     );
   }
 
@@ -425,6 +476,36 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Widget build(BuildContext context) {
     if (!_ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final failure = _statusError;
+    if (_restricted || failure != null) {
+      final l10n = AppLocalizations.of(context);
+      final message = _restricted
+          ? l10n.assistantConsentAgeRestricted
+          : failure is UnexpectedResponse
+          ? l10n.assistantStatusError
+          : assistantConsentFailureMessage(l10n, failure!);
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.assistantTitle)),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(message, textAlign: TextAlign.center),
+                if (!_restricted)
+                  TextButton.icon(
+                    key: const Key('assistant-reload'),
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l10n.serverCheckRetry),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
     }
     if (_history) {
       return PopScope(
@@ -468,6 +549,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ? _stopSpeech
           : null,
       showConsent: !_consent,
+      localOnly: _localOnly,
+      onLocal:
+          !_localOnly &&
+              !_accepting &&
+              (!_consent ||
+                  const {
+                    'AI_BUSY',
+                    'AI_DISABLED',
+                    'AI_UNAVAILABLE',
+                    'AI_QUOTA_EXCEEDED',
+                  }.contains(_error))
+          ? _useLocal
+          : null,
       quotaReached: _quota,
       onSend: (String text) => unawaited(_send(text)),
       onAcceptConsent: () => unawaited(_accept()),

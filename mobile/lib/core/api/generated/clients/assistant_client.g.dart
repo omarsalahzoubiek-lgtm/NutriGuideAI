@@ -21,10 +21,12 @@ class _AssistantClient implements AssistantClient {
   final ParseErrorLogger? errorLogger;
 
   @override
-  Future<void> chat({required ChatIn body}) async {
+  Future<void> chat({required ChatIn body, String? xAssistantMode}) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{r'X-Assistant-Mode': xAssistantMode};
+    _headers.removeWhere((k, v) => v == null);
     final _data = <String, dynamic>{};
     _data.addAll(body.toJson());
     final _options = _setStreamType<void>(

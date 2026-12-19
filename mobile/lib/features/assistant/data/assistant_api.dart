@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import '../../../core/network/app_failure.dart';
 import 'sse.dart';
 
+enum AssistantAccess { local, needsConsent, allowed, restricted }
+
 class AssistantRequest {
   final CancelToken _token = CancelToken();
   bool get isCancelled => _token.isCancelled;
@@ -32,14 +34,21 @@ class AssistantApi {
     List<Map<String, String>> messages, {
     required String locale,
     AssistantRequest? cancelToken,
+    bool localOnly = false,
   }) async* {
     final response = await _dio.post<ResponseBody>(
       '/api/v1/assistant/chat',
-      data: <String, Object>{'messages': messages, 'locale': locale},
+      data: <String, Object>{
+        'messages': localOnly ? [messages.last] : messages,
+        'locale': locale,
+      },
       options: Options(
         responseType: ResponseType.stream,
         receiveTimeout: const Duration(seconds: 75),
-        headers: <String, String>{'Accept': 'text/event-stream'},
+        headers: <String, String>{
+          'Accept': 'text/event-stream',
+          if (localOnly) 'X-Assistant-Mode': 'local',
+        },
       ),
       cancelToken: cancelToken?._token,
     );
@@ -69,11 +78,17 @@ class AssistantApi {
     options: Options(headers: <String, String>{'X-AI-Consent-Version': '2'}),
   );
 
-  Future<bool> hasConsent() async {
+  Future<AssistantAccess> access() async {
     final result = await _dio.get<Map<String, dynamic>>('/api/v1/ai/status');
-    return result.data?['consent_at'] != null &&
-        result.data?['enabled'] == true &&
-        result.data?['age_ok'] == true;
+    final data = result.data;
+    if (data == null || data['age_ok'] is! bool || data['enabled'] is! bool) {
+      throw const FormatException('Invalid AI status');
+    }
+    if (data['age_ok'] != true) return AssistantAccess.restricted;
+    if (data['enabled'] != true) return AssistantAccess.local;
+    return data['consent_at'] == null
+        ? AssistantAccess.needsConsent
+        : AssistantAccess.allowed;
   }
 
   Future<void> feedback(String messageId, {required bool up}) {

@@ -239,6 +239,9 @@ class GroqGateway:
             "stream": True,
             "max_completion_tokens": 1024,
         }
+        if model == "qwen/qwen3.8-27b":
+            # Keep the bounded completion budget for tool calls and visible text.
+            request["reasoning_effort"] = "none"
         if tools:
             request["tools"] = [
                 {

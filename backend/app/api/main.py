@@ -45,7 +45,14 @@ from app.core.config import get_settings
 API_PREFIX: Final = "/api/v1"
 
 _CORS_METHODS: Final = ["GET", "POST", "PUT", "PATCH", "DELETE"]
-_CORS_HEADERS: Final = ["Authorization", "Content-Type", "Accept-Language", "X-Request-ID"]
+_CORS_HEADERS: Final = [
+    "Authorization",
+    "Content-Type",
+    "Accept-Language",
+    "X-Request-ID",
+    "X-AI-Consent-Version",
+    "X-Assistant-Mode",
+]
 
 
 def _operation_id(route: APIRoute) -> str:

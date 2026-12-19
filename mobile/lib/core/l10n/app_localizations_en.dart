@@ -3034,6 +3034,42 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your session has expired. Please sign in again.';
 
   @override
+  String get assistantLocalVoice =>
+      'Voice input requires an external provider. Type your question here.';
+
+  @override
+  String get assistantLocalTitle => 'App guide';
+
+  @override
+  String get assistantLocalNotice =>
+      'Only your current question goes to the app server. No external AI provider is used.';
+
+  @override
+  String get assistantLocalIntro =>
+      'Choose a question about meals, calories or readings. You can also type “Suggest breakfast” or “What is the DASH diet?”';
+
+  @override
+  String get assistantLocalAction => 'Use the app guide only';
+
+  @override
+  String get assistantLocalRetry => 'Try with the app guide only';
+
+  @override
+  String get assistantProviderUnavailable =>
+      'The AI provider could not complete your answer. Retry or use the app guide.';
+
+  @override
+  String get assistantProviderBlocked =>
+      'This question could not be answered. Try a different nutrition question.';
+
+  @override
+  String get assistantStatusError =>
+      'Could not check guide availability. Please retry.';
+
+  @override
+  String get assistantInterrupted => 'The reply was interrupted. Please retry.';
+
+  @override
   String get assistantError => 'Could not get an answer. Try again.';
 
   @override
@@ -3090,7 +3126,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantChipNext => 'What\'s the next meal?';
 
   @override
-  String get assistantChipReading => 'How was my latest reading?';
+  String get assistantChipReading => 'My last 7 days of readings';
 
   @override
   String get assistantChipSodium => 'How much salt is allowed a day?';

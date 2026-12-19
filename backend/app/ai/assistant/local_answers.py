@@ -7,7 +7,9 @@ are performed by the chat route before this module is reached.
 from collections.abc import Iterator
 from typing import Any
 
+from app.ai.assistant.intents import CURRENT, NEXT, PLAN, SWAP, prompts
 from app.ai.assistant.normalize import words
+from app.ai.assistant.retrieval import approved_card
 from app.ai.assistant.tools import CARD_TYPES, ToolContext, get_focus_meal, run_tool
 
 _SLOTS_AR = {"BREAKFAST": "الفطور", "LUNCH": "الغداء", "DINNER": "العشاء", "SNACK": "وجبة خفيفة"}
@@ -25,58 +27,140 @@ _MEALS = {
     "meals that suit me",
     "what meals are available",
 }
-_SWAP = {
-    "الوجبه التاليه لم تعجبني كيف استبدلها",
-    "الوجبه القادمه لم تعجبني كيف استبدلها",
-    "الوجبه الحاليه لم تعجبني كيف استبدلها",
-    "اريد استبدال الوجبه الحاليه",
-    "اريد استبدال الوجبه القادمه",
-    "استبدل الوجبه الحاليه",
-    "استبدل الوجبه القادمه",
-    "كيف استبدل الوجبه الحاليه",
-    "swap my current meal",
-    "swap my next meal",
-}
-_NEXT = {
-    "شن الوجبه الجايه",
-    "ما هي الوجبه القادمه",
-    "ماهي الوجبه القادمه",
-    "ما هي الوجبه التاليه",
-    "what is my next meal",
-}
-_CURRENT = {
-    "ما هي الوجبه الحاليه",
-    "ماهي الوجبه الحاليه",
-    "شن الوجبه الحاليه",
-    "what is my current meal",
-}
-_SUMMARY = {
+_SUMMARY = prompts(
     "كم باقي لي من السعرات اليوم",
     "كم بقي لي من السعرات اليوم",
-    "كم سعره متبقيه اليوم",
+    "كم سعرة متبقية اليوم",
+    "كم باقي من سعراتي",
+    "كم باقي من السعرات",
+    "كم باقي من سعراتي اليوم",
+    "كم باقي لي من السعرات",
+    "كم تبقى من سعراتي",
+    "كم باقيلي من السعرات",
+    "كم سعرة باقي لي",
+    "كم متبقي من السعرات",
+    "كم سعراتي المتبقية",
+    "السعرات المتبقية",
     "how many calories do i have left today",
+    "how many calories do i have left",
+    "calories left",
+    "remaining calories",
+    "calories remaining",
+)
+_GREETINGS = prompts("hi", "hello", "السلام عليكم", "مرحبا", "أهلا", "أهلا وسهلا", "هلا")
+_READINGS = prompts(
+    "كيف قراءتي الأخيرة",
+    "ملخص قراءاتي",
+    "ملخص قراءاتي هذا الأسبوع",
+    "ملخص آخر 7 أيام للقراءات",
+    "how was my latest reading",
+    "summarize my readings",
+    "my last 7 days of readings",
+)
+_REFERENCES = {
+    "who-sodium-2012": prompts(
+        "كم الملح المسموح في اليوم",
+        "كم الصوديوم المسموح في اليوم",
+        "كم الصوديوم المسموح",
+        "كم الملح المسموح يوميا",
+        "ما كمية الملح المسموح بها يوميا",
+        "الملح والصوديوم",
+        "how much salt is allowed a day",
+        "how much salt per day",
+        "daily sodium limit",
+    ),
+    "who-sugars-2015": prompts(
+        "ما هي السكريات الحرة", "ماهي السكريات الحرة", "what are free sugars"
+    ),
+    "nhlbi-dash": prompts("ما هو نظام داش", "ما هو نظام dash", "what is the dash diet"),
 }
-_GREETINGS = {"hi", "hello", "السلام عليكم", "مرحبا", "اهلا"}
-_PLAN = {
-    "ما هي وجبات اليوم",
-    "ماهي وجبات اليوم",
-    "اعرض خطه اليوم",
-    "ما هي خطتي اليوم",
-    "show my meals today",
-    "what is my plan today",
+# Additional meal requests for the server-only mode. The model may otherwise
+# ask follow-up questions about ingredients or timing for these broader requests.
+_SLOTS = {
+    "BREAKFAST": prompts("شن نفطر", "اقترح لي فطور", "اقترح فطور", "suggest breakfast"),
+    "LUNCH": prompts("شن نتغدى", "اقترح غداء", "اقترح لي غداء", "suggest lunch"),
+    "DINNER": prompts(
+        "شن نتعشى",
+        "شن ناكل في العشاء",
+        "اقترح عشاء",
+        "اقترح لي عشاء",
+        "suggest dinner",
+        "what can i eat for dinner",
+    ),
+    "SNACK": prompts("اقترح وجبة خفيفة", "اقترح لي وجبة خفيفة", "suggest a snack"),
 }
+
+
+def local_help(ctx: ToolContext, text: str) -> Iterator[tuple[str, dict[str, Any]]]:
+    """Finish a local turn without guessing at unsupported questions."""
+    question = " ".join(words(text))
+    ar = ctx.lang.startswith("ar") or any("\u0600" <= char <= "\u06ff" for char in text)
+    for slot, examples in _SLOTS.items():
+        if question in examples:
+            yield from _tool_events(ctx, "find_meals", {"slot": slot}, "ar" if ar else "en")
+            return
+    yield (
+        "token",
+        {
+            "text": (
+                "لم أجد إجابة موثوقة لهذا السؤال في بيانات التطبيق. جرّب أحد الأسئلة التالية."
+                if ar
+                else "I couldn't verify an answer from the app data. Try one of these questions."
+            )
+        },
+    )
+    yield (
+        "card",
+        {
+            "type": "out_of_scope",
+            "suggestions": (
+                [
+                    "ما هي وجبات اليوم؟",
+                    "كم باقي من سعراتي؟",
+                    "وجبات تناسبني",
+                    "كم الملح المسموح في اليوم؟",
+                ]
+                if ar
+                else [
+                    "What is my plan today?",
+                    "How many calories do I have left?",
+                    "Show available meals",
+                    "How much salt per day?",
+                ]
+            ),
+        },
+    )
+    yield "done", {}
 
 
 def tool_reply(name: str, result: dict[str, Any], locale: str) -> str | None:
     ar = locale.startswith("ar")
     status = result.get("status")
-    if name not in ("find_meals", "propose_swap", "get_today_summary", "get_plan_day"):
+    if name not in (
+        "find_meals",
+        "propose_swap",
+        "get_today_summary",
+        "get_plan_day",
+        "get_readings_summary",
+    ):
         return None
     if result.get("error") or status == "lookup_failed":
         return (
             "تعذّر جلب البيانات من التطبيق. حاول مرة أخرى."
             if ar
             else "Could not retrieve app data. Try again."
+        )
+    if name == "get_readings_summary":
+        if not result.get("category_counts"):
+            return (
+                "لم أجد قراءات مسجلة خلال آخر 7 أيام. يمكنك مراجعة السجل للقراءات الأقدم."
+                if ar
+                else "No readings in the last 7 days. Check your history for older readings."
+            )
+        return (
+            "هذه خلاصة آخر 7 أيام. افتح سجل القراءات لرؤية آخر قراءة بتفاصيلها."
+            if ar
+            else "This covers 7 days. Open your history for the latest reading."
         )
     if name == "find_meals":
         if status == "invalid_slot":
@@ -148,9 +232,9 @@ def tool_reply(name: str, result: dict[str, Any], locale: str) -> str | None:
         remaining = result.get("remaining_kcal")
         if remaining is None:
             return (
-                "لا تتوفر قيمة السعرات المتبقية من بيانات اليوم."
+                "لا تتوفر قيمة السعرات المتبقية. راجع هدفك اليومي والوجبات المسجلة في شاشة اليوم."
                 if ar
-                else "Remaining calories are unavailable in today's data."
+                else "Remaining calories are unavailable. Check your target and logs on Today."
             )
         if remaining < 0:
             return (
@@ -178,19 +262,37 @@ def answer_local(ctx: ToolContext, text: str) -> Iterator[tuple[str, dict[str, A
             else "Hello. I can help with your meals, alternatives and remaining calories."
         )
         return iter((("token", {"text": message}), ("done", {})))
+    if question in _READINGS:
+        return _tool_events(ctx, "get_readings_summary", {"days": 7}, locale)
+    for card_id, examples in _REFERENCES.items():
+        if question in examples:
+            card = approved_card(card_id)
+            if card is None:
+                return None
+            body = card.body_ar if ar else card.body_en
+            source = {
+                "id": card.id,
+                "title": card.title_ar if ar else card.title_en,
+                "excerpt": body,
+                "source_name": card.source_name,
+                "source_url": card.source_url,
+            }
+            return iter(
+                (("token", {"text": body}), ("sources", {"sources": [source]}), ("done", {}))
+            )
     if question in _MEALS:
         return _tool_events(ctx, "find_meals", {}, locale)
     if question in _SUMMARY:
         return _tool_events(ctx, "get_today_summary", {}, locale)
-    if question in _PLAN:
+    if question in PLAN:
         return _tool_events(ctx, "get_plan_day", {}, locale)
-    if question in _SWAP or question in _NEXT or question in _CURRENT:
+    if question in SWAP or question in NEXT or question in CURRENT:
         return _focus_events(
             ctx,
-            question in _SWAP,
-            question in _NEXT
+            question in SWAP,
+            question in NEXT
             or (
-                question in _SWAP
+                question in SWAP
                 and any(word in question for word in ("التاليه", "القادمه", "next"))
             ),
             locale,
@@ -242,6 +344,19 @@ def _focus_events(
                     "لتحديد الوجبة المطلوبة."
                     if ar
                     else "No current or upcoming timed meal was found. Choose one on Today."
+                )
+            },
+        )
+        yield "done", {}
+        return
+    if swap and not next_only and meal.get("upcoming"):
+        yield (
+            "token",
+            {
+                "text": (
+                    "لا توجد وجبة حالية غير مسجلة. لعرض البدائل اكتب «استبدل الوجبة القادمة»."
+                    if ar
+                    else "There is no unlogged current meal. Try “Swap my next meal” instead."
                 )
             },
         )

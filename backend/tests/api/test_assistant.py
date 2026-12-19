@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from app.ai.gateway import AiBusy, TextDelta, ToolCall
+from app.ai.gateway import AiBusy, AiUnavailable, TextDelta, ToolCall
 from app.api.routers.assistant import get_assistant_gateway
 from app.core.config import Settings, get_settings
 
@@ -193,3 +193,111 @@ def test_repeated_tool_cards_and_provisional_text_are_not_shown(client: TestClie
     assert _events(response).count("card") == 1
     assert "provisional unsupported text" not in response.text
     assert _events(response)[-1] == "done"
+
+
+def test_local_chat_without_provider_or_external_consent(client: TestClient) -> None:
+    gateway = _Gateway()
+    client.app.dependency_overrides[get_settings] = lambda: Settings(AI_ENABLED=False)
+    client.app.dependency_overrides[get_assistant_gateway] = lambda: gateway
+    headers = _auth(client, "assistant-local@example.com")
+    _profile(client, headers)
+    status = client.get("/api/v1/ai/status", headers=headers).json()
+    assert not status["enabled"] and status["consent_at"] is None
+    path = "/api/v1/assistant/chat"
+    messages = [{"role": "user", "text": "مرحبا"}]
+    assert client.post(path, json={"messages": messages}, headers=headers).status_code == 503
+    local = {**headers, "X-Assistant-Mode": "local"}
+    for question, expected in (
+        ("مرحبا", "أهلًا"),
+        ("كم باقي من سعراتي؟", "السعرات المتبقية"),
+        ("ما هي وجبات اليوم", "الخطة"),
+        ("شن الوجبة الجاية؟", "وجبة"),
+        ("ما بدائل وجبتي الحالية؟", "وجبة"),
+        ("ملخص آخر 7 أيام للقراءات", "readings"),
+        ("كم الملح المسموح في اليوم؟", "who-sodium-2012"),
+        ("كيف الطقس بكرة؟", "out_of_scope"),
+        ("عندي ألم في الصدر", "urgent"),
+        ("هل أغير جرعة الدواء؟", "لم أجد إجابة موثوقة"),
+    ):
+        response = client.post(
+            path, json={"messages": [{"role": "user", "text": question}]}, headers=local
+        )
+        assert response.status_code == 200, response.text
+        assert _events(response)[-1] == "done" and expected in response.text, response.text
+    assert client.get("/api/v1/ai/status", headers=headers).json() == status
+    assert gateway.calls == 0
+
+
+def test_local_mode_cannot_become_a_provider_turn(client: TestClient) -> None:
+    gateway = _Gateway()
+    _enable(client.app, gateway)
+    headers = _auth(client, "assistant-switch@example.com")
+    _profile(client, headers)
+    path = "/api/v1/assistant/chat"
+    body = {"messages": [{"role": "user", "text": "unknown question"}], "locale": "en"}
+    local = {**headers, "X-Assistant-Mode": "local"}
+    assert "Try one" in client.post(path, json=body, headers=local).text
+    assert client.post(path, json=body, headers=headers).status_code == 403
+    assert client.post("/api/v1/ai/consent", headers=headers).status_code == 200
+    assert "Try one" in client.post(path, json=body, headers=local).text
+    invalid = {**headers, "X-Assistant-Mode": "locl"}
+    assert client.post(path, json=body, headers=invalid).status_code == 422
+    assert gateway.calls == 0
+
+
+def test_quick_questions_do_not_consume_provider_quota(client: TestClient) -> None:
+    gateway = _Gateway()
+    headers = _ready(client, "assistant-quick@example.com", gateway, limit=1)
+    for question, expected in (
+        ("How many calories do I have left?", "Remaining calories"),
+        ("What's the next meal?", "meal"),
+        ("What are my current meal alternatives?", "meal"),
+        ("My last 7 days of readings", "readings"),
+        ("How much salt is allowed a day?", "who-sodium-2012"),
+        ("What is my plan today", "meals"),
+    ):
+        response = client.post(
+            "/api/v1/assistant/chat",
+            json={"messages": [{"role": "user", "text": question}], "locale": "en"},
+            headers=headers,
+        )
+        assert expected in response.text, response.text
+        assert _events(response)[-1] == "done"
+        if expected == "who-sodium-2012":
+            assert _events(response) == ["token", "sources", "done"]
+            assert "https://www.who.int/" in response.text
+    assert gateway.calls == 0
+    assert client.get("/api/v1/ai/status", headers=headers).json()["chat"]["remaining"] == 1
+
+
+def test_empty_provider_reply_is_retryable_and_does_not_cost_quota(client: TestClient) -> None:
+    class EmptyGateway(_Gateway):
+        def stream_chat(self, *args, **kwargs):
+            yield TextDelta("  ")
+
+    headers = _ready(client, "assistant-blank@example.com", EmptyGateway(), limit=1)
+    response = client.post(
+        "/api/v1/assistant/chat",
+        json={"messages": [{"role": "user", "text": "suggest a recipe"}]},
+        headers=headers,
+    )
+    assert _events(response) == ["error"] and "AI_UNAVAILABLE" in response.text
+    assert client.get("/api/v1/ai/status", headers=headers).json()["chat"]["remaining"] == 1
+
+
+def test_provider_failure_never_echoes_private_text(client: TestClient, caplog) -> None:
+    class UnavailableGateway(_Gateway):
+        def stream_chat(self, *args, **kwargs):
+            yield TextDelta("incomplete")
+            raise AiUnavailable("private-provider-output")
+
+    headers = _ready(client, "assistant-redact@example.com", UnavailableGateway(), limit=1)
+    response = client.post(
+        "/api/v1/assistant/chat",
+        json={"messages": [{"role": "user", "text": "a nutrition question"}]},
+        headers=headers,
+    )
+    assert _events(response) == ["error"] and "AI_UNAVAILABLE" in response.text
+    assert "private-provider-output" not in caplog.text + response.text
+    assert "incomplete" not in response.text
+    assert client.get("/api/v1/ai/status", headers=headers).json()["chat"]["remaining"] == 1

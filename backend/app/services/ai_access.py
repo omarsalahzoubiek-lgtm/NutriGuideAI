@@ -82,7 +82,7 @@ class QuotaGrant:
 
 def ai_enabled(settings: Settings) -> bool:
     key = settings.GROQ_API_KEY if settings.AI_PROVIDER == "groq" else settings.GEMINI_API_KEY
-    return settings.AI_ENABLED and key is not None and bool(key.get_secret_value())
+    return settings.AI_ENABLED and key is not None and bool(key.get_secret_value().strip())
 
 
 def _limit(settings: Settings, feature: AiFeature) -> int:

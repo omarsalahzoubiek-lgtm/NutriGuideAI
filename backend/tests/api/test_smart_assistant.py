@@ -410,3 +410,9 @@ def test_minors_cannot_consent(client: TestClient, app_: FastAPI, api_session: S
     _ai_on(app_)
     refused = client.post("/api/v1/ai/consent", headers=headers)
     assert (refused.status_code, refused.json()["code"]) == (403, "AI_AGE_RESTRICTED")
+    local = client.post(
+        "/api/v1/assistant/chat",
+        headers={**headers, "X-Assistant-Mode": "local"},
+        json={"messages": [{"role": "user", "text": "كم باقي من سعراتي؟"}]},
+    )
+    assert (local.status_code, local.json()["code"]) == (403, "AI_AGE_RESTRICTED")

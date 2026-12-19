@@ -107,3 +107,19 @@ def test_energy_summary_does_not_invent_value() -> None:
 
 def test_ambiguous_health_question_is_not_a_meal_search() -> None:
     assert answer_local(_ctx(), "هل الطعام يؤثر على علاج الضغط؟") is None
+
+
+def test_current_swap_never_selects_tomorrows_meal(monkeypatch) -> None:
+    monkeypatch.setattr(
+        local_answers, "get_focus_meal", lambda *_args, **_kwargs: {"upcoming": True}
+    )
+    events = answer_local(_ctx(), "ما بدائل وجبتي الحالية؟")
+    assert events is not None
+    result = list(events)
+    assert [name for name, _ in result] == ["token", "done"]
+    assert "استبدل الوجبة القادمة" in result[0][1]["text"]
+
+
+def test_local_education_requires_the_exact_approved_source(monkeypatch) -> None:
+    monkeypatch.setattr(local_answers, "approved_card", lambda _id: None)
+    assert answer_local(_ctx(), "كم الملح المسموح في اليوم؟") is None

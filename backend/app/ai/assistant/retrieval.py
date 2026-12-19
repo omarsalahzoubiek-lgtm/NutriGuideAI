@@ -67,3 +67,9 @@ def search(query: str, k: int = 4, *, approved_only: bool = False) -> list[Knowl
     scores = index.get_scores(_tokens(query))
     ranked = sorted(range(len(cards)), key=lambda i: float(scores[i]), reverse=True)
     return [cards[i] for i in ranked[:k] if float(scores[i]) > 0]
+
+
+def approved_card(card_id: str) -> KnowledgeCard | None:
+    """Look up a reviewed source by exact ID. Never substitute a loosely related hit."""
+    cards, _ = _index(True)
+    return next((card for card in cards if card.id == card_id), None)

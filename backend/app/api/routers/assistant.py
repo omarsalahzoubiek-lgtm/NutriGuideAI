@@ -4,18 +4,18 @@ import json
 from collections.abc import Iterator
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, Request
 from starlette.responses import StreamingResponse
 
-from app.ai.assistant.custom_plan_answers import custom_plan_answer, is_custom_plan_question
-from app.ai.assistant.pipeline import answer, decide, guarded, open_quota
+from app.ai.assistant.custom_plan_answers import is_custom_plan_question
+from app.ai.assistant.pipeline import answer, app_answer, decide, guarded, open_quota
 from app.ai.gateway import AiDisabled, AiGateway, MediaPart, generate_with_fallback, get_ai_gateway
 from app.api.deps import AppSettings, CurrentUser, DbSession, Now, get_current_user
 from app.api.errors import PROBLEM_RESPONSES, error_codes
 from app.api.limiting import DEFAULT_RATE_LIMIT, limiter, plan_generation_key
 from app.api.schemas.assistant import ChatIn, FeedbackIn, FeedbackOut, TranscriptOut
 from app.db.models import AssistantFeedback
-from app.services.ai_access import AiFeature, consume, require_consent
+from app.services.ai_access import AiFeature, ai_enabled, consume, require_adult, require_consent
 from app.services.common import InputRejectedError
 
 router = APIRouter(tags=["assistant"], dependencies=[Depends(get_current_user)])
@@ -48,8 +48,6 @@ class _AiOff:
 
 
 def get_assistant_gateway(settings: AppSettings) -> AiGateway:
-    from app.services.ai_access import ai_enabled
-
     if not ai_enabled(settings):
         return _AiOff()  # type: ignore[return-value]
     try:
@@ -85,19 +83,34 @@ def chat(
     now: Now,
     settings: AppSettings,
     gateway: Gateway,
+    mode: Annotated[
+        str | None,
+        Header(
+            alias="X-Assistant-Mode",
+            description="Use local for adult app-only answers with no AI provider or prior turns.",
+        ),
+    ] = None,
 ) -> StreamingResponse:
     del request
     text = body.messages[-1].text
     if decide(text).kind != "chat":
-        return StreamingResponse(_sse(guarded(text)), media_type="text/event-stream")
-    private_answer = custom_plan_answer(session, user_id, now, body.locale, text)
-    if private_answer is not None:
+        return StreamingResponse(_sse(guarded(text, body.locale)), media_type="text/event-stream")
+    # A local turn is explicitly requested per message and can never fall
+    # through to an external provider, even if server settings change mid-chat.
+    if mode not in (None, "local"):
+        raise InputRejectedError("Unsupported assistant mode")
+    local_only = mode == "local"
+    if local_only:
+        require_adult(session, user_id, now)
+    else:
+        if not ai_enabled(settings):
+            raise AiDisabled("AI features are turned off on this server")
         require_consent(session, user_id, now, settings.AI_PROVIDER)
-        return StreamingResponse(_sse(iter(private_answer)), media_type="text/event-stream")
-    from app.services.ai_access import ai_enabled
-
-    if not ai_enabled(settings):
-        raise AiDisabled("AI features are turned off on this server")
+    local = app_answer(session, user_id, now, body.locale, text, local_only=local_only)
+    if local is not None:
+        return StreamingResponse(_sse(local), media_type="text/event-stream")
+    if local_only:
+        raise AiDisabled("External answers are disabled for this turn")
     grant = open_quota(session, user_id, now, settings)
     # A private-plan reply may contain names and schedule details. Do not forward
     # previous assistant replies containing these to a provider.

@@ -1,4 +1,4 @@
-"""Chat pipeline: red flags, scope, retrieval, then Gemini with tools."""
+"""Chat pipeline: safety, app answers, then optional provider tools and retrieval."""
 
 import json
 import logging
@@ -11,15 +11,19 @@ from typing import Any, Literal, cast
 
 from sqlalchemy.orm import Session
 
-from app.ai.assistant.local_answers import answer_local, tool_reply
+from app.ai.assistant.custom_plan_answers import custom_plan_answer
+from app.ai.assistant.local_answers import answer_local, local_help, tool_reply
 from app.ai.assistant.red_flags import red_flag
 from app.ai.assistant.retrieval import search
 from app.ai.assistant.scope_guard import SUGGESTIONS, classify
 from app.ai.assistant.tools import CARD_TYPES, SPECS, ToolContext, run_tool
 from app.ai.gateway import (
+    AiBlocked,
     AiBusy,
     AiError,
     AiGateway,
+    AiQuotaExceeded,
+    AiUnavailable,
     ChatEvent,
     ChatMessage,
     ModelContent,
@@ -58,7 +62,7 @@ def _system(session: Session, user_id: int, now: datetime, name: str) -> str:
     return _PROMPT.format(assistant_name=name) + "\n\nContext: " + str(context)
 
 
-def guarded(text: str) -> Iterator[tuple[str, dict[str, Any]]]:
+def guarded(text: str, locale: str = "ar") -> Iterator[tuple[str, dict[str, Any]]]:
     """Cards for a turn that must not call the model."""
     turn = decide(text)
     log.info("assistant guard=%s", turn.kind)
@@ -66,8 +70,27 @@ def guarded(text: str) -> Iterator[tuple[str, dict[str, Any]]]:
         yield "card", {"type": "urgent", "reason": turn.reason}
         yield "done", {}
     elif turn.kind == "out_of_scope":
-        yield "card", {"type": "out_of_scope", "suggestions": list(SUGGESTIONS)}
+        suggestions = (
+            list(SUGGESTIONS)
+            if locale.startswith("ar")
+            else ["How much salt per day?", "Suggest dinner", "What is my plan today?"]
+        )
+        yield "card", {"type": "out_of_scope", "suggestions": suggestions}
         yield "done", {}
+
+
+def app_answer(
+    session: Session, user_id: int, now: datetime, locale: str, text: str, *, local_only: bool
+) -> Iterator[tuple[str, dict[str, Any]]] | None:
+    """Resolve trusted app data before reserving a provider request."""
+    private = custom_plan_answer(session, user_id, now, locale, text)
+    if private is not None:
+        return iter(private)
+    ctx = ToolContext(session, user_id, now, locale)
+    local = answer_local(ctx, text)
+    if local is None and local_only:
+        return local_help(ctx, text)
+    return local
 
 
 def answer(
@@ -83,10 +106,6 @@ def answer(
     """Stream one in-scope answer. Releases the quota if nothing comes back."""
     text = messages[-1][1]
     ctx = ToolContext(session, user_id, now, locale)
-    local = answer_local(ctx, text)
-    if local is not None:
-        yield from local
-        return
     # Only explicitly approved knowledge is eligible for live replies.
     # The current draft corpus remains available to reviewers.
     cards = search(text, approved_only=True)
@@ -126,15 +145,16 @@ def answer(
                 gateway, settings, system, history, first_deadline, stream_end, clock
             ):
                 if isinstance(event, TextDelta):
-                    started = True
                     # Never expose a model's provisional text before a tool result.
                     round_text.append(event.text)
                 elif isinstance(event, ToolCall):
-                    started = True
                     calls.append(event)
                 elif isinstance(event, ModelContent):
                     model_content = event.content
             if not calls:
+                if not "".join(round_text).strip():
+                    raise AiUnavailable("Empty assistant response")
+                started = True
                 for piece in round_text:
                     emitted_text.append(piece)
                     yield "token", {"text": piece}
@@ -163,6 +183,7 @@ def answer(
                                 payload["title"] = (
                                     "نتائج البحث" if locale.startswith("ar") else "Search results"
                                 )
+                            started = True
                             yield "card", payload
                 else:
                     result = cached_results[key]
@@ -211,14 +232,17 @@ def answer(
         if cited:
             yield "sources", {"sources": cited}
         yield "done", {}
-    except AiBusy as exc:
-        _log_gemini(exc)
-        _fail(session, user_id, grant, started)
-        yield "error", _error_fields(exc, "AI_BUSY")
     except AiError as exc:
-        _log_gemini(exc)
+        # Upstream errors can contain private prompts. Expose only stable codes.
+        log.warning("assistant provider=%s error=%s", settings.AI_PROVIDER, type(exc).__name__)
         _fail(session, user_id, grant, started)
-        yield "error", _error_fields(exc, "AI_UNAVAILABLE")
+        if isinstance(exc, AiBlocked):
+            code = "AI_BLOCKED"
+        elif isinstance(exc, (AiBusy, AiQuotaExceeded)):
+            code = "AI_BUSY"
+        else:
+            code = "AI_UNAVAILABLE"
+        yield "error", {"code": code}
 
 
 def _events(
@@ -258,29 +282,6 @@ def _events(
             log.info("gemini fallback from=%s to=%s", model, models[index + 1])
     if last is not None:
         raise last
-
-
-def _error_fields(exc: AiError, code: str) -> dict[str, Any]:
-    cause = exc.__cause__
-    return {
-        "code": code,
-        "http": getattr(cause, "code", None),
-        "status": getattr(cause, "status", None),
-        "message": getattr(cause, "message", None),
-    }
-
-
-def _log_gemini(exc: AiError) -> None:
-    fields = _error_fields(exc, type(exc).__name__)
-    cause = exc.__cause__
-    log.warning(
-        "assistant gemini class=%s cause=%s http=%s status=%s message=%s",
-        fields["code"],
-        type(cause).__name__ if cause is not None else None,
-        fields["http"],
-        fields["status"],
-        fields["message"] or str(exc),
-    )
 
 
 def _fail(session: Session, user_id: int, grant: QuotaGrant, started: bool) -> None:
