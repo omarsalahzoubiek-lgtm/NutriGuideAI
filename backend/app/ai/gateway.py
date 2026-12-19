@@ -70,6 +70,7 @@ class MediaPart:
 
     data: bytes
     mime_type: str
+    speech_language: Literal["ar", "en"] | None = None
 
 
 Part = str | MediaPart

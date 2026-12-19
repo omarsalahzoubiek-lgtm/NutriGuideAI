@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -104,18 +103,26 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     _restricted = access == AssistantAccess.restricted;
     _localOnly = access == AssistantAccess.local;
     _consent = _localOnly || access == AssistantAccess.allowed;
-    if (!_restricted && !_localOnly && !kIsWeb) {
+    if (!_restricted && !_localOnly) {
       try {
         final prefs = await SharedPreferences.getInstance();
         if (!mounted) return;
         _voice = VoiceController(
           capture: widget.capture ?? RecordVoiceCapture(),
-          rationaleSeen: prefs.getBool(assistantMicRationaleKey) ?? false,
+          // A web link with ?listen=1 must never turn on the mic on its own.
+          rationaleSeen:
+              !(kIsWeb && _listen) &&
+              (prefs.getBool(assistantMicRationaleKey) ?? false),
           onRationaleAccepted: () => unawaited(_rememberMic()),
           transcribe: (VoiceClip clip) async {
             final api = _api;
-            final bytes = await File(clip.path).readAsBytes();
-            return api.transcribe(bytes, seconds: clip.seconds);
+            final audio = await readVoiceFile(clip.path);
+            if (!mounted || _localOnly) return '';
+            return api.transcribe(
+              audio.bytes,
+              seconds: clip.seconds,
+              mimeType: audio.mimeType,
+            );
           },
         );
       } on Object {

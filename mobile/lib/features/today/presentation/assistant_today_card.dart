@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/app_localizations.dart';
@@ -101,19 +100,17 @@ class AssistantTodayCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!kIsWeb) ...[
-                const SizedBox(width: 8),
-                IconButton.outlined(
-                  key: const Key('today-assistant-voice'),
-                  tooltip: l10n.assistantMic,
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    foregroundColor: colors.brand,
-                  ),
-                  onPressed: () => onVoice(topic),
-                  icon: const Icon(Icons.mic_rounded),
+              const SizedBox(width: 8),
+              IconButton.outlined(
+                key: const Key('today-assistant-voice'),
+                tooltip: l10n.assistantMic,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  foregroundColor: colors.brand,
                 ),
-              ],
+                onPressed: () => onVoice(topic),
+                icon: const Icon(Icons.mic_rounded),
+              ),
             ],
           ),
         ],

@@ -129,6 +129,21 @@ def test_vision_and_audio_use_correct_endpoints() -> None:
     }
 
 
+@pytest.mark.parametrize("language", ["ar", "en", None])
+def test_speech_language_is_forwarded_as_a_multipart_field(language) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert b"voice.webm" in request.content
+        if language:
+            assert b'name="language"\r\n\r\n' + language.encode() + b"\r\n" in request.content
+        else:
+            assert b'name="language"' not in request.content
+        return httpx.Response(200, json={"text": "hello"})
+
+    gw = GroqGateway("fake", transport=httpx.MockTransport(handler))
+    part = MediaPart(b"test", "audio/webm", speech_language=language)
+    assert gw.generate_json("whisper", "JSON", [part], {}) == {"text": "hello"}
+
+
 def test_rate_limit_is_typed_and_does_not_expose_body() -> None:
     transport = httpx.MockTransport(lambda _: httpx.Response(429, text="private"))
     gw = GroqGateway("fake", transport=transport)

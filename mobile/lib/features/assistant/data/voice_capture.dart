@@ -1,3 +1,5 @@
+export 'voice_file_io.dart' if (dart.library.js_interop) 'voice_file_web.dart';
+
 /// A short recording the chat uploads and then deletes.
 class VoiceClip {
   const VoiceClip(this.path, this.seconds);
@@ -15,4 +17,9 @@ abstract class VoiceCapture {
   Future<VoiceClip?> stop();
 
   Future<void> cancel();
+}
+
+/// A microphone that owns platform resources for the lifetime of the chat.
+abstract interface class ManagedVoiceCapture implements VoiceCapture {
+  Future<void> dispose();
 }

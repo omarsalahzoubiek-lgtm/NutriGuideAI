@@ -194,9 +194,12 @@ class GroqGateway:
                     if len(audio) != 1:
                         raise AiUnavailable("Expected one audio clip")
                     clip = audio[0]
+                    fields = {"model": model, "response_format": "json"}
+                    if clip.speech_language is not None:
+                        fields["language"] = clip.speech_language
                     response = client.post(
                         "audio/transcriptions",
-                        data={"model": model, "response_format": "json"},
+                        data=fields,
                         files={
                             "file": (
                                 "voice." + _AUDIO_EXT[clip.mime_type],

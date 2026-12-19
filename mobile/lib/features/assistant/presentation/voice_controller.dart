@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -38,7 +37,7 @@ class VoiceController extends ChangeNotifier {
   }
 
   Future<void> tap() async {
-    if (_busy || processing) return;
+    if (_disposed || _busy || processing) return;
     if (recording) {
       await _finish();
       return;
@@ -51,6 +50,7 @@ class VoiceController extends ChangeNotifier {
     _busy = true;
     try {
       final allowed = await capture.ensurePermission();
+      if (_disposed) return;
       if (!allowed) {
         denied = true;
         recording = false;
@@ -122,7 +122,11 @@ class VoiceController extends ChangeNotifier {
     VoiceClip? clip;
     try {
       clip = await capture.stop();
-      if (clip == null) return;
+      if (_disposed) return;
+      if (clip == null) {
+        error = 'voice_empty';
+        return;
+      }
       final text = await transcribe(clip);
       if (text.trim().isNotEmpty) {
         transcript = text.trim();
@@ -133,15 +137,27 @@ class VoiceController extends ChangeNotifier {
       error = 'voice_failed';
     } finally {
       if (clip != null) {
-        try {
-          final file = File(clip.path);
-          if (file.existsSync()) file.deleteSync();
-        } on FileSystemException {
-          // The temporary file may already have been removed by the OS.
-        }
+        deleteVoiceFile(clip.path);
       }
       processing = false;
       _emit();
+    }
+  }
+
+  Future<void> _release() async {
+    try {
+      if (recording) await capture.cancel();
+    } on Object {
+      // The capture device may have disconnected during navigation.
+    } finally {
+      final mic = capture;
+      if (mic is ManagedVoiceCapture) {
+        try {
+          await mic.dispose();
+        } on Object {
+          // No active screen to report a platform disposal error to.
+        }
+      }
     }
   }
 
@@ -149,6 +165,7 @@ class VoiceController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    unawaited(_release());
     super.dispose();
   }
 }

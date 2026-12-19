@@ -26,6 +26,7 @@ def _wav() -> bytes:
 class _Speech:
     def __init__(self) -> None:
         self.calls = 0
+        self.language = None
         self.reply: object = "  كم باقي من سعراتي؟  "
 
     def generate_json(self, model, system, parts, response_schema, **kwargs):
@@ -33,6 +34,7 @@ class _Speech:
         assert len(parts) == 1 and isinstance(parts[0], MediaPart)
         assert parts[0].data == _wav()
         assert parts[0].mime_type == "audio/wav"
+        self.language = parts[0].speech_language
         if isinstance(self.reply, Exception):
             raise self.reply
         return {"text": self.reply}
@@ -63,6 +65,18 @@ def _post(client, headers, duration="1", *, mime="audio/wav", data=None):
         data={} if duration is None else {"duration_seconds": duration},
         files={"audio": ("voice.wav", _wav() if data is None else data, mime)},
     )
+
+
+@pytest.mark.parametrize(
+    ("accept", "expected"),
+    [(None, "ar"), ("ar-LY,en;q=0.5", "ar"), ("en-US", "en"), ("xx", "ar")],
+)
+def test_voice_uses_the_app_language(client: TestClient, speaker, accept, expected) -> None:
+    headers, gateway = speaker
+    if accept:
+        headers["Accept-Language"] = accept
+    assert _post(client, headers).status_code == 200
+    assert gateway.language == expected
 
 
 def test_disabled_voice_uses_the_same_error_as_photos(client: TestClient) -> None:

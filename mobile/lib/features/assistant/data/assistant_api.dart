@@ -57,12 +57,27 @@ class AssistantApi {
     yield* parseSseStream(utf8.decoder.bind(body.stream));
   }
 
-  Future<String> transcribe(List<int> bytes, {required int seconds}) async {
+  Future<String> transcribe(
+    List<int> bytes, {
+    required int seconds,
+    String mimeType = 'audio/mp4',
+  }) async {
+    final extension = switch (mimeType) {
+      'audio/mp4' => 'm4a',
+      'audio/webm' => 'webm',
+      _ => throw ArgumentError('Unsupported recording format'),
+    };
+    if (bytes.isEmpty ||
+        bytes.length > 1000000 ||
+        seconds < 1 ||
+        seconds > 60) {
+      throw ArgumentError('Recording outside upload limits');
+    }
     final form = FormData.fromMap(<String, Object>{
       'audio': MultipartFile.fromBytes(
         bytes,
-        filename: 'voice.m4a',
-        contentType: DioMediaType('audio', 'mp4'),
+        filename: 'voice.$extension',
+        contentType: DioMediaType.parse(mimeType),
       ),
       'duration_seconds': seconds,
     });

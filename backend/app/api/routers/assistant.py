@@ -11,7 +11,7 @@ from starlette.responses import StreamingResponse
 from app.ai.assistant.custom_plan_answers import is_custom_plan_question
 from app.ai.assistant.pipeline import answer, app_answer, decide, guarded, open_quota
 from app.ai.gateway import AiDisabled, AiGateway, MediaPart, generate_with_fallback, get_ai_gateway
-from app.api.deps import AppSettings, CurrentUser, DbSession, Now, get_current_user
+from app.api.deps import AppSettings, CurrentUser, DbSession, Lang, Now, get_current_user
 from app.api.errors import PROBLEM_RESPONSES, error_codes
 from app.api.limiting import DEFAULT_RATE_LIMIT, limiter, plan_generation_key
 from app.api.schemas.assistant import ChatIn, FeedbackIn, FeedbackOut, TranscriptOut
@@ -172,6 +172,7 @@ async def transcribe(
     now: Now,
     settings: AppSettings,
     gateway: Gateway,
+    lang: Lang,
 ) -> TranscriptOut:
     if not ai_enabled(settings):
         raise AiDisabled("AI features are turned off on this server")
@@ -206,7 +207,7 @@ async def transcribe(
             model=settings.ai_transcribe_model,
             fallback=settings.ai_fallback_model,
             system="Transcribe the speech. Return JSON.",
-            parts=[MediaPart(data, content_type)],
+            parts=[MediaPart(data, content_type, speech_language=lang)],
             response_schema={
                 "type": "object",
                 "properties": {"text": {"type": "string"}},
