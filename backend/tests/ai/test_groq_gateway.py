@@ -1,6 +1,7 @@
 """Offline Groq protocol tests. No real key or network is used."""
 
 import json
+import logging
 
 import httpx
 import pytest
@@ -20,6 +21,14 @@ from app.ai.gateway import (
 from app.ai.groq_gateway import GroqGateway
 from app.core.config import Settings
 from app.services.ai_access import ai_enabled
+
+
+@pytest.fixture(autouse=True)
+def _capture_groq_messages(caplog, monkeypatch):
+    # Production config isolates the application logger from pytest's root handler.
+    # Record gateway logs even when API tests ran first.
+    monkeypatch.setattr(logging.getLogger("nutriguide"), "propagate", True)
+    caplog.set_level(logging.INFO, logger="nutriguide.ai.groq")
 
 
 def test_groq_settings_use_only_the_selected_key() -> None:
@@ -171,3 +180,50 @@ def test_qwen_chat_reserves_response_budget_for_visible_text() -> None:
     gw = GroqGateway("fake", transport=httpx.MockTransport(handler))
     events = gw.stream_chat("qwen/qwen3.8-27b", "system", [ChatMessage("user", ["q"])], [])
     assert list(events) == [TextDelta("answer")]
+
+
+@pytest.mark.parametrize(
+    "key", [" fake\r\n", "\ufefffake", '"fake"', "Bearer fake", "bearer  fake "]
+)
+def test_pasted_authorization_is_sent_as_one_bearer_token(key, caplog) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["Authorization"] == "Bearer fake"
+        assert json.loads(request.content)["model"] == "vision"
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    gw = GroqGateway(key, transport=httpx.MockTransport(handler))
+    assert gw.generate_json(" vision\n", "system", [MediaPart(b"x", "image/jpeg")], {}) == {}
+    assert "fake" not in caplog.text
+
+
+@pytest.mark.parametrize("invalid", ["  ", "fake\r\nX-Other: value", "fake second", "fake\x00"])
+def test_malformed_bearer_never_leaves_server(invalid, caplog) -> None:
+    from app.ai.gateway import AiDisabled
+
+    with pytest.raises(AiDisabled) as error:
+        GroqGateway(invalid)
+    assert "fake" not in caplog.text + str(error.value)
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_groq_logs_only_transport_class(stream, caplog) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.LocalProtocolError("sensitive-header-value", request=request)
+
+    gw = GroqGateway("fake", transport=httpx.MockTransport(handler))
+    with pytest.raises(AiUnavailable) as caught:
+        if stream:
+            list(gw.stream_chat("model", "system", [ChatMessage("user", ["q"])], []))
+        else:
+            gw.generate_json("audio", "system", [MediaPart(b"x", "audio/mp4")], {})
+    assert "sensitive-header-value" not in caplog.text + str(caught.value)
+    assert "transport_error=LocalProtocolError" in caplog.text
+
+
+def test_groq_http_status_does_not_log_response(caplog) -> None:
+    transport = httpx.MockTransport(lambda _: httpx.Response(401, text="private-body"))
+    gw = GroqGateway("fake", transport=transport)
+    with pytest.raises(AiUnavailable) as caught:
+        gw.generate_json("audio", "system", [MediaPart(b"x", "audio/mp4")], {})
+    assert "http_status=401" in caplog.text
+    assert "private-body" not in caplog.text + str(caught.value)

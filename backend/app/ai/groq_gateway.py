@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
+import socket
+import ssl
 import time
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any
@@ -31,6 +34,7 @@ from app.ai.gateway import (
 )
 from app.core.config import Settings
 
+_log = logging.getLogger("nutriguide.ai.groq")
 _BASE_URL = "https://api.groq.com/openai/v1/"
 _AUDIO_EXT = {
     "audio/mp4": "m4a",
@@ -39,6 +43,35 @@ _AUDIO_EXT = {
     "audio/webm": "webm",
     "audio/mpeg": "mp3",
 }
+
+
+def _token(raw: str) -> str:
+    """Accept a pasted token or Authorization value, never malformed header bytes."""
+    key = raw.strip().removeprefix("\ufeff").strip()
+    if len(key) >= 2 and key[0] == key[-1] and key[0] in ('"', "'"):
+        key = key[1:-1].strip()
+    if key[:7].lower() == "bearer ":
+        key = key[7:].strip()
+    if not key or not key.isascii() or not key.isprintable() or " " in key:
+        _log.warning("groq invalid_credentials_format")
+        raise AiDisabled("Invalid GROQ_API_KEY format")
+    if key != raw:
+        _log.info("groq normalized_credentials_format")
+    return key
+
+
+def _transport_error(exc: httpx.TransportError) -> None:
+    # The raw exception and request may include the full Authorization header.
+    category = type(exc).__name__
+    cause: BaseException | None = exc
+    for _ in range(5):
+        if cause is None:
+            break
+        if isinstance(cause, (socket.gaierror, ssl.SSLError, ConnectionError)):
+            category = type(cause).__name__
+            break
+        cause = cause.__cause__ or cause.__context__
+    _log.warning("groq transport_error=%s", category)
 
 
 def _tool_wire(call: ToolCall) -> dict[str, Any]:
@@ -97,9 +130,7 @@ class GroqGateway:
         timeout: float = 25,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        if not key.strip():
-            raise AiDisabled("GROQ_API_KEY is empty")
-        self._key = key
+        self._key = _token(key)
         self._timeout = timeout
         self._transport = transport
 
@@ -122,6 +153,10 @@ class GroqGateway:
 
     @staticmethod
     def _check(response: httpx.Response) -> None:
+        if response.status_code >= 300:
+            _log.warning("groq http_status=%d", response.status_code)
+        else:
+            _log.info("groq http_status=%d", response.status_code)
         if response.status_code == 429:
             raise AiQuotaExceeded("Groq rate limit (429)")
         if response.is_error:
@@ -146,6 +181,7 @@ class GroqGateway:
         response_schema: Mapping[str, Any],
         deadline: float | None = None,
     ) -> dict[str, Any]:
+        model = model.strip()
         timeout = None if deadline is None else deadline - time.perf_counter()
         if timeout is not None and timeout <= 0:
             raise AiBusy("Groq request budget exhausted")
@@ -214,7 +250,8 @@ class GroqGateway:
                 if not isinstance(parsed, dict):
                     raise AiUnavailable("Groq JSON output is not an object")
                 return parsed
-        except httpx.TransportError:
+        except httpx.TransportError as exc:
+            _transport_error(exc)
             raise AiUnavailable("Groq connection failed") from None
         except (KeyError, IndexError, TypeError, ValueError):
             raise AiUnavailable("Groq returned malformed output") from None
@@ -228,6 +265,7 @@ class GroqGateway:
         first_token_seconds: float | None = None,
         max_seconds: float | None = None,
     ) -> Iterator[ChatEvent]:
+        model = model.strip()
         opened = time.perf_counter()
         first = self._timeout if first_token_seconds is None else first_token_seconds
         cap = 60.0 if max_seconds is None else max_seconds
@@ -317,7 +355,8 @@ class GroqGateway:
                 )
             elif not text:
                 raise AiUnavailable("Groq returned an empty answer")
-        except httpx.TransportError:
+        except httpx.TransportError as exc:
+            _transport_error(exc)
             raise AiUnavailable("Groq connection failed") from None
         except (KeyError, IndexError, TypeError, ValueError):
             raise AiUnavailable("Groq returned malformed stream data") from None
